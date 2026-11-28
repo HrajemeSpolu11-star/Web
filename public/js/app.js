@@ -1667,7 +1667,7 @@
         ${d.epic ? `<div class="akce-k akce-epic">${https(d.epic.obrazek) ? `<a class="akce-obr" href="${esc(bezpecnaUrl(d.epic.url))}" target="_blank" rel="noopener noreferrer"><img src="${esc(d.epic.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>` : ""}<span class="akce-typ">Hra zdarma</span><h3>${esc(d.epic.nazev)}</h3>
           <p class="akce-cas">Zdarma na Epicu za <b data-odpocet="${esc(d.epic.od)}"></b></p><p class="dim">${esc(datumCasCz(d.epic.od))}</p>
           <div class="vyd-akce"><a class="btn-maly" href="${esc(bezpecnaUrl(d.epic.url))}" target="_blank" rel="noopener noreferrer">Obchod Epic</a></div></div>` : ""}</div>
-      ${ofi ? `<section id="zive" class="sekce"><div class="section-title">Oficiální kanály živě</div>
+      ${ofi && Array.isArray(ofi.zive) && Array.isArray(ofi.kanaly) ? `<section id="zive" class="sekce"><div class="section-title">Oficiální kanály živě</div>
         ${ofi.zive.filter((z) => !z.esport).length ? `<div class="ofi-mriz">${ofi.zive.filter((z) => !z.esport).map(kartaOfi).join("")}</div>`
           : `<p class="dim">Teď nikdo z nich nevysílá. Hlídáme: ${esc(ofi.kanaly.map((k) => k.jmeno).join(", "))}. Jakmile začnou, objeví se tu přenos i na hlavní stránce.</p>`}
         <div class="section-title">Esport živě – turnaje zdarma</div>
@@ -1675,7 +1675,7 @@
           : `<p class="dim">Teď žádný z hlídaných esportových kanálů nevysílá.</p>`}
         <p class="source-note">Esport: oficiální kanály pořadatelů turnajů (ESL, BLAST, PGL, Riot, Valve…). Některé vysílají nonstop i záznamy starších zápasů.</p>
         <p class="source-note">Živé vysílání oficiálních kanálů vydavatelů a herních pořadů podle Twitche (kontrola každých 5 minut). Přenos se načte až po klepnutí na „Pustit zde“. ${tecka("oficialni", "Twitch")}</p></section>` : ""}
-      ${yt && !yt.bez_klice ? `<section id="youtube" class="sekce">
+      ${yt && !yt.bez_klice && Array.isArray(yt.cesko) && Array.isArray(yt.nonstop) ? `<section id="youtube" class="sekce">
         <div class="section-title">YouTube živě – Česko</div>
         ${yt.cesko.length ? `<div class="ofi-mriz">${yt.cesko.map(kartaYt).join("")}</div>` : `<p class="dim">Teď nikdo z českých herních kanálů na YouTube nevysílá.</p>`}
         <div class="section-title">YouTube nonstop – herní kanály 24/7</div>
