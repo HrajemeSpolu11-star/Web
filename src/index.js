@@ -50,7 +50,7 @@ const CRON_PSANI = "7 * * * *";
 const CRON_TWITCH = "5,20,35,50 * * * *";
 const CRON_KATALOG = "25 * * * *";
 const CRON_OBSAH = "40 * * * *";
-const ZIVE_PLATNOST = 25 * 60e3; // stream je „živě“, pokud ho Twitch vrátil v posledních 25 min
+const ZIVE_PLATNOST = 40 * 60e3; // živý stav se do D1 zapisuje po 30 min (rytmusZapisu v prehled.js)
 // Adresář ukazuje každého streamera, který se objevil živě (kromě ručně skrytých).
 const KVALITA = "s.skryty = 0";
 
@@ -158,17 +158,14 @@ function naStreamera(r, ted) {
 // Všichni živí čeští streameři (sběr bere až 600 streamů z Twitche + Kick) – žádné omezení na „velké“.
 async function apiZive(env) {
   const ted = Date.now();
+  // Živý seznam primárně přímo z Twitche a Kicku (čerstvý, mezipaměť 2 min, bez zápisu do D1). Databáze je záloha.
+  const primo = await zivePrimo(env, ted).catch((e) => { console.warn("živé přímo:", e); return null; });
+  if (primo?.streamy?.length) return json(primo, 200, 60);
   const [st, hry] = await env.DB.batch([
     env.DB.prepare(`SELECT * FROM streameri s WHERE s.skryty = 0 AND s.zive_cas > ? ORDER BY s.zive_divaci DESC LIMIT 600`).bind(ted - ZIVE_PLATNOST),
     env.DB.prepare(`SELECT zive_hra AS hra, SUM(zive_divaci) AS divaci, COUNT(*) AS streamu FROM streameri
                     WHERE skryty = 0 AND zive_cas > ? AND zive_hra <> '' GROUP BY zive_hra ORDER BY divaci DESC LIMIT 12`).bind(ted - ZIVE_PLATNOST),
   ]);
-  if (!st.results.length) {
-    // V databázi nejsou čerstvá data (sběr nezapisuje – např. vyčerpaný denní limit zápisů D1). Živé streamy se pak
-    // vezmou přímo z Twitche a Kicku – bez zápisu do D1, sdílená mezipaměť Cloudflare 2 min. Profilovky z databáze (jen čtení).
-    const z = await zivePrimo(env, ted).catch((e) => { console.warn("záloha živých:", e); return null; });
-    if (z?.streamy?.length) return json(z, 200, 60);
-  }
   // Prázdný výsledek se necachuje, aby se data ukázala hned po prvním sběru.
   return json({ streamy: st.results.map((r) => naStreamera(r, ted)), hry: hry.results, cas: new Date(ted).toISOString() }, 200, st.results.length ? 60 : 0);
 }
@@ -194,7 +191,7 @@ async function zivePrimo(env, ted) {
   const hry = new Map();
   for (const r of radky) if (r.zive_hra) { const h = hry.get(r.zive_hra) || { hra: r.zive_hra, divaci: 0, streamu: 0 }; h.divaci += r.zive_divaci; h.streamu++; hry.set(r.zive_hra, h); }
   const data = { streamy: radky.map((r) => naStreamera(r, ted)), hry: [...hry.values()].sort((a, b) => b.divaci - a.divaci).slice(0, 12),
-    cas: new Date(ted).toISOString(), zaloha: true };
+    cas: new Date(ted).toISOString(), primo: true };
   await c.put(klic, new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=120" } })).catch(() => {});
   return data;
 }

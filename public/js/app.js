@@ -1674,7 +1674,7 @@
         ${ofi.zive.some((z) => z.esport) ? `<div class="ofi-mriz">${ofi.zive.filter((z) => z.esport).map(kartaOfi).join("")}</div>`
           : `<p class="dim">Teď žádný z hlídaných esportových kanálů nevysílá.</p>`}
         <p class="source-note">Esport: oficiální kanály pořadatelů turnajů (ESL, BLAST, PGL, Riot, Valve…). Některé vysílají nonstop i záznamy starších zápasů.</p>
-        <p class="source-note">Živé vysílání oficiálních kanálů vydavatelů a herních pořadů podle Twitche (kontrola každé 3 minuty). Přenos se načte až po klepnutí na „Pustit zde“. ${tecka("oficialni", "Twitch")}</p></section>` : ""}
+        <p class="source-note">Živé vysílání oficiálních kanálů vydavatelů a herních pořadů podle Twitche (kontrola každých 5 minut). Přenos se načte až po klepnutí na „Pustit zde“. ${tecka("oficialni", "Twitch")}</p></section>` : ""}
       ${yt && !yt.bez_klice ? `<section id="youtube" class="sekce">
         <div class="section-title">YouTube živě – Česko</div>
         ${yt.cesko.length ? `<div class="ofi-mriz">${yt.cesko.map(kartaYt).join("")}</div>` : `<p class="dim">Teď nikdo z českých herních kanálů na YouTube nevysílá.</p>`}

@@ -2,7 +2,7 @@
 // Zapne se sám, jakmile je nastaven KICK_CLIENT_ID (wrangler.jsonc) a Secret KICK_CLIENT_SECRET.
 import { denPraha } from "./psani.js";
 import { zajistiSchemaTwitch, slugHry } from "./twitch.js";
-import { prikazScena, vyhodnotZmeny, nactiPredchozi, prikazyHryDen, rezervujMinuty, vratMinuty, zapsanoVDavce, zapisyDnes, pripisZapisy, USPORA_OD } from "./prehled.js";
+import { prikazScena, vyhodnotZmeny, nactiPredchozi, prikazyHryDen, rezervujMinuty, vratMinuty, zapsanoVDavce, zapisyDnes, pripisZapisy, USPORA_OD, rytmusZapisu, ZIVE_PLATNOST_DB } from "./prehled.js";
 import { zaradUpozorneni } from "./push.js";
 
 const API = "https://api.kick.com/public/v1";
@@ -128,22 +128,24 @@ export async function sberKick(env) {
       ON CONFLICT(user_id, hra) DO UPDATE SET minut = hry_streamera.minut + excluded.minut, posledni = excluded.posledni`);
     const hraSeznam = db.prepare(`INSERT INTO hry (slug, nazev, posledni) VALUES (?, ?, ?) ON CONFLICT(slug) DO UPDATE SET posledni = excluded.posledni`);
 
-    const predchozi = await nactiPredchozi(db, "kick", ted, 25 * 60e3);
+    const predchozi = await nactiPredchozi(db, "kick", ted, ZIVE_PLATNOST_DB);
     const zmeny = vyhodnotZmeny(db, ted, predchozi, streamy, (s) => "k" + s.broadcaster_user_id, "kick");
-    const minut = await rezervujMinuty(db, "kick", ted);
+    const rytmus = rytmusZapisu(ted);
+    const minut = rytmus.statistiky ? await rezervujMinuty(db, "kick", ted, 60) : 0;
     const dnes = await zapisyDnes(db, den), uspora = dnes > USPORA_OD;
     const prikazy = [...zmeny.prikazy, prikazScena(db, ted, "kick", streamy), ...prikazyHryDen(db, ted, "kick", streamy, (s) => s.category?.name, minut)];
-    const videneHry = new Set();
+    const videneHry = new Set(), nove = new Set(zmeny.noveZive.map((z) => z.klic));
     for (const s of streamy) {
       const id = "k" + s.broadcaster_user_id;
       const nazevHry = s.category?.name || "";
+      if (!rytmus.plny && !nove.has(`kick:${String(s.slug || "").toLowerCase()}`)) continue; // mezi plnými běhy jen nově zapnuté
       // Kick nevrací ID streamu – za identitu streamu bereme čas jeho začátku.
       prikazy.push(upsert.bind(id, String(s.slug).toLowerCase(), s.slug, https(s.profile_picture), ted, ted,
         String(s.started_at || ""), s.viewer_count || 0, nazevHry,
         ted, nazevHry, String(s.stream_title || "").slice(0, 300), s.viewer_count || 0, s.started_at || null, https(s.thumbnail)));
       const slug = slugHry(nazevHry);
       if (slug && !videneHry.has(slug)) { videneHry.add(slug); prikazy.push(hraSeznam.bind(slug, nazevHry, ted)); }
-      if (!uspora || (s.viewer_count || 0) >= 3) { // všechny streamy; v úsporném režimu (blízko denního limitu D1) jen 3+ diváci
+      if (minut && (!uspora || (s.viewer_count || 0) >= 3)) { // jednou za hodinu; v úsporném režimu jen 3+ diváci
         prikazy.push(snimek.bind(id, den, s.viewer_count || 0, minut));
         if (nazevHry && minut) prikazy.push(hra.bind(id, nazevHry, minut, ted));
       }
@@ -156,7 +158,7 @@ export async function sberKick(env) {
     await zaradUpozorneni(env, zmeny.noveZive);
 
     // 2) Profily (popis, banner) – nové a starší než 24 h.
-    const { results: kProfilu } = await db.prepare(
+    const { results: kProfilu } = !rytmus.plny ? { results: [] } : await db.prepare(
       "SELECT id, login FROM streameri WHERE platforma = 'kick' AND profil_cas < ? ORDER BY max_divaku DESC LIMIT ?").bind(ted - 86400e3, PROFILU_NA_BEH).all();
     let profilu = 0;
     if (kProfilu.length) {

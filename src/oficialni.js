@@ -1,5 +1,5 @@
 // Oficiální herní kanály na Twitchi (PlayStation, Xbox, Nintendo, The Game Awards, IGN…):
-//  • kdo z nich právě vysílá (1 požadavek, sdílená mezipaměť 3 min → nejvýš ~480 požadavků a zápisů denně),
+//  • kdo z nich právě vysílá (1 požadavek, sdílená mezipaměť 5 min → nejvýš ~290 požadavků a zápisů denně),
 //  • jednorázové ohlášené přenosy z jejich oficiálního rozvrhu na Twitchi (Get Channel Stream Schedule) –
 //    1 + počet kanálů požadavků jednou za 6 h. Opakované týdenní pořady se vynechávají, berou se jen jednorázové přenosy.
 // Kanál, který na Twitchi neexistuje, Twitch prostě nevrátí – nic se nerozbije.
@@ -62,7 +62,7 @@ async function planPrenosu(env) {
 
 export async function apiOficialni(env) {
   const [zive, plan] = await Promise.all([
-    zMezipameti(env.DB, "oficialni_zive", 3 * 60e3, () => ziveTed(env)).catch(() => []),
+    zMezipameti(env.DB, "oficialni_zive", 5 * 60e3, () => ziveTed(env)).catch(() => []),
     zMezipameti(env.DB, "oficialni_plan", 6 * 3600e3, () => planPrenosu(env)).catch(() => []),
   ]);
   return { zive, plan, kanaly: KANALY.map(([login, jmeno]) => ({ login, jmeno })), cas: new Date().toISOString() };

@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-11-28 – Méně zápisů: živý stav po 30 min, statistiky streamerů jednou za hodinu
+- Sběr Twitch/Kick dál stahuje každých 15 min, ale do D1 zapisuje: plný živý stav v běhu :05 a :35 (po 30 min),
+  statistiky (snímky, hodiny u her, hry_den) jen v :05 (jednou za hodinu, minuty za celou hodinu), mezi tím jen nově
+  zapnuté streamy (upozornění), rekordy a scénu. Profily a sledující po 30 min, rozvrhy a úklid jednou za hodinu.
+  Odhad: zhruba čtvrtina zápisů oproti dřívějšku.
+- `/api/zive` bere živý seznam primárně přímo z Twitche a Kicku (mezipaměť 2 min) – je čerstvý i bez zápisů; D1 je záloha.
+- „Živě“ v databázi platí 40 min (dřív 25), oficiální kanály se kontrolují po 5 min (dřív 3).
+
 ## 2026-11-28 – Streameři: záloha bez databáze, počítadlo zápisů a úsporný režim
 - Příčina opakovaného „nenačítají se streameři“: sběr zapisuje do D1 za každý živý stream několik řádků (streamer, snímek dne,
   hodiny u hry + indexy) každých 15 min. Od 2026-11-26 i streamy s 0–2 diváky → denní limit 100 000 zapsaných řádků se

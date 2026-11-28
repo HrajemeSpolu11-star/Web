@@ -1,7 +1,7 @@
 // Sběr českých streamerů z oficiálního Twitch API (Helix).
 // Všechna čísla pocházejí přímo z Twitche – nic se neodhaduje ani negeneruje.
 import { denPraha } from "./psani.js";
-import { zapsanoVDavce, zapisyDnes, pripisZapisy, USPORA_OD, SCHEMA_PREHLED, prikazScena, prikazMilnik, vyhodnotZmeny, nactiPredchozi, prikazyHryDen, rezervujMinuty, vratMinuty } from "./prehled.js";
+import { rytmusZapisu, zapsanoVDavce, zapisyDnes, pripisZapisy, USPORA_OD, SCHEMA_PREHLED, prikazScena, prikazMilnik, vyhodnotZmeny, nactiPredchozi, prikazyHryDen, rezervujMinuty, vratMinuty } from "./prehled.js";
 import { SCHEMA_PUSH, zaradUpozorneni, odesliFrontu } from "./push.js";
 
 const API = "https://api.twitch.tv/helix";
@@ -11,7 +11,7 @@ const PROFILU_NA_BEH = 100;       // obnova profilů (1 požadavek)
 const SLEDUJICICH_NA_BEH = 15;    // obnova počtu sledujících (1 požadavek na kanál)
 const ROZVRHU_NA_BEH = 5;         // obnova rozvrhů pro kalendář (1 požadavek na kanál)
 const PUSH_NA_BEH = 10;           // max. odeslaných upozornění za běh (limit 50 požadavků na běh)
-const ZIVE_PLATNOST = 25 * 60e3;
+const ZIVE_PLATNOST = 40 * 60e3; // živý stav se do D1 zapisuje po 30 min (rytmusZapisu)
 // Dřív MIN_STATISTIKY = 3 (statistiky jen od 3 diváků). Teď se počítají všechny streamy.
 
 export const SCHEMA_TWITCH = [
@@ -157,9 +157,11 @@ export async function sberTwitch(env) {
     const predchozi = await nactiPredchozi(db, "twitch", ted, ZIVE_PLATNOST);
     const zmeny = vyhodnotZmeny(db, ted, predchozi, streamy, (s) => s.user_id, "twitch");
     // Skutečně uplynulé minuty od minulého započteného běhu (0 = souběžný běh, statistiky nenavyšuje).
-    const minut = await rezervujMinuty(db, "twitch", ted);
+    const rytmus = rytmusZapisu(ted);
+    const minut = rytmus.statistiky ? await rezervujMinuty(db, "twitch", ted, 60) : 0;
     const dnes = await zapisyDnes(db, den), uspora = dnes > USPORA_OD;
     const prikazy = [...zmeny.prikazy, prikazScena(db, ted, "twitch", streamy), ...prikazyHryDen(db, ted, "twitch", streamy, (s) => s.game_name, minut)];
+    const nove = new Set(zmeny.noveZive.map((z) => z.klic));
     const upsert = db.prepare(`
       INSERT INTO streameri (id, login, jmeno, prvni_videno, posledni_zive, posledni_stream, pocet_streamu, max_divaku, posledni_hra,
         zive_cas, zive_hra, zive_titulek, zive_divaci, zive_zacatek, zive_nahled)
@@ -181,13 +183,14 @@ export async function sberTwitch(env) {
 
     for (const s of streamy) {
       const nahled = String(s.thumbnail_url || "").replace("{width}", "440").replace("{height}", "248");
+      if (!rytmus.plny && !nove.has(`twitch:${String(s.user_login || "").toLowerCase()}`)) continue; // mezi plnými běhy jen nově zapnuté
       prikazy.push(
         upsert.bind(s.user_id, s.user_login, s.user_name, ted, ted, s.id, s.viewer_count || 0, s.game_name || "",
           ted, s.game_name || "", String(s.title || "").slice(0, 300), s.viewer_count || 0, s.started_at || null, nahled),
       );
       const slug = slugHry(s.game_name);
       if (slug && !videneHry.has(slug)) { videneHry.add(slug); prikazy.push(hraSeznam.bind(slug, s.game_name, ted, s.game_id ? String(s.game_id) : null)); }
-      if (!uspora || (s.viewer_count || 0) >= 3) { // všechny streamy; v úsporném režimu (blízko denního limitu D1) jen 3+ diváci
+      if (minut && (!uspora || (s.viewer_count || 0) >= 3)) { // jednou za hodinu; v úsporném režimu (blízko denního limitu D1) jen 3+ diváci
         prikazy.push(snimek.bind(s.user_id, den, s.viewer_count || 0, minut));
         if (s.game_name && minut) prikazy.push(hra.bind(s.user_id, s.game_name, minut, ted));
       }
@@ -200,8 +203,8 @@ export async function sberTwitch(env) {
     await zaradUpozorneni(env, zmeny.noveZive);
 
     // 2) Obnova profilů (popis, profilovka, banner, typ účtu) – nové a starší než 24 h.
-    const { results: kProfilu } = await db.prepare(
-      "SELECT id FROM streameri WHERE platforma = 'twitch' AND profil_cas < ? ORDER BY max_divaku DESC LIMIT ?").bind(ted - 86400e3, PROFILU_NA_BEH).all();
+    const { results: kProfilu } = rytmus.plny ? await db.prepare(
+      "SELECT id FROM streameri WHERE platforma = 'twitch' AND profil_cas < ? ORDER BY max_divaku DESC LIMIT ?").bind(ted - 86400e3, PROFILU_NA_BEH).all() : { results: [] };
     if (kProfilu.length) {
       const d = await volej("/users?" + kProfilu.map((r) => "id=" + encodeURIComponent(r.id)).join("&"));
       const upd = db.prepare("UPDATE streameri SET login=?, jmeno=?, popis=?, profilovka=?, banner=?, typ=?, ucet_od=?, profil_cas=? WHERE id=?");
@@ -217,7 +220,7 @@ export async function sberTwitch(env) {
     }
 
     // 3) Počet sledujících – nejdéle neaktualizované kanály, které splňují filtr kvality.
-    const { results: kSled } = await db.prepare(
+    const { results: kSled } = !rytmus.plny ? { results: [] } : await db.prepare(
       `SELECT id, sledujici FROM streameri WHERE platforma = 'twitch' AND skryty = 0 AND max_divaku >= 5 AND (sledujici_cas IS NULL OR sledujici_cas < ?)
        ORDER BY sledujici_cas IS NOT NULL, sledujici_cas LIMIT ?`).bind(ted - 86400e3, SLEDUJICICH_NA_BEH).all();
     let sledujiciChyba = null;
@@ -238,7 +241,7 @@ export async function sberTwitch(env) {
     if (sledPrikazy.length) await db.batch(sledPrikazy);
 
     // 4) Rozvrhy pro kalendář – největší kanály, obnova po 12 h.
-    const { results: kRozvrhu } = await db.prepare(
+    const { results: kRozvrhu } = !rytmus.statistiky ? { results: [] } : await db.prepare(
       `SELECT id FROM streameri WHERE platforma = 'twitch' AND skryty = 0 AND sledujici IS NOT NULL AND COALESCE(rozvrh_cas, 0) < ?
        ORDER BY sledujici DESC LIMIT ?`).bind(ted - 12 * 3600e3, ROZVRHU_NA_BEH).all();
     const rozPrikazy = [];
@@ -257,14 +260,14 @@ export async function sberTwitch(env) {
     }
     if (rozPrikazy.length) await db.batch(rozPrikazy);
     // Data pro týdenní reporty a žebříčky držíme ~13 měsíců (malé tabulky: ~200 a ~150 řádků denně).
-    await db.batch([
+    if (rytmus.statistiky) await db.batch([
       db.prepare("DELETE FROM scena WHERE cas < ?").bind(ted - 400 * 86400e3),
       db.prepare("DELETE FROM hry_den WHERE den < ?").bind(new Date(ted - 400 * 86400e3).toISOString().slice(0, 10)),
     ]);
     try { await odesliFrontu(env, PUSH_NA_BEH); } catch (e) { console.warn("push fronta:", e); }
 
     await zaznamenejStav(db, { ok: true, zivych: streamy.length, profilu: kProfilu.length, sledujicich: sledPrikazy.length / 2, chyba_sledujici: sledujiciChyba,
-      zapsano, zapisy_dnes: dnes + zapsano, uspora });
+      zapsano, zapisy_dnes: dnes + zapsano, uspora, plny: rytmus.plny, statistiky: rytmus.statistiky });
   } catch (e) {
     console.error("twitch:", e);
     await zaznamenejStav(db, { ok: false, chyba: String(e.message || e).slice(0, 200) });

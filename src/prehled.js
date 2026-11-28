@@ -26,14 +26,14 @@ export const SCHEMA_PREHLED = [
 // Počítá se skutečně uplynulý čas od posledního započteného běhu dané platformy (max. 15 min – co se dělo
 // při výpadku, nevíme, tak to nedomýšlíme). Rezervace je atomická: když dva běhy (Cron a sběr na vyžádání)
 // proběhnou zároveň, započítá se jen jeden. Vrací 0 = tento běh statistiky nenavyšuje.
-export async function rezervujMinuty(db, platforma, ted) {
+export async function rezervujMinuty(db, platforma, ted, strop = 15) {
   const klic = `beh_${platforma}`;
-  await db.prepare("INSERT OR IGNORE INTO nastaveni (klic, hodnota, plati_do) VALUES (?, '', ?)").bind(klic, ted - 15 * 60e3).run();
+  await db.prepare("INSERT OR IGNORE INTO nastaveni (klic, hodnota, plati_do) VALUES (?, '', ?)").bind(klic, ted - strop * 60e3).run();
   const r = await db.prepare("SELECT plati_do FROM nastaveni WHERE klic = ?").bind(klic).first();
   const pred = r?.plati_do || 0;
-  const minut = Math.min(15, Math.floor((ted - pred) / 60e3));
+  const minut = Math.min(strop, Math.floor((ted - pred) / 60e3));
   if (minut < 1) return 0;
-  const nove = minut === 15 ? ted : pred + minut * 60e3;
+  const nove = minut === strop ? ted : pred + minut * 60e3;
   const u = await db.prepare("UPDATE nastaveni SET plati_do = ? WHERE klic = ? AND plati_do = ?").bind(nove, klic, pred).run();
   if (!u.meta?.changes) return 0;
   rezervace.set(platforma, { pred, nove });
@@ -175,3 +175,14 @@ export async function pripisZapisy(db, den, n) {
   await db.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES (?, ?, ?)
     ON CONFLICT(klic) DO UPDATE SET hodnota = CAST(CAST(nastaveni.hodnota AS INTEGER) + ? AS TEXT)`).bind(`zapisy_${den}`, String(n + 1), Date.now() + 3 * 86400e3, n + 1).run().catch(() => {});
 }
+
+// Rytmus zápisů sběru streamerů (Cron :05, :20, :35, :50). Stahuje se každých 15 min, ale do D1 se zapisuje méně:
+//  • plný živý stav všech streamů (streameri) jen v běhu :05 a :35 = každých 30 min,
+//  • statistiky (snímky dne, hodiny u her, hry_den) jen v běhu :05 = jednou za hodinu (minuty se sečtou za celou hodinu),
+//  • v ostatních bězích jen nově zapnuté streamy (kvůli upozornění), rekordy a scéna (1 řádek).
+// Živý seznam na webu bere /api/zive přímo z Twitche/Kicku (mezipaměť 2 min), takže je čerstvý i bez zápisů.
+export function rytmusZapisu(ted) {
+  const m = new Date(ted).getUTCMinutes();
+  return { plny: m < 15 || (m >= 30 && m < 45), statistiky: m < 15 };
+}
+export const ZIVE_PLATNOST_DB = 40 * 60e3; // živý stav v D1 se zapisuje po 30 min → platí 40 min
