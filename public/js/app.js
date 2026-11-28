@@ -492,7 +492,8 @@
     { id: "chysta", nazev: "Co se chystá", barva: "#5cc8ff", polozky: [
       ["vydani", "/vydani", "Kalendář vydání", "Co vychází, kdy, na čem a jestli bude česky."],
       ["aktualizace", "/aktualizace", "Aktualizace her", "Co přinesly nové patche oblíbených her – česky a stručně."],
-      ["akce", "/akce", "Akce a odpočty", "Výprodeje, herní přenosy a veletrhy s odpočtem."]] },
+      ["akce", "/akce", "Akce a odpočty", "Výprodeje, herní přenosy a veletrhy s odpočtem."],
+      ["servery", "/servery", "Stav serverů", "Je výpadek, nebo je to u mě? Fortnite, VALORANT, LoL, Roblox, Discord a další."]] },
     { id: "tvurci", nazev: "Kdo hry dělá", barva: "#ff7a9c", polozky: [
       ["ceska-scena", "/ceska-scena", "Česká herní scéna", "Warhorse, Bohemia, Amanita a další – co je nového u českých studií."],
       ["studia", "/studia", "Studia a platformy", "Oficiální novinky a trailery velkých studií a PlayStationu, Xboxu, Nintenda."]] },
@@ -1636,6 +1637,32 @@
         : `<p class="empty">${d.cas ? "Žádná hra neodpovídá filtru." : "Kalendář se načítá z databáze IGDB – zkus to za chvíli."}</p>`}
       <p class="source-note">Termíny a platformy: databáze <a href="https://www.igdb.com/" target="_blank" rel="noopener noreferrer">IGDB.com</a> (Twitch), jen hry, na které se hráči těší. Hry, které už dřív vyšly jinde nebo v předběžném přístupu (podle IGDB nebo Steamu), jsou v záložce „Nové platformy a plné verze“. Čeština podle seznamu jazyků na Steamu, jinak podle IGDB. Termíny se můžou změnit – vývojáři hry často odkládají.${d.cas ? ` Aktualizováno ${esc(kdy(new Date(d.cas)))}.` : ""}</p>`;
     obarvi(app); spustOdpocty();
+  }
+
+  // Serverový radar – stav z oficiálních stavových stránek
+  const STAV_SRV = { ok: ["V pořádku", "srv-ok"], potize: ["Potíže", "srv-potize"], vypadek: ["Výpadek", "srv-vypadek"], udrzba: ["Údržba", "srv-udrzba"] };
+  const stitekSrv = (st) => `<span class="srv-stav ${STAV_SRV[st]?.[1] || "srv-ok"}"><i aria-hidden="true"></i>${STAV_SRV[st]?.[0] || "V pořádku"}</span>`;
+  async function strankaServery() {
+    nastavTitulek("Stav serverů");
+    app.innerHTML = `${hubHry("servery", "Stav serverů", "Je výpadek, nebo je to u mě? Stav přímo z oficiálních stavových stránek her a služeb.")}${kostra(3)}`;
+    let d;
+    try { d = await nacti("servery"); } catch { d = null; }
+    if (location.pathname.replace(/\/+$/, "") !== "/servery") return;
+    const sl = Array.isArray(d?.sluzby) ? [...d.sluzby].sort((a, b) => ({ vypadek: 0, potize: 1, udrzba: 2, ok: 3 }[a.stav] ?? 3) - ({ vypadek: 0, potize: 1, udrzba: 2, ok: 3 }[b.stav] ?? 3)) : [];
+    const problem = sl.filter((x) => x.stav !== "ok");
+    app.innerHTML = `${hubHry("servery", "Stav serverů", "Je výpadek, nebo je to u mě? Stav přímo z oficiálních stavových stránek her a služeb.")}
+      <p class="srv-souhrn ${problem.length ? "srv-souhrn-pozor" : ""}">${!sl.length ? "Stav se teď nepodařilo načíst. Zkus to za chvíli." : problem.length
+        ? `Problém hlásí: ${esc(problem.map((x) => x.nazev).join(", "))}.` : "Všechny sledované služby hlásí, že běží bez potíží."}</p>
+      <div class="srv-mriz">${sl.map((x) => `<section class="srv-karta">
+        <header><h3>${esc(x.nazev)}</h3>${stitekSrv(x.stav)}</header>
+        ${x.incidenty.length ? `<ul class="srv-inc">${x.incidenty.map((i) => `<li><b>${esc(i.nazev)}</b>${i.od ? ` <span class="dim">od ${esc(datumCasCz(i.od))}</span>` : ""}</li>`).join("")}</ul>` : ""}
+        ${x.udrzby.length ? `<ul class="srv-inc">${x.udrzby.map((m) => `<li>🛠 ${esc(m.nazev)}${m.od ? ` <span class="dim">${esc(datumCasCz(m.od))}${m.do ? ` – ${esc(datumCasCz(m.do))}` : ""}</span>` : ""}</li>`).join("")}</ul>` : ""}
+        ${x.komponenty.length ? `<ul class="srv-komp">${x.komponenty.map((k) => `<li>${esc(k.nazev)}${stitekSrv(k.stav)}</li>`).join("")}</ul>` : ""}
+        <a class="srv-odkaz" href="${esc(bezpecnaUrl(x.stranka))}" target="_blank" rel="noopener noreferrer">Oficiální stavová stránka</a></section>`).join("")}</div>
+      <div class="section-title">Bez automatické kontroly</div>
+      <p class="dim">Tyhle služby nemají veřejné strojové rozhraní, proto jejich stav neukazujeme sami – otevři jejich oficiální stránku:</p>
+      <div class="srv-odkazy">${(d?.odkazy || []).map((o) => `<a class="chip" href="${esc(bezpecnaUrl(o.url))}" target="_blank" rel="noopener noreferrer">${esc(o.nazev)}</a>`).join("")}</div>
+      <p class="source-note">Stav bereme jen z oficiálních stavových stránek vydavatelů (kontrola každých 5 minut)${d?.cas ? `, naposledy ${esc(datumCasCz(d.cas))}` : ""}. Když hra běží a tobě nejde, problém bývá u připojení nebo v konkrétním regionu. ${tecka("oficialni", "stavové stránky")}</p>`;
   }
 
   // Akce a odpočty
@@ -3028,15 +3055,16 @@
     nastavTitulek("");
     if (!state.domu) {
       app.innerHTML = `<section class="uvod"><h1>Hry mají tep.<br>My ho <em>měříme.</em></h1></section>${kostra(3)}`;
-      const [ra, vd, vy, ak, pa, , rd, hp, of] = await Promise.allSettled([nacti("ranni"), nacti("vydani?limit=10"), nacti("vyroci"), state.akce ? state.akce : nacti("akce"), nacti("aktualizace"), nactiKatalog(), nacti("radar"), nacti("hitparada"), nacti("oficialni")]);
+      const [ra, vd, vy, ak, pa, , rd, hp, of, sv] = await Promise.allSettled([nacti("ranni"), nacti("vydani?limit=10"), nacti("vyroci"), state.akce ? state.akce : nacti("akce"), nacti("aktualizace"), nactiKatalog(), nacti("radar"), nacti("hitparada"), nacti("oficialni"), nacti("servery")]);
       const ok = (x) => (x.status === "fulfilled" ? x.value : null);
       (ok(ra)?.body || []).forEach((b) => dulezite.add(String(b.clanek)));
-      state.domu = { ranni: ok(ra), vydani: ok(vd), vyroci: ok(vy), aktualizace: ok(pa), hitparada: ok(hp), oficialni: ok(of) };
+      state.domu = { ranni: ok(ra), vydani: ok(vd), vyroci: ok(vy), aktualizace: ok(pa), hitparada: ok(hp), oficialni: ok(of), servery: ok(sv) };
       if (ok(rd)) { state.radar = rd.value; state.radarCas = Date.now(); }
       if (ak.status === "fulfilled") state.akce = ak.value;
     }
     if (location.pathname !== "/" && location.pathname !== "") return;
-    const { ranni, vydani, vyroci, aktualizace, hitparada, oficialni } = state.domu;
+    const { ranni, vydani, vyroci, aktualizace, hitparada, oficialni, servery } = state.domu;
+    const vypadky = (servery?.sluzby || []).filter((x) => x.stav === "vypadek" || x.stav === "potize");
     const ofiZive = (oficialni?.zive || []).filter((z) => !z.esport)[0];
     const k = state.katalog || {};
     const tydne = vyberHruTydne(k);
@@ -3072,6 +3100,8 @@
       </section>
       ${akce ? `<a class="pristi-akce" href="/akce"><span class="akce-typ">${esc(TYP_AKCE[akce.typ] || "")}</span>
         <b>${esc(akce.nazev)}</b><span>${akce.bezi ? "probíhá · končí za" : "za"} <b data-odpocet="${esc(akce.bezi ? akce.do : akce.od)}"></b></span></a>` : ""}
+      ${vypadky.length ? `<a class="pristi-akce srv-pruh" href="/servery"><span class="akce-typ">⚠ Servery</span>
+        <b>${esc(vypadky.map((x) => x.nazev.replace(/\s*\(.*\)$/, "")).slice(0, 3).join(", "))}</b><span>hlásí ${vypadky.some((x) => x.stav === "vypadek") ? "výpadek" : "potíže"}</span></a>` : ""}
       ${ofiZive ? `<a class="pristi-akce ofi-pruh" href="/akce#zive"><span class="akce-typ"><span class="zivy-bod" aria-hidden="true"></span>Živě</span>
         <b>${esc(ofiZive.jmeno)}</b><span>${esc(ofiZive.titulek)}${oficialni.zive.filter((z) => !z.esport).length > 1 ? ` · a další ${esc(pl(oficialni.zive.filter((z) => !z.esport).length - 1, "kanál", "kanály", "kanálů"))}` : ""}</span></a>` : ""}
 
@@ -3327,6 +3357,7 @@
     else if (sekce === "report") p = strankaReport(casti[2] || "");
     else if (sekce === "hitparada") p = strankaHitparada(casti[2] || "");
     else if (sekce === "zprava") p = strankaZprava(casti[2] || "");
+    else if (sekce === "servery") p = strankaServery();
     else if (sekce === "porovnat") p = strankaPorovnat();
     else if (sekce === "novinky") strankaNovinky();
     else if (sekce === "cestina") p = strankaCestina();

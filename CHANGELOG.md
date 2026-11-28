@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-11-28 – Serverový radar (/servery)
+- Nová stránka „Stav serverů“ (Hry → Co se chystá): stav z oficiálních stavových stránek – Epic Games (Fortnite, Rocket League,
+  Fall Guys, obchod), Roblox, Discord, Twitch, Kick, Hypixel (Statuspage JSON) a VALORANT / League of Legends EU (Riot).
+  Incidenty, plánované údržby, stav částí služby. Zdroj, který neodpoví, se neukáže (žádný falešný stav).
+- PSN, Xbox, Steam, Nintendo, EA, Ubisoft, Battle.net nemají veřejné strojové API → jen odkazy na oficiální stránky.
+- Domů: pruh „⚠ Servery … hlásí výpadek/potíže“, když některá služba hlásí problém.
+- `src/servery.js`, `/api/servery` (mezipaměť D1 5 min, ~10 požadavků), SEO, sitemap, `run_worker_first`.
+
 ## 2026-11-28 – Denní souhrny streamerů (audit bod 2)
 - `src/souhrny.js`: hodiny vysílání a růst sledujících za 30 dní se počítají jednou denně do sloupců `streameri.minut30`,
   `rust30`, `souhrn_den` (přidané přes ALTER TABLE – nepřepisuje řádky). UPDATE zapisuje jen změněné streamery.

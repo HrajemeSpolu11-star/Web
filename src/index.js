@@ -3,6 +3,7 @@ import { apiCenyObchodu } from "./cheapshark.js";
 import { apiOficialni } from "./oficialni.js";
 import { spocitejSouhrny, souhrnyPripraveny } from "./souhrny.js";
 import { apiYoutubeZive } from "./youtube-zive.js";
+import { apiServery } from "./servery.js";
 import { ZDROJE } from "./zdroje.js";
 import { sber, zajistiSchema } from "./sber.js";
 import { napisClanek } from "./psani.js";
@@ -524,6 +525,7 @@ async function verejneApi(request, env, ctx, url) {
     else if (url.pathname === "/api/akce") odpoved = json(await apiAkce(env), 200, 600);
     else if (url.pathname === "/api/oficialni") odpoved = json(await apiOficialni(env), 200, 120);
     else if (url.pathname === "/api/youtube-zive") odpoved = json(await apiYoutubeZive(env), 200, 300);
+    else if (url.pathname === "/api/servery") odpoved = json(await apiServery(env), 200, 120);
     else if (url.pathname === "/api/vydani") {
       let v = await apiVydani(env);
       // Prázdný kalendář (první spuštění): stáhnout z IGDB nejvýš jednou za 10 minut, ať návštěvy nezahltí IGDB.
