@@ -27,6 +27,25 @@ export async function zMezipameti(db, klic, maxMs, vypocet) {
   let stara = null;
   if (r) { try { stara = JSON.parse(r.data); } catch { /* přepočítat */ } }
   if (stara !== null && ted - r.cas < maxMs) return stara;
+  if (!r) {
+    // Studený start (záznam ještě neexistuje, audit 2026-11-28): výpočet si atomicky zarezervuje jen jeden požadavek
+    // (prázdný řádek se zámkem). Ostatní – i z jiných datacenter – chvíli počkají na výsledek a teprve pak počítají samy.
+    const z = await db.prepare("INSERT OR IGNORE INTO mezipamet (klic, data, cas, zamek) VALUES (?, 'null', 0, ?)").bind(klic, ted).run().catch(() => null);
+    if (z && !z.meta?.changes) {
+      for (let i = 0; i < 6; i++) {
+        await new Promise((ok) => setTimeout(ok, 500));
+        const x = await db.prepare("SELECT data, cas FROM mezipamet WHERE klic = ?").bind(klic).first().catch(() => null);
+        if (x?.cas) { try { const d = JSON.parse(x.data); if (d !== null) return d; } catch { /* počítat */ } }
+      }
+    }
+  } else if (stara === null && r.zamek && ted - r.zamek < ZAMEK_MS) {
+    // Rezervovaný prázdný záznam: někdo právě počítá poprvé – krátce počkat.
+    for (let i = 0; i < 6; i++) {
+      await new Promise((ok) => setTimeout(ok, 500));
+      const x = await db.prepare("SELECT data, cas FROM mezipamet WHERE klic = ?").bind(klic).first().catch(() => null);
+      if (x?.cas) { try { const d = JSON.parse(x.data); if (d !== null) return d; } catch { /* počítat */ } }
+    }
+  }
   if (stara !== null) {
     // Zestárlá data: přepočítá jen ten, kdo získá zámek; ostatní hned dostanou poslední verzi.
     const z = await db.prepare("UPDATE mezipamet SET zamek = ? WHERE klic = ? AND (zamek IS NULL OR zamek < ?)").bind(ted, klic, ted - ZAMEK_MS).run().catch(() => null);

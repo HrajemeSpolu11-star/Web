@@ -1,0 +1,21 @@
+# Tajné a lokální soubory – nikdy do repozitáře (pravidlo 3 v CLAUDE.md)
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+*.pem
+*.key
+# Lokální Cloudflare / Node
+.wrangler/
+node_modules/
+dist/
+# Exporty databáze a lokální data
+*.sql
+*.sqlite
+*.sqlite3
+*.db
+# Logy a dočasné soubory
+*.log
+.DS_Store
+Thumbs.db
+*.tmp

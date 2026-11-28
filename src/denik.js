@@ -13,7 +13,8 @@ async function schema(db) {
   hotovo = true;
 }
 
-// Úlohy, jak často mají běžet (min) a jak se jmenují pro lidi.
+// Úlohy, jak často mají běžet (min) a jak se jmenují pro lidi. Úlohy bez pevného intervalu mají `max` = nejdelší doba
+// bez úspěšného zápisu (min); po ní /stav hlásí „stojí“ (audit 2026-11-28 – dřív hlásily „OK“ navždy).
 export const ULOHY = {
   rss: { nazev: "Novinky z herních webů", interval: 15 },
   twitch: { nazev: "Streameři na Twitchi", interval: 15 },
@@ -21,13 +22,13 @@ export const ULOHY = {
   katalog: { nazev: "Obchody Steam, Epic a GOG", interval: 60 },
   studia: { nazev: "Studia a platformy (novinky, trailery)", interval: 15 },
   obsah: { nazev: "Videa, klipy, ceny a čeština", interval: 60 },
-  psani: { nazev: "Psaní článků (AI)", interval: null }, // běží jen v nastavené hodiny a jen s AI klíčem
-  ranni: { nazev: "Ranní přehled (AI)", interval: null }, // jednou denně ráno
-  patche: { nazev: "Shrnutí aktualizací her (AI)", interval: null }, // jen když je nová aktualizace
+  psani: { nazev: "Psaní článků (AI)", interval: null, max: 48 * 60 }, // běží jen v nastavené hodiny a jen s AI klíčem
+  ranni: { nazev: "Ranní přehled (AI)", interval: null, max: 26 * 60 }, // jednou denně ráno
+  patche: { nazev: "Shrnutí aktualizací her (AI)", interval: null, max: 48 * 60 }, // jen když je nová aktualizace
   aktualizace: { nazev: "Aktualizace her (Steam, ~1 000 her)", interval: 15 },
-  kalendar: { nazev: "Kalendář vydání a výročí (IGDB)", interval: null },
+  kalendar: { nazev: "Kalendář vydání a výročí (IGDB)", interval: null, max: 48 * 60 },
   trendy: { nazev: "Trendy her a cenový radar", interval: 180 },
-  databaze: { nazev: "Databáze her (IGDB) a české popisy (AI)", interval: null },
+  databaze: { nazev: "Databáze her (IGDB) a české popisy (AI)", interval: null, max: 48 * 60 },
 };
 
 export async function zapis(db, uloha, ok, text) {
@@ -70,7 +71,9 @@ export async function apiStavSystemu(env) {
     let stav = "neznamy";
     if (p) {
       const stari = (ted - p.cas) / 60e3;
-      stav = !p.ok ? "chyba" : u.interval == null ? "ok" : stari <= u.interval * 2.5 ? "ok" : stari <= u.interval * 6 ? "zpozdeni" : "stoji";
+      stav = !p.ok ? "chyba"
+        : u.interval == null ? (!u.max || stari <= u.max ? "ok" : stari <= u.max * 2 ? "zpozdeni" : "stoji")
+        : stari <= u.interval * 2.5 ? "ok" : stari <= u.interval * 6 ? "zpozdeni" : "stoji";
     }
     return { id, nazev: u.nazev, interval: u.interval, stav, posledni: p ? new Date(p.cas).toISOString() : null, text: p?.text || "", chyb24: chyb.get(id) || 0 };
   });

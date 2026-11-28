@@ -4,7 +4,7 @@ Tabulky se vytvářejí samy v kódu (`CREATE TABLE IF NOT EXISTS`), migrace slo
 Ruční SQL není potřeba. Data si můžeš prohlédnout v Cloudflare → D1 → herni-puls-db → Explore Data / Console.
 
 ## Novinky a články
-- **`clanky`** – zprávy z RSS: `id` (hash URL), `url`, `nadpis`, `perex`, `obrazek`, `zdroj_id`, `jazyk`, `platformy` (JSON), `typ`, `datum`, `ziskano`. Mažou se po 30 dnech.
+- **`clanky`** – zprávy z RSS: `id` (hash URL), `url`, `nadpis`, `perex`, `obrazek`, `zdroj_id`, `jazyk`, `platformy` (JSON), `typ`, `datum`, `ziskano`. Mažou se po 90 dnech (`UCHOVAT_DNI` v `src/sber.js`).
 - **`zdroje`** – stav RSS zdrojů: `posledni`, `chyby` (po 5 chybách se zdroj vypne), `etag`, `lastmod`, `stav`.
 - **`prispevky`** – vlastní články (AI i ruční): `nadpis`, `perex`, `text` (jednoduchý markdown), `stav` (koncept/publikovano/zamitnuto), `autor` (ai/rucne), `poznamka` (co našla kontrola), `den`, časy.
 - **`pouzite`** – ze kterých RSS zpráv už vznikl článek.

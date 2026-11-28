@@ -8,6 +8,16 @@
 
 ---
 
+## 2026-11-28 – Opravy z auditu (bod 1)
+- Frontend: každý požadavek na API má časový limit 15 s; start nečeká na API déle než 6 s (stránka se vykreslí a data
+  se doplní); obnova živých streamů se nespouští souběžně.
+- /stav: úlohy bez pevného intervalu (AI psaní, ranní přehled, shrnutí patchů, kalendář, databáze her) mají nejdelší
+  dovolenou dobu bez běhu – po ní se ukážou jako „zpoždění“/„stojí“ místo věčného „OK“.
+- Hlídač cen: limit 200 her je atomický (jeden SQL příkaz s podmínkou), souběžné požadavky ho nepřekročí.
+- Sdílená mezipaměť: atomická rezervace výpočtu i při prvním vytvoření záznamu (ostatní požadavky chvíli počkají).
+- Nový `.gitignore` (tajné soubory, .wrangler, node_modules, exporty DB, logy).
+- Dokumentace: PROVOZ.md (limit zápisů D1 místo neexistující `MIN_STATISTIKY`), DATABAZE.md (zprávy se mažou po 90 dnech).
+
 ## 2026-11-28 – Méně zápisů: živý stav po 30 min, statistiky streamerů jednou za hodinu
 - Sběr Twitch/Kick dál stahuje každých 15 min, ale do D1 zapisuje: plný živý stav v běhu :05 a :35 (po 30 min),
   statistiky (snímky, hodiny u her, hry_den) jen v :05 (jednou za hodinu, minuty za celou hodinu), mezi tím jen nově

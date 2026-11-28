@@ -280,13 +280,17 @@ export async function hlidat(db, odberId, b) {
   if (!id) return { chyba: "Neplatná hra", status: 400 };
   const cil = b.cil == null || b.cil === "" ? null : Math.max(0, Math.min(100000, Math.round(Number(b.cil) * 100) / 100));
   if (cil != null && !Number.isFinite(cil)) return { chyba: "Neplatná cena", status: 400 };
-  const pocet = await db.prepare("SELECT COUNT(*) AS n FROM hlidani WHERE odber_id = ?").bind(odberId).first();
-  const uz = await db.prepare("SELECT 1 FROM hlidani WHERE odber_id = ? AND steam_id = ?").bind(odberId, id).first();
-  if (!uz && pocet.n >= MAX_HLIDANYCH) return { chyba: `Hlídat můžeš nejvýš ${MAX_HLIDANYCH} her.`, status: 400 };
   const nazev = String(b.nazev || "").slice(0, 160);
+  // Limit je atomický (audit 2026-11-28): nová hra se vloží jen v jednom SQL příkazu s podmínkou na počet,
+  // takže souběžné požadavky ho nepřekročí. Už hlídaná hra se jen aktualizuje (cílová cena).
+  const [vlozeno, upraveno] = await db.batch([
+    db.prepare(`INSERT INTO hlidani (odber_id, steam_id, nazev, cil, cas)
+      SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM hlidani WHERE odber_id = ?) < ?
+      AND NOT EXISTS (SELECT 1 FROM hlidani WHERE odber_id = ? AND steam_id = ?)`).bind(odberId, id, nazev, cil, Date.now(), odberId, MAX_HLIDANYCH, odberId, id),
+    db.prepare("UPDATE hlidani SET cil = ?, upozorneno = NULL WHERE odber_id = ? AND steam_id = ?").bind(cil, odberId, id),
+  ]);
+  if (!vlozeno.meta?.changes && !upraveno.meta?.changes) return { chyba: `Hlídat můžeš nejvýš ${MAX_HLIDANYCH} her.`, status: 400 };
   await db.batch([
-    db.prepare(`INSERT INTO hlidani (odber_id, steam_id, nazev, cil, cas) VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT(odber_id, steam_id) DO UPDATE SET cil = excluded.cil, upozorneno = NULL`).bind(odberId, id, nazev, cil, Date.now()),
     // Hra se hned zařadí do databáze, ať se cena zkontroluje v nejbližším běhu.
     db.prepare(`INSERT OR IGNORE INTO steam_hry (id, nazev, norm, pridano) VALUES (?, ?, ?, ?)`).bind(id, nazev || `Hra ${id}`, normNazev(nazev), Date.now()),
   ]);

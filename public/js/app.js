@@ -1817,8 +1817,10 @@
   }
   const slug = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 
+  // Každý požadavek na API má časový limit (audit 2026-11-28): zaseknutý požadavek nesmí nechat stránku viset na načítání.
+  const LIMIT_API_MS = 15000;
   async function nacti(cesta) {
-    const r = await fetch(`${C.api || "/api"}/${cesta}`, { cache: "no-store" });
+    const r = await fetch(`${C.api || "/api"}/${cesta}`, { cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(LIMIT_API_MS) : undefined });
     if (!r.ok) throw new Error(r.status);
     return r.json();
   }
@@ -3456,9 +3458,14 @@
       if (/^\/streamer\/[^/]+$/.test(h)) h = h.replace("/streamer/", "/streamer/twitch/");
       history.replaceState(null, "", h || "/");
     }
-    const [clanky] = await Promise.allSettled([nacti("clanky?limit=100"), nactiZive()]);
-    if (clanky.status === "fulfilled" && Array.isArray(clanky.value)) state.clanky = clanky.value;
+    // Start nečeká víc než 6 s: když API odpovídá pomalu, stránka se vykreslí hned a data se doplní, až dorazí.
+    const uvodni = Promise.allSettled([nacti("clanky?limit=100"), nactiZive()]);
+    const vcas = await Promise.race([uvodni, new Promise((ok) => setTimeout(() => ok(null), 6000))]);
+    if (vcas?.[0]?.status === "fulfilled" && Array.isArray(vcas[0].value)) state.clanky = vcas[0].value;
     route();
+    if (!vcas) uvodni.then(([c]) => {
+      if (c.status === "fulfilled" && Array.isArray(c.value) && !state.clanky.length) { state.clanky = c.value; route(); }
+    });
     // Pokud ještě nejsou data o streamerech, zkus to znovu za 25 s (web je mezitím stáhne).
     if (!state.zive.streamy.length) setTimeout(async () => {
       await nactiZive();
@@ -3466,9 +3473,11 @@
       if (/^\/(zive|streameri|hry)/.test(location.pathname)) route();
     }, 25000);
     // Živé streamy se obnovují každé 2 minuty (jen pokud je stránka vidět).
+    let obnovaZive = false;
     setInterval(async () => {
-      if (document.hidden) return;
-      await nactiZive();
+      if (document.hidden || obnovaZive) return;
+      obnovaZive = true;
+      try { await nactiZive(); } finally { obnovaZive = false; }
       if (location.pathname.replace(/\/+$/, "") === "/zive") { strankaZive(); obarvi(app); }
     }, 120000);
     // Novinky se obnovují každých 5 minut (překreslí se jen, když uživatel zrovna nehledá).
