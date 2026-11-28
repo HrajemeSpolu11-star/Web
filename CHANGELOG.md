@@ -8,6 +8,11 @@
 
 ---
 
+## 2026-11-28 – YouTube živě: opravdu jen česko-slovenské přenosy, nonstop bez „stock“ botů
+- Region CZ v YouTube vracel i Indii, Brazílii, Japonsko – teď se berou jen přenosy s češtinou/slovenštinou v názvu nebo
+  kanálu (diakritika, CZ/SK, běžná slova). Hledá se 50 výsledků místo 25 (stejná cena v kvótě).
+- Nonstop 24/7: vyřazené „stock/alerts/predictions“ bot kanály (Roblox burzy).
+
 ## 2026-11-28 – YouTube živě: české herní přenosy a nonstop 24/7 kanály
 - Nové `src/youtube-zive.js` + `/api/youtube-zive` (YouTube Data API v3, Secret `YOUTUBE_KEY`; bez klíče se nic nevolá).
   Česko (Gaming, region CZ) každých 20 min, nonstop 24/7 kanály každé 3 h → ≈ 8 100 z 10 000 jednotek denní kvóty.
