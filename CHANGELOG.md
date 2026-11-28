@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-11-28 – Moje hry ze Steamu (knihovna) a Anketa týdne
+- Hlídač cen → „Můj seznam přání ze Steamu“: nové tlačítko „Moje hry“ načte až 100 her z veřejné knihovny Steamu
+  (nejdřív hrané za 2 týdny) a přidá je k „mým hrám“ (aktualizace, slevy). Potřebuje Secret `STEAM_API_KEY`;
+  bez něj web slušně vysvětlí, že funkce ještě není zapnutá. Seznam přání funguje beze změny.
+- Domů: „Anketa týdne“ – otázka se sestaví sama (4 nejočekávanější chystané hry, jinak top hry hitparády).
+  1 hlas na zařízení, nejvýš 5 hlasů z jedné IP (ukládá se jen otisk IP + týdne). Výsledky v %, označeno jako anketa, ne průzkum.
+  `src/anketa.js`, `GET/POST /api/anketa`, tabulky `ankety`, `anketa_hlasy` (malé).
+
 ## 2026-11-28 – Lokalizační radar „🆕 Nově česky“
 - Má to češtinu? → nový filtr „🆕 Nově česky“: hry, kterým při pravidelné kontrole jazyků na Steamu nově přibyla čeština
   (texty/dabing) – nová malá tabulka `cestina_zmeny` – a oficiální aktualizace na Steamu, jejichž nadpis zmiňuje češtinu.

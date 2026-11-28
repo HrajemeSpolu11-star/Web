@@ -3185,6 +3185,8 @@
           <div class="nastroje">${NASTROJE_DOMU.map(([h, t, p, b, ik]) => `<a class="nastroj" href="${h}" data-barva="${b}"><span class="n-ikona" aria-hidden="true">${IKONY[ik]}</span><div><b>${t}</b><span>${p}</span></div></a>`).join("")}</div>
         </section>
 
+        <section class="blok m12 anketa" id="anketa" hidden></section>
+
         ${vyroci?.hry?.length ? `<section class="blok m12">
           <div class="section-title">Dnes před lety vyšlo</div>
           <div class="police police-mriz rada">${vyroci.hry.slice(0, 8).map((h) => `<a class="obal" ${h.steam ? `href="/hra/steam/${esc(h.steam)}"` : dbOdkaz(h.igdb) ? `href="${esc(dbOdkaz(h.igdb))}"` : `href="${esc(bezpecnaUrl(h.igdb))}" target="_blank" rel="noopener noreferrer"`}>
@@ -3199,7 +3201,48 @@
         ${k.cas ? ` · obchody zkontrolovány v ${esc(hhmm(k.cas))}` : ""} · <u>deník AI</u></span></div></a>`;
     app.querySelectorAll("[data-barva]").forEach((el) => el.style.setProperty("--sk", barva(el.dataset.barva, "#ffc04d")));
     blokMojeHry(app.querySelector("#moje-hry"));
+    blokAnketa(app.querySelector("#anketa"));
     spustOdpocty();
+  }
+
+  // ---------- Týdenní anketa (bez účtů: 1 hlas na zařízení) ----------
+  const idZarizeni = () => {
+    try {
+      let id = localStorage.getItem("hp_zarizeni");
+      if (!id) { id = crypto.randomUUID(); localStorage.setItem("hp_zarizeni", id); }
+      return id;
+    } catch { return crypto.randomUUID(); }
+  };
+  async function blokAnketa(el) {
+    if (!el) return;
+    let a;
+    try { a = await nacti("anketa"); } catch { return; }
+    if (!a?.otazka || !el.isConnected) return;
+    const klic = `hp_anketa_${a.tyden}`;
+    const moje = (() => { try { return localStorage.getItem(klic); } catch { return null; } })();
+    const vykresli = (d, hlas) => {
+      el.hidden = false;
+      const vysledky = hlas != null;
+      el.innerHTML = `<div class="section-title">Anketa týdne</div><h3 class="anketa-q">${esc(d.otazka)}</h3>
+        <div class="anketa-moz">${d.moznosti.map((m, i) => vysledky
+          ? `<div class="anketa-v${String(i) === String(hlas) ? " moje" : ""}"><span class="anketa-pruh" data-pct="${d.celkem ? Math.round((d.hlasy[i] / d.celkem) * 100) : 0}"></span>
+              <b>${esc(m)}</b><span>${d.celkem ? Math.round((d.hlasy[i] / d.celkem) * 100) : 0} %</span></div>`
+          : `<button type="button" class="anketa-b" data-i="${i}">${esc(m)}</button>`).join("")}</div>
+        <p class="source-note">${vysledky ? `Hlasovalo ${esc(pl(d.celkem, "zařízení", "zařízení", "zařízení"))}. ` : ""}Anketa návštěvníků webu, ne průzkum – jeden hlas na zařízení, bez registrace.</p>`;
+      el.querySelectorAll(".anketa-pruh").forEach((p) => { p.style.width = `${Math.max(0, Math.min(100, Number(p.dataset.pct) || 0))}%`; });
+      el.querySelectorAll(".anketa-b").forEach((b) => b.onclick = async () => {
+        el.querySelectorAll(".anketa-b").forEach((x) => (x.disabled = true));
+        try {
+          const r = await fetch("/api/anketa", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ tyden: d.tyden, volba: Number(b.dataset.i), zarizeni: idZarizeni() }) });
+          const v = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(v.chyba || "Hlas se nepodařilo uložit.");
+          try { localStorage.setItem(klic, b.dataset.i); } catch {}
+          vykresli(v, b.dataset.i);
+        } catch (err) { achievement("Hlasování se nepovedlo", err.message); el.querySelectorAll(".anketa-b").forEach((x) => (x.disabled = false)); }
+      });
+    };
+    vykresli(a, moje);
   }
 
   // Slevy a hry zdarma: všechno z obchodů Steam, Epic a GOG na jedné stránce (dřív na Domů).

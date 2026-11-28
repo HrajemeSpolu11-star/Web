@@ -1591,3 +1591,14 @@ html.bez-posunu{overflow:hidden}
 
 /* Lokalizační radar */
 .cz-zmena{display:block;margin-top:4px;font-size:12.5px;color:#4fd88f}
+
+/* Anketa týdne */
+.anketa-q{margin:2px 0 12px;font-size:18px}
+.anketa-moz{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.anketa-b{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:600 15px var(--font);text-align:left;cursor:pointer}
+.anketa-b:hover:not(:disabled){border-color:var(--accent)}
+.anketa-v{position:relative;display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);overflow:hidden}
+.anketa-v b,.anketa-v span:last-child{position:relative;z-index:1}
+.anketa-pruh{position:absolute;inset:0 auto 0 0;width:0;background:rgba(180,124,255,.25);transition:width .5s}
+.anketa-v.moje{border-color:var(--accent)}.anketa-v.moje .anketa-pruh{background:rgba(255,192,77,.28)}
+@media (prefers-reduced-motion:reduce){.anketa-pruh{transition:none}}

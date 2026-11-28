@@ -4,6 +4,7 @@ import { apiOficialni } from "./oficialni.js";
 import { spocitejSouhrny, souhrnyPripraveny } from "./souhrny.js";
 import { apiYoutubeZive } from "./youtube-zive.js";
 import { apiServery } from "./servery.js";
+import { apiAnketa, hlasujAnketa } from "./anketa.js";
 import { ZDROJE } from "./zdroje.js";
 import { sber, zajistiSchema } from "./sber.js";
 import { napisClanek } from "./psani.js";
@@ -526,6 +527,7 @@ async function verejneApi(request, env, ctx, url) {
     else if (url.pathname === "/api/oficialni") odpoved = json(await apiOficialni(env), 200, 120);
     else if (url.pathname === "/api/youtube-zive") odpoved = json(await apiYoutubeZive(env), 200, 300);
     else if (url.pathname === "/api/servery") odpoved = json(await apiServery(env), 200, 120);
+    else if (url.pathname === "/api/anketa") odpoved = json(await apiAnketa(env), 200, 0);
     else if (url.pathname === "/api/nove-cesky") odpoved = json(await apiNoveCesky(env), 200, 1800);
     else if (url.pathname === "/api/vydani") {
       let v = await apiVydani(env);
@@ -642,6 +644,10 @@ export default {
       return new Response(r.body, { status: r.status, headers: h });
     }
 
+    if (url.pathname === "/api/anketa" && request.method === "POST") {
+      try { const r = await hlasujAnketa(request, env); return json(r.chyba ? { chyba: r.chyba } : r, r.status || 200); }
+      catch (e) { console.error("anketa:", e); return json({ chyba: "Interní chyba" }, 500); }
+    }
     if (url.pathname.startsWith("/api/push/")) {
       try { await zajistiSchemaTwitch(env.DB); return await pushApi(request, env); }
       catch (e) { console.error("push api:", e); return json({ chyba: "Interní chyba" }, 500); }
