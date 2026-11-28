@@ -1644,10 +1644,15 @@
         <button type="button" class="ofi-play" data-tw="${esc(z.login)}" aria-label="Pustit přenos ${esc(z.jmeno)} zde">▶ Pustit zde</button></div>
       <b><span class="zivy-bod" aria-hidden="true"></span>${esc(z.jmeno)}</b><p>${esc(z.titulek)}</p>
       <p class="dim">${z.hra ? `${esc(z.hra)} · ` : ""}${esc(num(z.divaci))} diváků · <a href="https://www.twitch.tv/${esc(z.login)}" target="_blank" rel="noopener noreferrer">na Twitchi</a></p></div>`;
+  const kartaYt = (v) => `<div class="ofi-k">
+      <div class="ofi-prehravac">${https(v.nahled) ? `<img src="${esc(v.nahled)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
+        <button type="button" class="ofi-play" data-yt="${esc(v.id)}" aria-label="Pustit přenos ${esc(v.kanal)} zde">▶ Pustit zde</button></div>
+      <b><span class="zivy-bod" aria-hidden="true"></span>${esc(v.kanal)}</b><p>${esc(v.titulek)}</p>
+      <p class="dim">${v.divaci ? `${esc(num(v.divaci))} diváků · ` : ""}<a href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener noreferrer">na YouTube</a></p></div>`;
   async function strankaAkce() {
     nastavTitulek("Herní akce s odpočtem – výprodeje, přenosy, veletrhy");
     app.innerHTML = `${hubHry("akce", "Akce a odpočty", "Výprodeje, herní přenosy a veletrhy – s přesným odpočtem podle oficiálních termínů.")}${kostra(4)}`;
-    const [d, ofi] = await Promise.all([nacti("akce").catch(() => ({ akce: [], prenosy: [], predplatne: [] })), nacti("oficialni").catch(() => null)]);
+    const [d, ofi, yt] = await Promise.all([nacti("akce").catch(() => ({ akce: [], prenosy: [], predplatne: [] })), nacti("oficialni").catch(() => null), nacti("youtube-zive").catch(() => null)]);
     if (!location.pathname.startsWith("/akce")) return;
     app.innerHTML = `${hubHry("akce", "Akce a odpočty", "Výprodeje, herní přenosy a veletrhy – s přesným odpočtem podle oficiálních termínů.")}
       <div class="akce">${d.akce.map((a) => `<div class="akce-k akce-${esc(a.typ)}${a.bezi ? " bezi" : ""}">
@@ -1670,6 +1675,12 @@
           : `<p class="dim">Teď žádný z hlídaných esportových kanálů nevysílá.</p>`}
         <p class="source-note">Esport: oficiální kanály pořadatelů turnajů (ESL, BLAST, PGL, Riot, Valve…). Některé vysílají nonstop i záznamy starších zápasů.</p>
         <p class="source-note">Živé vysílání oficiálních kanálů vydavatelů a herních pořadů podle Twitche (kontrola každé 3 minuty). Přenos se načte až po klepnutí na „Pustit zde“. ${tecka("oficialni", "Twitch")}</p></section>` : ""}
+      ${yt && !yt.bez_klice ? `<section id="youtube" class="sekce">
+        <div class="section-title">YouTube živě – Česko</div>
+        ${yt.cesko.length ? `<div class="ofi-mriz">${yt.cesko.map(kartaYt).join("")}</div>` : `<p class="dim">Teď nikdo z českých herních kanálů na YouTube nevysílá.</p>`}
+        <div class="section-title">YouTube nonstop – herní kanály 24/7</div>
+        ${yt.nonstop.length ? `<div class="ofi-mriz">${yt.nonstop.map(kartaYt).join("")}</div>` : `<p class="dim">Teď jsme žádný nonstop herní kanál nenašli.</p>`}
+        <p class="source-note">Živé přenosy v kategorii Hry podle YouTube (Česko se obnovuje každých 20 minut, nonstop kanály každé 3 hodiny). Nonstop kanály často vysílají záznamy. ${tecka("oficialni", "YouTube")}</p></section>` : ""}
       <div class="section-title">Ohlášené přenosy</div>
       ${d.prenosy.length ? `<div class="rec-list">${d.prenosy.map((z) => radekZpravy(z)).join("")}</div>` : `<p class="dim">Až PlayStation, Xbox nebo Nintendo ohlásí přenos (State of Play, Nintendo Direct, Showcase), objeví se tady z jejich oficiálních kanálů.</p>`}
       <div class="section-title">Předplatné: PS Plus a Game Pass</div>
@@ -1677,11 +1688,13 @@
       <p class="source-note">Termíny akcí jen podle oficiálních oznámení pořadatelů (u každé je odkaz na zdroj). Časy jsou v našem časovém pásmu. Přenosy a předplatné z oficiálních blogů a kanálů platforem; přenosy „živě na Twitchi“ z oficiálního rozvrhu kanálu na Twitchi.</p>`;
     // Přehrávač Twitche se vloží až na klepnutí (bez automatického načítání cizího obsahu).
     app.querySelectorAll(".ofi-play").forEach((b) => b.addEventListener("click", () => {
-      const box = b.closest(".ofi-prehravac"), login = b.dataset.tw;
-      if (!box || !/^[a-z0-9_]{2,25}$/.test(login)) return;
+      const box = b.closest(".ofi-prehravac"), login = b.dataset.tw, video = b.dataset.yt;
       const f = document.createElement("iframe");
-      f.src = `https://player.twitch.tv/?channel=${encodeURIComponent(login)}&parent=${encodeURIComponent(location.hostname)}&autoplay=true`;
-      f.title = `Přenos ${login}`; f.allowFullscreen = true; f.setAttribute("allow", "autoplay; fullscreen");
+      if (video && /^[A-Za-z0-9_-]{11}$/.test(video)) f.src = `https://www.youtube-nocookie.com/embed/${video}?autoplay=1`;
+      else if (login && /^[a-z0-9_]{2,25}$/.test(login)) f.src = `https://player.twitch.tv/?channel=${encodeURIComponent(login)}&parent=${encodeURIComponent(location.hostname)}&autoplay=true`;
+      else return;
+      if (!box) return;
+      f.title = "Přenos"; f.allowFullscreen = true; f.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture");
       box.replaceChildren(f);
     }));
     if (location.hash === "#zive") document.getElementById("zive")?.scrollIntoView();

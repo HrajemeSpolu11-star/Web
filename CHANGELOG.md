@@ -8,6 +8,12 @@
 
 ---
 
+## 2026-11-28 – YouTube živě: české herní přenosy a nonstop 24/7 kanály
+- Nové `src/youtube-zive.js` + `/api/youtube-zive` (YouTube Data API v3, Secret `YOUTUBE_KEY`; bez klíče se nic nevolá).
+  Česko (Gaming, region CZ) každých 20 min, nonstop 24/7 kanály každé 3 h → ≈ 8 100 z 10 000 jednotek denní kvóty.
+- Akce: sekce „YouTube živě – Česko“ a „YouTube nonstop – herní kanály 24/7“ s přehrávačem (youtube-nocookie, až po klepnutí).
+- CSP: `frame-src` doplněn o `https://www.youtube-nocookie.com`.
+
 ## 2026-11-28 – Hitparáda: dlaždice s obaly, „Mimo hry“; zvýrazněné důležité zprávy; esport živě
 - Hitparáda: kategorie, které nejsou hry (Just Chatting, IRL, Just Sleeping, hudba, casino…), už nejsou v žebříčku her –
   nic se nemaže, ukazují se zvlášť v řádku „Mimo hry“ (Domů i stránka hitparády). U starších týdnů se vyřadí jen při zobrazení.
