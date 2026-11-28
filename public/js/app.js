@@ -368,11 +368,27 @@
     const q = new URLSearchParams(location.search).get("q") || "";
     app.innerHTML = `${hubHry("cestina", "Má to češtinu?", "Napiš název hry a hned uvidíš, jestli má český text nebo dabing, kolik stojí a jestli je ve slevě. Údaje o češtině bereme ze Steamu.")}
       <form class="hledat-hru" role="search"><input id="q-hra" type="search" placeholder="Např. Kingdom Come, Cyberpunk, Hollow Knight…" value="${esc(q)}" autocomplete="off" maxlength="60" aria-label="Název hry"><button type="submit">Hledat</button></form>
-      <div class="mini-seg cz-filtry" role="group">${[["sleva", "Ve slevě s češtinou"], ["zdarma", "Zdarma s češtinou"], ["dabing", "S českým dabingem"], ["vse", "Vše s češtinou"]]
+      <div class="mini-seg cz-filtry" role="group">${[["nove", "🆕 Nově česky"], ["sleva", "Ve slevě s češtinou"], ["zdarma", "Zdarma s češtinou"], ["dabing", "S českým dabingem"], ["vse", "Vše s češtinou"]]
         .map(([k, v]) => `<a class="ms-b${!q && k === filtr ? " on" : ""}" href="/cestina?filtr=${k}">${v}</a>`).join("")}</div>
       <div id="cz-vysledky">${kostra(5)}</div>
       <p class="source-note">Čeština podle údajů vydavatele na Steamu: „CZ texty“ = český text (rozhraní nebo titulky – Steam je v tomto seznamu nerozlišuje), „CZ dabing“ = Steam uvádí plnou podporu zvuku. Nejde o nezávisle ověřený stav hry. Ceny v Kč ze Steamu, kontrolujeme je několikrát denně; vždy platí cena v obchodě. Hry do databáze přibývají – když hru nenajdeš, hledání se zeptá přímo Steamu.</p>`;
     app.querySelector(".hledat-hru").onsubmit = (e) => { e.preventDefault(); const v = app.querySelector("#q-hra").value.trim(); jdi(v ? `/cestina?q=${enc(v)}` : "/cestina"); };
+    if (!q && filtr === "nove") {
+      // Lokalizační radar: hry, kterým nově přibyla čeština, a aktualizace, které češtinu zmiňují.
+      let r;
+      try { r = await nacti("nove-cesky"); } catch { r = { nove: [], aktualizace: [] }; }
+      const el = document.getElementById("cz-vysledky");
+      if (!el) return;
+      const UROVEN = { 0: "bez češtiny", 1: "české texty", 2: "český dabing" };
+      el.innerHTML = `${r.nove?.length ? `<div class="hrady">${r.nove.map((h) => radekHry({ ...h, cestina: h.na })
+          .replace('<div class="hrad-cena">', `<span class="cz-zmena">${esc(datumKr(h.den))}: ${esc(UROVEN[h.z] || "")} → ${esc(UROVEN[h.na] || "")}</span><div class="hrad-cena">`)).join("")}</div>`
+        : `<p class="empty">Zatím jsme nezachytili žádnou hru, které by nově přibyla čeština. Jazyky her kontrolujeme na Steamu průběžně (každá hra jednou za 30 dní) – první nálezy se tu objeví postupně.</p>`}
+        ${r.aktualizace?.length ? `<div class="section-title">Aktualizace, které zmiňují češtinu</div>
+          <div class="slist">${r.aktualizace.map((a) => `<a class="srow" href="${esc(bezpecnaUrl(a.url))}" target="_blank" rel="noopener noreferrer"><div class="info"><h3>${esc(a.nadpis)}</h3><p class="dim">${esc(a.hra)} · ${esc(datumKr(a.datum))}</p></div></a>`).join("")}</div>` : ""}
+        <p class="source-note">Lokalizační radar: změnu češtiny poznáme porovnáním s minulou kontrolou jazyků na Steamu (údaje vydavatele). Aktualizace = oficiální oznámení na Steamu, jejichž nadpis zmiňuje češtinu. ${tecka("oficialni", "Steam")}</p>`;
+      obarvi(el);
+      return;
+    }
     let d;
     try { d = await nacti(`cestina?${q ? `q=${enc(q)}` : `filtr=${enc(filtr)}`}`); } catch { d = { hry: [] }; }
     const el = document.getElementById("cz-vysledky");

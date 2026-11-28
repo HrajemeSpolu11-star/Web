@@ -19,6 +19,8 @@ const SCHEMA = [
      kladne INTEGER, recenzi INTEGER, jazyky_cas INTEGER, cena_cas INTEGER, pridano INTEGER)`,
   `CREATE INDEX IF NOT EXISTS idx_steam_hry_norm ON steam_hry(norm)`,
   `CREATE INDEX IF NOT EXISTS idx_steam_hry_cestina ON steam_hry(cestina, sleva)`,
+  // Lokalizační radar (2026-11-28): změny češtiny zjištěné při pravidelné kontrole jazyků (nová tabulka, malá).
+  `CREATE TABLE IF NOT EXISTS cestina_zmeny (id TEXT NOT NULL, nazev TEXT, den TEXT NOT NULL, z INTEGER, na INTEGER, cas INTEGER, PRIMARY KEY (id, den))`,
   `CREATE TABLE IF NOT EXISTS ceny_historie (id TEXT NOT NULL, den TEXT NOT NULL, cena REAL NOT NULL, sleva INTEGER, PRIMARY KEY (id, den))`,
   `CREATE TABLE IF NOT EXISTS hlidani (odber_id TEXT NOT NULL, steam_id TEXT NOT NULL, nazev TEXT, cil REAL,
      upozorneno REAL, cas INTEGER, PRIMARY KEY (odber_id, steam_id))`,
@@ -80,7 +82,7 @@ export function prikazyUlozHry(db, hry, ted) {
 
 // Jazyky (čeština) pro hry, které je ještě nemají nebo je mají starší než 30 dní. Hlídané hry první.
 async function sberJazyku(db, ted, limit = JAZYKU_NA_BEH) {
-  const { results } = await db.prepare(`SELECT g.id FROM steam_hry g LEFT JOIN (SELECT DISTINCT steam_id FROM hlidani) h ON h.steam_id = g.id
+  const { results } = await db.prepare(`SELECT g.id, g.nazev, g.cestina, g.jazyky_cas FROM steam_hry g LEFT JOIN (SELECT DISTINCT steam_id FROM hlidani) h ON h.steam_id = g.id
     WHERE g.jazyky_cas IS NULL OR g.jazyky_cas < ? OR g.zanry IS NULL
     ORDER BY (h.steam_id IS NULL), (g.jazyky_cas IS NOT NULL), (g.zanry IS NOT NULL), g.pridano DESC LIMIT ?`)
     .bind(ted - 30 * 86400e3, limit).all();
@@ -93,6 +95,10 @@ async function sberJazyku(db, ted, limit = JAZYKU_NA_BEH) {
     if (!d) { prikazy.push(db.prepare("UPDATE steam_hry SET jazyky_cas = ?, zanry = COALESCE(zanry, ',') WHERE id = ?").bind(ted, r.id)); return; }
     const p = d.price_overview;
     const zanry = (d.genres || []).map((g) => parseInt(g.id, 10)).filter((x) => x > 0 && x < 1000).slice(0, 8).join(",");
+    // Lokalizační radar: hra, která při minulé kontrole češtinu neměla (nebo jen titulky) a teď má víc → záznam změny.
+    const nova = urovenCestiny(d.supported_languages);
+    if (r.jazyky_cas && r.cestina != null && nova > r.cestina) prikazy.push(db.prepare(`INSERT OR IGNORE INTO cestina_zmeny (id, nazev, den, z, na, cas)
+      VALUES (?, ?, ?, ?, ?, ?)`).bind(r.id, String(d.name || r.nazev || "").slice(0, 160), new Date(ted).toISOString().slice(0, 10), r.cestina, nova, ted));
     prikazy.push(db.prepare(`UPDATE steam_hry SET cestina = ?, zdarma = ?, vychazi = ?, obrazek = COALESCE(?, obrazek),
         cena = COALESCE(?, cena), puvodni = COALESCE(?, puvodni), sleva = COALESCE(?, sleva), jazyky_cas = ?,
         zanry = ?, rezim = ?, doporuceni = ?, metacritic = ? WHERE id = ?`)
@@ -300,4 +306,24 @@ export async function nehlidat(db, odberId, b) {
   await zajistiSchemaHlidac(db);
   await db.prepare("DELETE FROM hlidani WHERE odber_id = ? AND steam_id = ?").bind(odberId, steamId(b.steam_id)).run();
   return { ok: true };
+}
+
+// /api/nove-cesky – lokalizační radar: hry, kterým nově přibyla čeština (z kontroly jazyků na Steamu) a aktualizace her,
+// jejichž oficiální nadpis zmiňuje češtinu/Czech. Jen fakta ze Steamu, nic se nedomýšlí.
+export async function apiNoveCesky(env) {
+  const db = env.DB;
+  await zajistiSchemaHlidac(db);
+  const od = new Date(Date.now() - 120 * 86400e3).toISOString().slice(0, 10);
+  const prazdne = { results: [] };
+  const [z, p] = await Promise.all([
+    db.prepare(`SELECT c.id, c.nazev, c.den, c.z, c.na, g.obrazek, g.cena, g.puvodni, g.sleva, g.mena, g.kladne, g.recenzi FROM cestina_zmeny c
+      LEFT JOIN steam_hry g ON g.id = c.id WHERE c.den >= ? ORDER BY c.den DESC LIMIT 60`).bind(od).all().catch(() => prazdne),
+    db.prepare(`SELECT appid, hra, nadpis, url, datum FROM patche WHERE datum > ? AND (nadpis LIKE '%Czech%' OR nadpis LIKE '%češtin%'
+      OR nadpis LIKE '%česk%') ORDER BY datum DESC LIMIT 30`).bind(Date.now() - 365 * 86400e3).all().catch(() => prazdne),
+  ]);
+  return {
+    nove: z.results.map((r) => ({ id: r.id, nazev: r.nazev, den: r.den, z: r.z, na: r.na, obrazek: r.obrazek || `https://cdn.akamai.steamstatic.com/steam/apps/${r.id}/header.jpg`,
+      cena: r.cena, puvodni: r.puvodni, sleva: r.sleva || 0, mena: r.mena || "CZK", kladne: r.kladne, recenzi: r.recenzi })),
+    aktualizace: p.results.map((r) => ({ appid: r.appid, hra: r.hra, nadpis: r.nadpis, url: r.url, datum: new Date(r.datum).toISOString() })),
+  };
 }

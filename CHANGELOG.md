@@ -8,6 +8,11 @@
 
 ---
 
+## 2026-11-28 – Lokalizační radar „🆕 Nově česky“
+- Má to češtinu? → nový filtr „🆕 Nově česky“: hry, kterým při pravidelné kontrole jazyků na Steamu nově přibyla čeština
+  (texty/dabing) – nová malá tabulka `cestina_zmeny` – a oficiální aktualizace na Steamu, jejichž nadpis zmiňuje češtinu.
+- `/api/nove-cesky` (mezipaměť 30 min). První nálezy přibývají postupně (každá hra se kontroluje jednou za 30 dní).
+
 ## 2026-11-28 – Serverový radar (/servery)
 - Nová stránka „Stav serverů“ (Hry → Co se chystá): stav z oficiálních stavových stránek – Epic Games (Fortnite, Rocket League,
   Fall Guys, obchod), Roblox, Discord, Twitch, Kick, Hypixel (Statuspage JSON) a VALORANT / League of Legends EU (Riot).

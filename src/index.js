@@ -20,7 +20,7 @@ import { apiKatalog, sberKatalogu, sberKataloguPokudStary } from "./katalog.js";
 import { apiObsah, sberObsahu } from "./obsah.js";
 import { apiCesko, apiReport } from "./statistiky.js";
 import { infoHry, infoHrySteam } from "./hra-data.js";
-import { apiCestina, apiSteamHry, doplnSteamUdaje, prikazyUlozHry, zajistiSchemaHlidac } from "./hlidac.js";
+import { apiCestina, apiSteamHry, doplnSteamUdaje, prikazyUlozHry, zajistiSchemaHlidac, apiNoveCesky } from "./hlidac.js";
 import { zajistiSchemaObsah } from "./obsah.js";
 import { denPraha } from "./psani.js";
 import { behUlohy, uklidDeniku, apiStavSystemu } from "./denik.js";
@@ -526,6 +526,7 @@ async function verejneApi(request, env, ctx, url) {
     else if (url.pathname === "/api/oficialni") odpoved = json(await apiOficialni(env), 200, 120);
     else if (url.pathname === "/api/youtube-zive") odpoved = json(await apiYoutubeZive(env), 200, 300);
     else if (url.pathname === "/api/servery") odpoved = json(await apiServery(env), 200, 120);
+    else if (url.pathname === "/api/nove-cesky") odpoved = json(await apiNoveCesky(env), 200, 1800);
     else if (url.pathname === "/api/vydani") {
       let v = await apiVydani(env);
       // Prázdný kalendář (první spuštění): stáhnout z IGDB nejvýš jednou za 10 minut, ať návštěvy nezahltí IGDB.
