@@ -210,3 +210,8 @@ Podrobně v `docs/ZATEZOVY-TEST.md`, skripty v `tools/zatez/` (spouštět jen ru
   `/users` + `/schedule` za každý kanál v `zMezipameti("oficialni_plan", 6 h)` – jen jednorázové segmenty (`is_recurring=false`)
   na 30 dní, max 3 na kanál. `apiAkce` je přidá jako akce typu „prenos“ (bez duplicit s pevným seznamem ±3 h).
 - Přehrávač: iframe `player.twitch.tv/?channel=…&parent=<host>` vytvořený JS až po klepnutí; CSP `frame-src https://player.twitch.tv`.
+
+## Ochrana proti vyčerpání zápisů D1 (2026-11-28)
+- `prehled.js`: `zapsanoVDavce`, `zapisyDnes`, `pripisZapisy`, `USPORA_OD = 55000`. Twitch i Kick po dávce přičtou `meta.rows_written`.
+- Úsporný režim: snímky + hry_streamera jen pro streamy s 3+ diváky (hitparáda malých stejně začíná na 3 divácích).
+- `/api/zive` záloha: `ziveTwitchPrimo` + `ziveKickPrimo` (jen čtení tokenu z D1), `caches.default` 120 s, příznak `zaloha: true`.

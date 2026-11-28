@@ -2,7 +2,7 @@
 // Zapne se sám, jakmile je nastaven KICK_CLIENT_ID (wrangler.jsonc) a Secret KICK_CLIENT_SECRET.
 import { denPraha } from "./psani.js";
 import { zajistiSchemaTwitch, slugHry } from "./twitch.js";
-import { prikazScena, vyhodnotZmeny, nactiPredchozi, prikazyHryDen, rezervujMinuty, vratMinuty } from "./prehled.js";
+import { prikazScena, vyhodnotZmeny, nactiPredchozi, prikazyHryDen, rezervujMinuty, vratMinuty, zapsanoVDavce, zapisyDnes, pripisZapisy, USPORA_OD } from "./prehled.js";
 import { zaradUpozorneni } from "./push.js";
 
 const API = "https://api.kick.com/public/v1";
@@ -131,6 +131,7 @@ export async function sberKick(env) {
     const predchozi = await nactiPredchozi(db, "kick", ted, 25 * 60e3);
     const zmeny = vyhodnotZmeny(db, ted, predchozi, streamy, (s) => "k" + s.broadcaster_user_id, "kick");
     const minut = await rezervujMinuty(db, "kick", ted);
+    const dnes = await zapisyDnes(db, den), uspora = dnes > USPORA_OD;
     const prikazy = [...zmeny.prikazy, prikazScena(db, ted, "kick", streamy), ...prikazyHryDen(db, ted, "kick", streamy, (s) => s.category?.name, minut)];
     const videneHry = new Set();
     for (const s of streamy) {
@@ -142,13 +143,14 @@ export async function sberKick(env) {
         ted, nazevHry, String(s.stream_title || "").slice(0, 300), s.viewer_count || 0, s.started_at || null, https(s.thumbnail)));
       const slug = slugHry(nazevHry);
       if (slug && !videneHry.has(slug)) { videneHry.add(slug); prikazy.push(hraSeznam.bind(slug, nazevHry, ted)); }
-      { // od 2026-11-26 všechny streamy (i 0–2 diváci), ať jsou hodiny malých kanálů přesné
+      if (!uspora || (s.viewer_count || 0) >= 3) { // všechny streamy; v úsporném režimu (blízko denního limitu D1) jen 3+ diváci
         prikazy.push(snimek.bind(id, den, s.viewer_count || 0, minut));
         if (nazevHry && minut) prikazy.push(hra.bind(id, nazevHry, minut, ted));
       }
     }
+    let zapsano = 0;
     if (prikazy.length) {
-      try { await db.batch(prikazy); }
+      try { zapsano = zapsanoVDavce(await db.batch(prikazy)); await pripisZapisy(db, den, zapsano); }
       catch (e) { await vratMinuty(db, "kick"); throw e; } // zápis selhal → interval vrátit, nezapočítá se dvakrát ani neztratí
     }
     await zaradUpozorneni(env, zmeny.noveZive);
@@ -169,9 +171,25 @@ export async function sberKick(env) {
         profilu = (c.data || []).length;
       } catch (e) { console.warn("kick profily:", e); }
     }
-    await ulozStav({ ok: true, zivych: streamy.length, profilu, api: zdrojApi, uplne });
+    await ulozStav({ ok: true, zivych: streamy.length, profilu, api: zdrojApi, uplne, zapsano, zapisy_dnes: dnes + zapsano, uspora });
   } catch (e) {
     console.error("kick:", e);
     await ulozStav({ ok: false, chyba: String(e.message || e).slice(0, 200) });
   }
+}
+
+// Záloha pro /api/zive, když v D1 nejsou čerstvá data (např. vyčerpaný denní limit zápisů): živé české streamy přímo z Kicku,
+// bez zápisu do databáze. Token se jen čte (platí hodiny).
+export async function ziveKickPrimo(env) {
+  if (!kickNastaven(env)) return [];
+  const t = await env.DB.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'kick_token'").first().catch(() => null);
+  if (!t?.hodnota) return [];
+  const r = await fetch(`${API}/livestreams?language=${JAZYK}&limit=100&sort=viewer_count`, { headers: { Authorization: `Bearer ${t.hodnota}` }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) return [];
+  const d = await r.json();
+  return (Array.isArray(d?.data) ? d.data : []).map(normalizujKick).filter((s) => s.slug && s.broadcaster_user_id).map((s) => ({
+    id: "k" + s.broadcaster_user_id, platforma: "kick", login: String(s.slug).toLowerCase(), jmeno: s.slug, profilovka: https(s.profile_picture) || null,
+    zive_divaci: s.viewer_count || 0, zive_hra: s.category?.name || "", zive_titulek: String(s.stream_title || "").slice(0, 300),
+    zive_zacatek: s.started_at || null, zive_nahled: https(s.thumbnail) || "",
+  }));
 }

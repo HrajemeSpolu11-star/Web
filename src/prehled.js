@@ -159,3 +159,19 @@ export async function apiPrehled(env, naStreamera) {
       nazev: r.r_nazev, hra: r.r_hra, streamer: naStreamera(r, ted) })),
   };
 }
+
+// ---------- Rozpočet zápisů D1 (Free: 100 000 zapsaných řádků denně, reset v 01:00 našeho času) ----------
+// Sběr streamerů je největší „zapisovač“. Každý běh sečte skutečně zapsané řádky (meta.rows_written z D1, včetně indexů)
+// a připíše je k dennímu součtu. Nad hranicí ÚSPORA se přepne do úsporného režimu: statistiky (snímky, hodiny u her) jen
+// u streamů se 3+ diváky – živý seznam streamerů se zapisuje dál. Zapsané řádky jsou vidět v deníku na /stav.
+export const USPORA_OD = 55000;
+export const zapsanoVDavce = (vysledky) => (Array.isArray(vysledky) ? vysledky : []).reduce((a, r) => a + (Number(r?.meta?.rows_written) || 0), 0);
+export async function zapisyDnes(db, den) {
+  const r = await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = ?").bind(`zapisy_${den}`).first().catch(() => null);
+  return Number(r?.hodnota) || 0;
+}
+export async function pripisZapisy(db, den, n) {
+  if (!n) return;
+  await db.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES (?, ?, ?)
+    ON CONFLICT(klic) DO UPDATE SET hodnota = CAST(CAST(nastaveni.hodnota AS INTEGER) + ? AS TEXT)`).bind(`zapisy_${den}`, String(n + 1), Date.now() + 3 * 86400e3, n + 1).run().catch(() => {});
+}

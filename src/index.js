@@ -7,8 +7,8 @@ import { sber, zajistiSchema } from "./sber.js";
 import { napisClanek } from "./psani.js";
 import { overAdmina } from "./access.js";
 import { adminApi } from "./admin.js";
-import { sberTwitch, sberTwitchPokudStary, zajistiSchemaTwitch, slugHry } from "./twitch.js";
-import { sberKick, kickNastaven } from "./kick.js";
+import { sberTwitch, sberTwitchPokudStary, zajistiSchemaTwitch, slugHry, ziveTwitchPrimo } from "./twitch.js";
+import { sberKick, kickNastaven, ziveKickPrimo } from "./kick.js";
 import { extraTwitch } from "./extra.js";
 import { jeStranka, vykresliStranku, sitemap, robots } from "./seo.js";
 import { pushApi } from "./push.js";
@@ -163,8 +163,40 @@ async function apiZive(env) {
     env.DB.prepare(`SELECT zive_hra AS hra, SUM(zive_divaci) AS divaci, COUNT(*) AS streamu FROM streameri
                     WHERE skryty = 0 AND zive_cas > ? AND zive_hra <> '' GROUP BY zive_hra ORDER BY divaci DESC LIMIT 12`).bind(ted - ZIVE_PLATNOST),
   ]);
+  if (!st.results.length) {
+    // V databázi nejsou čerstvá data (sběr nezapisuje – např. vyčerpaný denní limit zápisů D1). Živé streamy se pak
+    // vezmou přímo z Twitche a Kicku – bez zápisu do D1, sdílená mezipaměť Cloudflare 2 min. Profilovky z databáze (jen čtení).
+    const z = await zivePrimo(env, ted).catch((e) => { console.warn("záloha živých:", e); return null; });
+    if (z?.streamy?.length) return json(z, 200, 60);
+  }
   // Prázdný výsledek se necachuje, aby se data ukázala hned po prvním sběru.
   return json({ streamy: st.results.map((r) => naStreamera(r, ted)), hry: hry.results, cas: new Date(ted).toISOString() }, 200, st.results.length ? 60 : 0);
+}
+
+async function zivePrimo(env, ted) {
+  const c = caches.default, klic = new Request("https://mezipamet.herni-puls/zive-primo");
+  const hit = await c.match(klic);
+  if (hit) return hit.json();
+  const [tw, ki] = await Promise.all([ziveTwitchPrimo(env).catch(() => []), ziveKickPrimo(env).catch(() => [])]);
+  const vse = [...tw, ...ki];
+  if (!vse.length) return null;
+  // Profilovky, typ účtu a skryté kanály z databáze (čtení funguje i při vyčerpaném limitu zápisů).
+  const db = new Map();
+  for (let i = 0; i < vse.length; i += 90) {
+    const ids = vse.slice(i, i + 90).map((s) => s.id);
+    const { results } = await env.DB.prepare(`SELECT id, profilovka, typ, sledujici, max_divaku, skryty, odkazy FROM streameri WHERE id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all().catch(() => ({ results: [] }));
+    for (const r of results) db.set(r.id, r);
+  }
+  const radky = vse.filter((s) => !db.get(s.id)?.skryty).map((s) => {
+    const r = db.get(s.id) || {};
+    return { ...r, ...s, profilovka: s.profilovka || r.profilovka || "", zive_cas: ted, posledni_hra: s.zive_hra };
+  }).sort((a, b) => b.zive_divaci - a.zive_divaci);
+  const hry = new Map();
+  for (const r of radky) if (r.zive_hra) { const h = hry.get(r.zive_hra) || { hra: r.zive_hra, divaci: 0, streamu: 0 }; h.divaci += r.zive_divaci; h.streamu++; hry.set(r.zive_hra, h); }
+  const data = { streamy: radky.map((r) => naStreamera(r, ted)), hry: [...hry.values()].sort((a, b) => b.divaci - a.divaci).slice(0, 12),
+    cas: new Date(ted).toISOString(), zaloha: true };
+  await c.put(klic, new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=120" } })).catch(() => {});
+  return data;
 }
 
 async function apiStreameri(url, env) {
@@ -654,12 +686,14 @@ export default {
       ctx.waitUntil(Promise.allSettled([
         behUlohy(env, "twitch", async () => { await sberTwitch(env); return stav("twitch_stav"); }, (s) => {
           if (s.ok === false) throw new Error(s.chyba || "neznámá chyba");
-          return `Na Twitchi našla ${pl(s.zivych || 0, "živý český stream", "živé české streamy", "živých českých streamů")}, obnovila ${pl(s.profilu || 0, "profil", "profily", "profilů")}.`;
+          return `Na Twitchi našla ${pl(s.zivych || 0, "živý český stream", "živé české streamy", "živých českých streamů")}, obnovila ${pl(s.profilu || 0, "profil", "profily", "profilů")}.` +
+            (s.zapisy_dnes ? ` Zápisy do databáze dnes: ${Number(s.zapisy_dnes).toLocaleString("cs-CZ")} ze 100 000${s.uspora ? " – úsporný režim" : ""}.` : "");
         }),
         behUlohy(env, "kick", async () => { await sberKick(env); return stav("kick_stav"); }, (s) => {
           if (s.ok === false) throw new Error(s.chyba || "neznámá chyba");
           return `Na Kicku našla ${pl(s.zivych || 0, "živý český stream", "živé české streamy", "živých českých streamů")}` +
-            `${s.api ? ` (API ${s.api}${s.uplne === false ? ", možná ne všechny – API víc nevrátí" : ""})` : ""}.`;
+            `${s.api ? ` (API ${s.api}${s.uplne === false ? ", možná ne všechny – API víc nevrátí" : ""})` : ""}.` +
+            (s.zapisy_dnes ? ` Zápisy do databáze dnes: ${Number(s.zapisy_dnes).toLocaleString("cs-CZ")} ze 100 000${s.uspora ? " – úsporný režim" : ""}.` : "");
         }),
       ]));
     } else if (event.cron === CRON_PSANI) {

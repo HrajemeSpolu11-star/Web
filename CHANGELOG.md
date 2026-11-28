@@ -8,6 +8,15 @@
 
 ---
 
+## 2026-11-28 – Streameři: záloha bez databáze, počítadlo zápisů a úsporný režim
+- Příčina opakovaného „nenačítají se streameři“: sběr zapisuje do D1 za každý živý stream několik řádků (streamer, snímek dne,
+  hodiny u hry + indexy) každých 15 min. Od 2026-11-26 i streamy s 0–2 diváky → denní limit 100 000 zapsaných řádků se
+  odpoledne vyčerpá, D1 zápisy odmítá a seznam „živě“ zestárne (vrátí se až po resetu v 01:00).
+- `/api/zive`: když v databázi nejsou čerstvá data, vezme živé streamy přímo z Twitche a Kicku (bez zápisu, mezipaměť 2 min),
+  profilovky jen čte z D1. Seznam živých streamerů tak funguje i při vyčerpaném limitu.
+- Sběr Twitch/Kick sčítá skutečně zapsané řádky (meta.rows_written) do `nastaveni.zapisy_<den>` a píše je do deníku (/stav).
+  Nad 55 000 zápisy za den úsporný režim: snímky a hodiny u her jen u streamů se 3+ diváky. Živý seznam se zapisuje dál.
+
 ## 2026-11-28 – YouTube živě: opravdu jen česko-slovenské přenosy, nonstop bez „stock“ botů
 - Region CZ v YouTube vracel i Indii, Brazílii, Japonsko – teď se berou jen přenosy s češtinou/slovenštinou v názvu nebo
   kanálu (diakritika, CZ/SK, běžná slova). Hledá se 50 výsledků místo 25 (stejná cena v kvótě).

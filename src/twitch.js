@@ -1,7 +1,7 @@
 // Sběr českých streamerů z oficiálního Twitch API (Helix).
 // Všechna čísla pocházejí přímo z Twitche – nic se neodhaduje ani negeneruje.
 import { denPraha } from "./psani.js";
-import { SCHEMA_PREHLED, prikazScena, prikazMilnik, vyhodnotZmeny, nactiPredchozi, prikazyHryDen, rezervujMinuty, vratMinuty } from "./prehled.js";
+import { zapsanoVDavce, zapisyDnes, pripisZapisy, USPORA_OD, SCHEMA_PREHLED, prikazScena, prikazMilnik, vyhodnotZmeny, nactiPredchozi, prikazyHryDen, rezervujMinuty, vratMinuty } from "./prehled.js";
 import { SCHEMA_PUSH, zaradUpozorneni, odesliFrontu } from "./push.js";
 
 const API = "https://api.twitch.tv/helix";
@@ -158,6 +158,7 @@ export async function sberTwitch(env) {
     const zmeny = vyhodnotZmeny(db, ted, predchozi, streamy, (s) => s.user_id, "twitch");
     // Skutečně uplynulé minuty od minulého započteného běhu (0 = souběžný běh, statistiky nenavyšuje).
     const minut = await rezervujMinuty(db, "twitch", ted);
+    const dnes = await zapisyDnes(db, den), uspora = dnes > USPORA_OD;
     const prikazy = [...zmeny.prikazy, prikazScena(db, ted, "twitch", streamy), ...prikazyHryDen(db, ted, "twitch", streamy, (s) => s.game_name, minut)];
     const upsert = db.prepare(`
       INSERT INTO streameri (id, login, jmeno, prvni_videno, posledni_zive, posledni_stream, pocet_streamu, max_divaku, posledni_hra,
@@ -186,13 +187,14 @@ export async function sberTwitch(env) {
       );
       const slug = slugHry(s.game_name);
       if (slug && !videneHry.has(slug)) { videneHry.add(slug); prikazy.push(hraSeznam.bind(slug, s.game_name, ted, s.game_id ? String(s.game_id) : null)); }
-      { // od 2026-11-26 všechny streamy (i 0–2 diváci), ať jsou hodiny malých kanálů přesné
+      if (!uspora || (s.viewer_count || 0) >= 3) { // všechny streamy; v úsporném režimu (blízko denního limitu D1) jen 3+ diváci
         prikazy.push(snimek.bind(s.user_id, den, s.viewer_count || 0, minut));
         if (s.game_name && minut) prikazy.push(hra.bind(s.user_id, s.game_name, minut, ted));
       }
     }
+    let zapsano = 0;
     if (prikazy.length) {
-      try { await db.batch(prikazy); }
+      try { zapsano = zapsanoVDavce(await db.batch(prikazy)); await pripisZapisy(db, den, zapsano); }
       catch (e) { await vratMinuty(db, "twitch"); throw e; } // zápis selhal → interval vrátit, nezapočítá se dvakrát ani neztratí
     }
     await zaradUpozorneni(env, zmeny.noveZive);
@@ -261,9 +263,28 @@ export async function sberTwitch(env) {
     ]);
     try { await odesliFrontu(env, PUSH_NA_BEH); } catch (e) { console.warn("push fronta:", e); }
 
-    await zaznamenejStav(db, { ok: true, zivych: streamy.length, profilu: kProfilu.length, sledujicich: sledPrikazy.length / 2, chyba_sledujici: sledujiciChyba });
+    await zaznamenejStav(db, { ok: true, zivych: streamy.length, profilu: kProfilu.length, sledujicich: sledPrikazy.length / 2, chyba_sledujici: sledujiciChyba,
+      zapsano, zapisy_dnes: dnes + zapsano, uspora });
   } catch (e) {
     console.error("twitch:", e);
     await zaznamenejStav(db, { ok: false, chyba: String(e.message || e).slice(0, 200) });
   }
+}
+
+// Záloha pro /api/zive bez zápisu do D1: živé české streamy přímo z Twitche (max 300). Token jen čte z D1.
+export async function ziveTwitchPrimo(env) {
+  if (!env.TWITCH_CLIENT_ID) return [];
+  const t = await env.DB.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'twitch_token'").first().catch(() => null);
+  if (!t?.hodnota) return [];
+  const out = [];
+  let kurzor = "";
+  for (let i = 0; i < 3; i++) {
+    const d = await helix(env, `/streams?language=${JAZYK}&type=live&first=100${kurzor ? "&after=" + encodeURIComponent(kurzor) : ""}`, t.hodnota);
+    out.push(...(d.data || []));
+    kurzor = d.pagination?.cursor;
+    if (!kurzor || (d.data || []).length < 100) break;
+  }
+  return out.map((s) => ({ id: s.user_id, platforma: "twitch", login: s.user_login, jmeno: s.user_name, profilovka: null,
+    zive_divaci: s.viewer_count || 0, zive_hra: s.game_name || "", zive_titulek: String(s.title || "").slice(0, 300), zive_zacatek: s.started_at || null,
+    zive_nahled: String(s.thumbnail_url || "").replace("{width}", "440").replace("{height}", "248") }));
 }
