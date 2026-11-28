@@ -8,6 +8,7 @@
 // Běží v úloze „trendy“ (každé 3 h): ~13 dotazů, 4 zápisy; chybějící uzavřené týdny doplňuje po 2 za běh.
 import { denPraha } from "./psani.js";
 import { slugHry } from "./twitch.js";
+import { normNazev } from "./hra-data.js";
 import { posunDne, hodin, pondeli, isoTyden, pondeliZTydne, zacatekDat, dotazHry } from "./statistiky.js";
 import { zajistiSchemaPropojeni } from "./propojeni.js";
 import { zajistiSchemaTwitch } from "./twitch.js";
@@ -32,6 +33,7 @@ async function pridejHistorii(db, druh, tyden, polozky) {
   if (!minulyRadek) return polozky.map((p) => ({ ...p, poradi_pred: null, tydnu: 1, nejlepsi: p.poradi, stav: null }));
   let minuly = [];
   try { minuly = JSON.parse(minulyRadek.data); } catch { /* nic */ }
+  if (druh === "hry") minuly = minuly.filter((x) => !jeNehra(x.hra)).map((x, i) => ({ ...x, poradi: i + 1 }));
   const klic = druh === "hry" ? klicHry : klicStr;
   const chybi = polozky.filter((p) => !minuly.some((m) => stejny(druh, m, p)));
   const starsi = new Map();
@@ -52,6 +54,10 @@ async function pridejHistorii(db, druh, tyden, polozky) {
       stav: pred ? (pred > p.poradi ? "nahoru" : pred < p.poradi ? "dolu" : "stejne") : e ? "navrat" : "nova" };
   });
 }
+
+// Kategorie, které nejsou hry (povídání, IRL, hudba, spaní, casino…). Do žebříčku her nepatří – ukazují se zvlášť jako „Mimo hry“.
+const NEHRY = /^(just chatting|irl|just sleeping|i'?m only sleeping|talk shows? (&|and) podcasts?|podcasts?|music|art|asmr|special events|sports|travel (&|and) outdoors|food (&|and) drink|science (&|and) technology|software and game development|makers (&|and) crafting|fitness (&|and) health|beauty (&|and) body art|politics|animals.*|pools.*|slots.*|virtual casino|casino.*|gambling|chess)$/i;
+export const jeNehra = (n) => NEHRY.test(String(n || "").trim());
 
 // Stejná hra pod dvěma názvy kategorie (Twitch „Grand Theft Auto VI“ a Kick „Grand Theft Auto VI (GTA)“) = jeden řádek.
 // Shoda: stejné IGDB ID, nebo stejný název bez přípony v závorce. Ponechá se název s víc hodinami bez závorky.
@@ -75,7 +81,7 @@ async function spocitejTyden(db, po) {
   const ne = posunDne(po, 6), tyden = isoTyden(po);
   const idx = await maIndex(db, "idx_snimky_den");
   const [h, s, s2, s3, ig] = await db.batch([
-    dotazHry(db, po, ne, VELIKOST + 10),
+    dotazHry(db, po, ne, VELIKOST + 25),
     // Tři žebříčky rovnou v databázi (vrací 3 × 20 řádků, ne tisíce). prumer = průměr denních špiček ve dnech, kdy vysílal.
     // S indexem snimky(den) se nejdřív sečtou snímky týdne; bez něj původní tvar přes streamery a primární klíč snímků.
     ...[["", "divaci DESC"], ["AND divaci BETWEEN 51 AND 300 AND minut >= 180 AND dni >= 2", "prumer DESC, minut DESC"],
@@ -92,7 +98,9 @@ async function spocitejTyden(db, po) {
     db.prepare("SELECT nazev, igdb_slug FROM hry WHERE igdb_slug IS NOT NULL AND posledni > ?").bind(Date.parse(po) - 30 * 86400e3),
   ]);
   const igdb = new Map(ig.results.map((r) => [r.nazev, r.igdb_slug]));
-  const hry = await pridejHistorii(db, "hry", tyden, sloucitDuplicity(h.results, igdb).slice(0, VELIKOST).filter((r) => (r.dm || 0) >= 60).map((r, i) => ({
+  const vse = sloucitDuplicity(h.results, igdb);
+  const mimo = vse.filter((r) => jeNehra(r.hra)).slice(0, 6).map((r) => ({ hra: r.hra, hodin: hodin(r.dm) }));
+  const hry = await pridejHistorii(db, "hry", tyden, vse.filter((r) => !jeNehra(r.hra)).slice(0, VELIKOST).filter((r) => (r.dm || 0) >= 60).map((r, i) => ({
     poradi: i + 1, hra: r.hra, slug: slugHry(r.hra), igdb_slug: igdb.get(r.hra) || null, hodin: hodin(r.dm),
     kick_podil: r.dm ? Math.round(((r.dm_kick || 0) / r.dm) * 100) : 0, spicka: r.spicka || 0,
   })));
@@ -104,7 +112,7 @@ async function spocitejTyden(db, po) {
   // Střední a malí: řadí se podle průměru denních špiček (jeden nájezd diváků nerozhodne), musí vysílat aspoň 3 h a 2 dny.
   const [streameri, stredni, mali] = await Promise.all([["streameri", s], ["stredni", s2], ["mali", s3]]
     .map(([druh, r]) => pridejHistorii(db, druh, tyden, r.results.map(naRadek))));
-  return { tyden, od: po, hry, streameri, stredni, mali };
+  return { tyden, od: po, hry, streameri, stredni, mali, mimo };
 }
 
 export async function sestavHitparadu(env, ted = Date.now()) {
@@ -133,7 +141,7 @@ async function ulozTyden(db, t, uzavreno, ted, neuplny) {
   const zapis = (druh, data) => db.prepare(`INSERT INTO hitparada (tyden, druh, od, data, uzavreno, cas) VALUES (?, ?, ?, ?, ?, ?)
     ON CONFLICT(tyden, druh) DO UPDATE SET data = excluded.data, uzavreno = excluded.uzavreno, cas = excluded.cas WHERE hitparada.uzavreno = 0`)
     .bind(t.tyden, druh, t.od, JSON.stringify(data), uzavreno, ted);
-  await db.batch([zapis("hry", t.hry), zapis("streameri", t.streameri), zapis("stredni", t.stredni), zapis("mali", t.mali),
+  await db.batch([zapis("hry", t.hry), zapis("streameri", t.streameri), zapis("stredni", t.stredni), zapis("mali", t.mali), zapis("mimo", t.mimo || []),
     ...(neuplny ? [db.prepare("INSERT OR REPLACE INTO nastaveni (klic, hodnota, plati_do) VALUES (?, '1', NULL)").bind(`hitparada_neuplny_${t.tyden}`)] : [])]);
 }
 
@@ -153,20 +161,39 @@ export async function apiHitparada(env, tydenId) {
     db.prepare("SELECT data FROM hitparada WHERE tyden = ? AND druh = 'mali'").bind(vybrany.tyden),
   ]);
   const parse = (r) => { try { return JSON.parse(r?.data || "[]"); } catch { return []; } };
-  const hry = parse(h.results[0]);
-  // Obrázek hry = oficiální obal kategorie na Twitchi (podle ID kategorie). Doplňuje se při čtení, takže ho má i archiv.
-  if (hry.length) {
-    const jmena = [...new Set(hry.map((x) => x.hra))].slice(0, 90);
-    const { results: kat } = await db.prepare(`SELECT nazev, twitch_id FROM hry WHERE nazev IN (${jmena.map(() => "?").join(",")})`).bind(...jmena).all().catch(() => ({ results: [] }));
-    const tw = new Map(kat.filter((r) => /^\d{1,15}$/.test(String(r.twitch_id || ""))).map((r) => [r.nazev, r.twitch_id]));
-    for (const x of hry) if (tw.has(x.hra)) x.obrazek = `https://static-cdn.jtvnw.net/ttv-boxart/${tw.get(x.hra)}-72x96.jpg`;
-  }
+  // Starší týdny mají „nehry“ (Just Chatting, IRL…) přímo v žebříčku – při čtení je vyřadíme a pořadí přečíslujeme.
+  const vsechny = parse(h.results[0]);
+  const hry = vsechny.filter((x) => !jeNehra(x.hra)).map((x, i) => ({ ...x, poradi: i + 1 }));
+  let mimo = parse((await db.prepare("SELECT data FROM hitparada WHERE tyden = ? AND druh = 'mimo'").bind(vybrany.tyden).first()) || null);
+  if (!mimo.length) mimo = vsechny.filter((x) => jeNehra(x.hra)).map((x) => ({ hra: x.hra, hodin: x.hodin }));
+  await doplnObaly(db, hry);
+
   return {
     tyden: vybrany.tyden, od: vybrany.od, do: posunDne(vybrany.od, 6), probiha: !vybrany.uzavreno, neuplny: !!n.results.length,
-    hry, streameri: parse(s.results[0]), stredni: parse(st.results[0]), mali: parse(ma.results[0]), cas: h.results[0] ? new Date(h.results[0].cas).toISOString() : null,
+    hry, mimo: mimo.slice(0, 6), streameri: parse(s.results[0]), stredni: parse(st.results[0]), mali: parse(ma.results[0]), cas: h.results[0] ? new Date(h.results[0].cas).toISOString() : null,
     tydny: tydny.map((t) => ({ id: t.tyden, od: t.od, probiha: !t.uzavreno })),
     cache: vybrany.uzavreno ? 3600 : 900,
   };
+}
+
+// Obal hry: 1) svislý obal ze Steamu (shoda názvu v katalogu Steamu), 2) obal kategorie na Twitchi. Doplňuje se při čtení,
+// takže ho má i archiv. Steam má přednost – Twitch u některých kategorií vrací jen zástupný obrázek.
+async function doplnObaly(db, hry) {
+  if (!hry.length) return;
+  const jmena = [...new Set(hry.map((x) => x.hra))].slice(0, 40);
+  const normy = jmena.map((n) => normNazev(n));
+  const otazniky = (a) => a.map(() => "?").join(",");
+  const [tw, st] = await db.batch([
+    db.prepare(`SELECT nazev, twitch_id FROM hry WHERE nazev IN (${otazniky(jmena)})`).bind(...jmena),
+    db.prepare(`SELECT id, norm FROM steam_hry WHERE norm IN (${otazniky(normy)})`).bind(...normy),
+  ]).catch(() => [{ results: [] }, { results: [] }]);
+  const twm = new Map(tw.results.filter((r) => /^\d{1,15}$/.test(String(r.twitch_id || ""))).map((r) => [r.nazev, r.twitch_id]));
+  const stm = new Map(st.results.filter((r) => /^\d{1,10}$/.test(String(r.id))).map((r) => [r.norm, r.id]));
+  for (const x of hry) {
+    const sid = stm.get(normNazev(x.hra));
+    if (sid) x.obrazek = `https://cdn.cloudflare.steamstatic.com/steam/apps/${sid}/library_600x900.jpg`;
+    else if (twm.has(x.hra)) x.obrazek = `https://static-cdn.jtvnw.net/ttv-boxart/${twm.get(x.hra)}-144x192.jpg`;
+  }
 }
 
 // Pozice streamera v poslední uzavřené (jinak rozběhnuté) hitparádě – pro odznak na profilu.

@@ -1639,6 +1639,11 @@
   }
 
   // Akce a odpočty
+  const kartaOfi = (z) => `<div class="ofi-k">
+      <div class="ofi-prehravac">${https(z.nahled) ? `<img src="${esc(z.nahled)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
+        <button type="button" class="ofi-play" data-tw="${esc(z.login)}" aria-label="Pustit přenos ${esc(z.jmeno)} zde">▶ Pustit zde</button></div>
+      <b><span class="zivy-bod" aria-hidden="true"></span>${esc(z.jmeno)}</b><p>${esc(z.titulek)}</p>
+      <p class="dim">${z.hra ? `${esc(z.hra)} · ` : ""}${esc(num(z.divaci))} diváků · <a href="https://www.twitch.tv/${esc(z.login)}" target="_blank" rel="noopener noreferrer">na Twitchi</a></p></div>`;
   async function strankaAkce() {
     nastavTitulek("Herní akce s odpočtem – výprodeje, přenosy, veletrhy");
     app.innerHTML = `${hubHry("akce", "Akce a odpočty", "Výprodeje, herní přenosy a veletrhy – s přesným odpočtem podle oficiálních termínů.")}${kostra(4)}`;
@@ -1658,12 +1663,12 @@
           <p class="akce-cas">Zdarma na Epicu za <b data-odpocet="${esc(d.epic.od)}"></b></p><p class="dim">${esc(datumCasCz(d.epic.od))}</p>
           <div class="vyd-akce"><a class="btn-maly" href="${esc(bezpecnaUrl(d.epic.url))}" target="_blank" rel="noopener noreferrer">Obchod Epic</a></div></div>` : ""}</div>
       ${ofi ? `<section id="zive" class="sekce"><div class="section-title">Oficiální kanály živě</div>
-        ${ofi.zive.length ? `<div class="ofi-mriz">${ofi.zive.map((z) => `<div class="ofi-k">
-            <div class="ofi-prehravac">${https(z.nahled) ? `<img src="${esc(z.nahled)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
-              <button type="button" class="ofi-play" data-tw="${esc(z.login)}" aria-label="Pustit přenos ${esc(z.jmeno)} zde">▶ Pustit zde</button></div>
-            <b><span class="zivy-bod" aria-hidden="true"></span>${esc(z.jmeno)}</b><p>${esc(z.titulek)}</p>
-            <p class="dim">${z.hra ? `${esc(z.hra)} · ` : ""}${esc(num(z.divaci))} diváků · <a href="https://www.twitch.tv/${esc(z.login)}" target="_blank" rel="noopener noreferrer">na Twitchi</a></p></div>`).join("")}</div>`
+        ${ofi.zive.filter((z) => !z.esport).length ? `<div class="ofi-mriz">${ofi.zive.filter((z) => !z.esport).map(kartaOfi).join("")}</div>`
           : `<p class="dim">Teď nikdo z nich nevysílá. Hlídáme: ${esc(ofi.kanaly.map((k) => k.jmeno).join(", "))}. Jakmile začnou, objeví se tu přenos i na hlavní stránce.</p>`}
+        <div class="section-title">Esport živě – turnaje zdarma</div>
+        ${ofi.zive.some((z) => z.esport) ? `<div class="ofi-mriz">${ofi.zive.filter((z) => z.esport).map(kartaOfi).join("")}</div>`
+          : `<p class="dim">Teď žádný z hlídaných esportových kanálů nevysílá.</p>`}
+        <p class="source-note">Esport: oficiální kanály pořadatelů turnajů (ESL, BLAST, PGL, Riot, Valve…). Některé vysílají nonstop i záznamy starších zápasů.</p>
         <p class="source-note">Živé vysílání oficiálních kanálů vydavatelů a herních pořadů podle Twitche (kontrola každé 3 minuty). Přenos se načte až po klepnutí na „Pustit zde“. ${tecka("oficialni", "Twitch")}</p></section>` : ""}
       <div class="section-title">Ohlášené přenosy</div>
       ${d.prenosy.length ? `<div class="rec-list">${d.prenosy.map((z) => radekZpravy(z)).join("")}</div>` : `<p class="dim">Až PlayStation, Xbox nebo Nintendo ohlásí přenos (State of Play, Nintendo Direct, Showcase), objeví se tady z jejich oficiálních kanálů.</p>`}
@@ -1823,10 +1828,13 @@
       .map((b) => b.startsWith("## ") ? `<h2>${inline(b.slice(3))}</h2>` : `<p>${inline(b).replace(/\n/g, "<br>")}</p>`).join("");
   }
 
+  // Zprávy vybrané do dnešního ranního přehledu jsou ve výpisu zvýrazněné („Dnes důležité“).
+  const dulezite = new Set();
   function kartaClanku(c, i) {
-    return `<a class="card${i === 0 ? " hero" : ""}" href="/clanek/${esc(enc(c.id))}">
+    const dul = dulezite.has(String(c.id));
+    return `<a class="card${i === 0 ? " hero" : ""}${dul ? " card-dulezite" : ""}" href="/clanek/${esc(enc(c.id))}">
       ${cover(c, c.nadpis[0])}
-      <div class="body"><h3>${esc(c.nadpis)}</h3><p>${esc(c.perex)}</p>
+      <div class="body">${dul ? `<span class="dul-stitek">★ Dnes důležité</span>` : ""}<h3>${esc(c.nadpis)}</h3><p>${esc(c.perex)}</p>
       <div class="meta">${c.vlastni ? `<span class="own">Herní puls</span>` : ""}${pfs(c.platformy)}<span>· ${c.vlastni ? "" : esc(c.zdroje?.[0]?.nazev || "") + " · "}${kdy(datum(c))}</span></div></div></a>`;
   }
 
@@ -2154,6 +2162,14 @@
   }
   function strankaNovinky() {
     nastavTitulek("");
+    if (state.ranniNov === undefined) {
+      state.ranniNov = null;
+      nacti("ranni").then((r) => {
+        state.ranniNov = r;
+        (r?.body || []).forEach((b) => dulezite.add(String(b.clanek)));
+        if (location.pathname.replace(/\/+$/, "") === "/novinky" && window.scrollY < 200) { strankaNovinky(); obarvi(app); }
+      }).catch(() => {});
+    }
     const platformy = ["Vše", "PC", "PlayStation", "Xbox", "Switch"];
     const q = state.hledat.toLowerCase();
     const zdroj = zdrojNovinek();
@@ -2170,7 +2186,11 @@
     const pocetCz = state.clanky.filter(ceskyClanek).length;
     const kat = KAT_NOV.filter(([k]) => state.clanky.some((c) => katClanku(c).includes(k)));
     app.innerHTML = `<div class="news-head"><h1>Novinky</h1><p>Co je nového ve světě her – nejčerstvější zprávy nahoře, obnovuje se samo.</p></div>
-      <a class="ranni-odkaz" href="/ranni"><span class="ai-stitek">AI</span><b>Ranní přehled</b><span>5 nejdůležitějších zpráv dne na dvě minuty čtení</span></a>
+      ${state.ranniNov?.body?.length ? `<section class="ranni-karta ranni-nov">
+          <header><span class="ai-stitek">Sestavila AI</span><h2><a href="/ranni">Ranní přehled</a></h2><span class="dim">${esc(denCz(state.ranniNov.den))}</span></header>
+          ${bodyRanni(state.ranniNov, 3)}
+          <a class="btn-maly" href="/ranni">Celý přehled – 5 nejdůležitějších zpráv</a></section>`
+        : `<a class="ranni-odkaz" href="/ranni"><span class="ai-stitek">AI</span><b>Ranní přehled</b><span>5 nejdůležitějších zpráv dne na dvě minuty čtení</span></a>`}
       <div class="filtry">
         <input class="search" id="q" type="search" placeholder="Hledat ve zprávách" value="${esc(state.hledat)}">
         <div class="seg" role="group" aria-label="Odkud">${[["", "Vše"], ["cs", "České weby"], ["en", "Ze zahraničí"]].map(([k, v]) =>
@@ -2554,7 +2574,7 @@
   const POSUN_HP = { nahoru: ["▲", "hp-nahoru"], dolu: ["▼", "hp-dolu"], stejne: ["=", "hp-stejne"], nova: ["NOVÉ", "hp-nova"], navrat: ["NÁVRAT", "hp-navrat"] };
   function posunHp(x) {
     const p = POSUN_HP[x.stav];
-    if (!p) return `<span class="hp-posun hp-stejne" aria-hidden="true">–</span>`;
+    if (!p) return `<span class="hp-posun hp-prazdny" aria-hidden="true"></span>`;
     const o = x.stav === "nahoru" || x.stav === "dolu" ? Math.abs((x.poradi_pred || 0) - x.poradi) : "";
     return `<span class="hp-posun ${p[1]}" title="${x.poradi_pred ? `minulý týden #${x.poradi_pred}` : ""}">${p[0]}${o ? ` ${o}` : ""}</span>`;
   }
@@ -2565,8 +2585,17 @@
   const DRUH_HP = { streameri: "v české hitparádě streamerů", stredni: "mezi středními streamery (51–300 diváků)", mali: "mezi malými streamery (do 50 diváků)" };
   const tydenText = (t) => t.replace(/^(\d{4})-W0?(\d+)$/, "týden $2/$1");
   // Obal hry v hitparádě (oficiální obrázek kategorie z Twitche); bez něj první písmeno názvu.
-  const obalHp = (h) => https(h.obrazek) ? `<img class="hp-obal" src="${esc(h.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
-    : `<span class="hp-obal hp-obal-bez" aria-hidden="true">${esc(String(h.hra || "?").trim()[0] || "?")}</span>`;
+  // Bez obrázku: barevná dlaždice s iniciálami (barva podle názvu, ať se hry liší).
+  const hashBarvy = (t) => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 6;
+  const inicialy = (t) => String(t || "?").replace(/\([^)]*\)/g, "").split(/[\s:–-]+/).filter((w) => /^[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
+  const obalHp = (h, cls = "hp-obal") => https(h.obrazek) ? `<img class="${cls}" src="${esc(h.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+    : `<span class="${cls} hp-obal-bez hp-g${hashBarvy(h.hra)}" aria-hidden="true">${esc(inicialy(h.hra))}</span>`;
+  // Hitparáda na Domů: 5 plakátů vedle sebe (na mobilu posuvný pás), pod nimi řádek „Mimo hry“.
+  const plakatHp = (h) => `<a class="hp-plakat" href="${esc(h.igdb_slug ? `/databaze/${h.igdb_slug}` : `/hra/${h.slug}`)}">
+      <span class="hp-pl-obr">${obalHp(h, "hp-pl-img")}</span>
+      <span class="hp-pl-txt"><span class="hp-pl-hlava"><span class="hp-pl-rank hp-top${h.poradi}">${h.poradi}</span>${POSUN_HP[h.stav] ? posunHp(h) : ""}</span>
+        <b>${esc(h.hra)}</b><span class="dim">${esc(num(h.hodin))} h sledování</span></span></a>`;
+  const mimoHp = (m) => m?.length ? `<p class="hp-mimo dim">Mimo hry: ${m.slice(0, 4).map((x) => `${esc(x.hra)} ${esc(num(x.hodin))} h`).join(" · ")}</p>` : "";
   async function strankaHitparada(id) {
     app.innerHTML = `${hubHlava("hitparada")}${kostra(6)}`;
     let r;
@@ -2598,7 +2627,8 @@
         ${r.neuplny ? `<p class="info-box">V tomto týdnu jsme teprve začali měřit – čísla nejsou za celý týden.</p>` : ""}
         <div class="hp-sloupce">
           <section><div class="section-title">Hry · hodiny sledování</div>
-            ${r.hry.length ? `<div class="slist">${r.hry.map(radekHry).join("")}</div>` : `<p class="dim">Zatím bez dat.</p>`}</section>
+            ${r.hry.length ? `<div class="slist">${r.hry.map(radekHry).join("")}</div>` : `<p class="dim">Zatím bez dat.</p>`}
+            ${mimoHp(r.mimo)}</section>
           <section><div class="section-title">Streameři</div>
             <div class="mini-seg hp-velikost" role="group" aria-label="Velikost kanálu">${HP_VELIKOSTI.map(([k, t]) => `<button type="button" class="ms-b${k === hpVelikost ? " on" : ""}" data-hpv="${k}">${t}</button>`).join("")}</div>
             <div id="hp-str"></div>
@@ -2985,13 +3015,14 @@
       app.innerHTML = `<section class="uvod"><h1>Hry mají tep.<br>My ho <em>měříme.</em></h1></section>${kostra(3)}`;
       const [ra, vd, vy, ak, pa, , rd, hp, of] = await Promise.allSettled([nacti("ranni"), nacti("vydani?limit=10"), nacti("vyroci"), state.akce ? state.akce : nacti("akce"), nacti("aktualizace"), nactiKatalog(), nacti("radar"), nacti("hitparada"), nacti("oficialni")]);
       const ok = (x) => (x.status === "fulfilled" ? x.value : null);
+      (ok(ra)?.body || []).forEach((b) => dulezite.add(String(b.clanek)));
       state.domu = { ranni: ok(ra), vydani: ok(vd), vyroci: ok(vy), aktualizace: ok(pa), hitparada: ok(hp), oficialni: ok(of) };
       if (ok(rd)) { state.radar = rd.value; state.radarCas = Date.now(); }
       if (ak.status === "fulfilled") state.akce = ak.value;
     }
     if (location.pathname !== "/" && location.pathname !== "") return;
     const { ranni, vydani, vyroci, aktualizace, hitparada, oficialni } = state.domu;
-    const ofiZive = (oficialni?.zive || [])[0];
+    const ofiZive = (oficialni?.zive || []).filter((z) => !z.esport)[0];
     const k = state.katalog || {};
     const tydne = vyberHruTydne(k);
     const zdarmaVse = [...(k.epic_zdarma || []), ...(k.steam_zdarma || [])];
@@ -3027,7 +3058,7 @@
       ${akce ? `<a class="pristi-akce" href="/akce"><span class="akce-typ">${esc(TYP_AKCE[akce.typ] || "")}</span>
         <b>${esc(akce.nazev)}</b><span>${akce.bezi ? "probíhá · končí za" : "za"} <b data-odpocet="${esc(akce.bezi ? akce.do : akce.od)}"></b></span></a>` : ""}
       ${ofiZive ? `<a class="pristi-akce ofi-pruh" href="/akce#zive"><span class="akce-typ"><span class="zivy-bod" aria-hidden="true"></span>Živě</span>
-        <b>${esc(ofiZive.jmeno)}</b><span>${esc(ofiZive.titulek)}${oficialni.zive.length > 1 ? ` · a další ${esc(pl(oficialni.zive.length - 1, "kanál", "kanály", "kanálů"))}` : ""}</span></a>` : ""}
+        <b>${esc(ofiZive.jmeno)}</b><span>${esc(ofiZive.titulek)}${oficialni.zive.filter((z) => !z.esport).length > 1 ? ` · a další ${esc(pl(oficialni.zive.filter((z) => !z.esport).length - 1, "kanál", "kanály", "kanálů"))}` : ""}</span></a>` : ""}
 
       <div class="mozaika">
         <section class="blok m12 domu-moje" id="moje-hry" hidden></section>
@@ -3049,9 +3080,9 @@
 
         ${hitparada?.hry?.length ? `<section class="blok m12 domu-hp">
           <div class="section-title">Česká hitparáda · ${esc(tydenText(hitparada.tyden))}${hitparada.probiha ? " (průběžně)" : ""} · <a href="/hitparada">celý žebříček</a></div>
-          <div class="slist">${hitparada.hry.slice(0, 5).map((h) => `<a class="srow hp-r" href="${esc(h.igdb_slug ? `/databaze/${h.igdb_slug}` : `/hra/${h.slug}`)}"><span class="rank hp-rank${h.poradi <= 3 ? ` hp-top${h.poradi}` : ""}">${h.poradi}</span>${posunHp(h)}${obalHp(h)}
-            <div class="info"><h3>${esc(h.hra)}</h3></div><div class="num"><b>${esc(num(h.hodin))}</b>hodin</div></a>`).join("")}</div>
-          <p class="source-note">Hodiny sledování na českých streamech Twitche a Kicku za týden. ${puvod("mereno", "Twitch + Kick")}</p>
+          <div class="hp-plakaty">${hitparada.hry.slice(0, 5).map(plakatHp).join("")}</div>
+          ${mimoHp(hitparada.mimo)}
+          <p class="source-note">Hodiny sledování her na českých streamech Twitche a Kicku za týden. ${puvod("mereno", "Twitch + Kick")}</p>
         </section>` : ""}
 
         ${k.cs_slevy?.length ? `<section class="blok m12 domu-cs">

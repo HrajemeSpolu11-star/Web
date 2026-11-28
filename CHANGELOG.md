@@ -8,6 +8,15 @@
 
 ---
 
+## 2026-11-28 – Hitparáda: dlaždice s obaly, „Mimo hry“; zvýrazněné důležité zprávy; esport živě
+- Hitparáda: kategorie, které nejsou hry (Just Chatting, IRL, Just Sleeping, hudba, casino…), už nejsou v žebříčku her –
+  nic se nemaže, ukazují se zvlášť v řádku „Mimo hry“ (Domů i stránka hitparády). U starších týdnů se vyřadí jen při zobrazení.
+- Obaly her: přednostně svislý obal ze Steamu, jinak obal kategorie z Twitche; bez obrázku barevná dlaždice s iniciálami.
+- Domů: hitparáda jako 5 malých dlaždic (obal, pořadí, posun, hodiny) místo vysokých prázdných řádků.
+- Novinky: nahoře karta Ranní přehled se 3 hlavními zprávami (místo úzkého odkazu, odkaz na celý přehled zůstává).
+  Zprávy vybrané do dnešního přehledu mají ve výpisu zlatý rámeček a štítek „★ Dnes důležité“.
+- Akce: sekce „Esport živě – turnaje zdarma“ (ESL 24/7, BLAST, PGL, Riot, Dota…) – jen živé vysílání, bez rozvrhů.
+
 ## 2026-11-28 – Obaly her v hitparádě, sloučené duplicity, oficiální kanály živě a jejich ohlášené přenosy
 - Hitparáda (Domů i stránka): u her obal kategorie z Twitche (doplňuje se při čtení, má ho i archiv). Na Domů nižší řádky.
 - Hitparáda: stejná hra pod dvěma názvy (Twitch „Grand Theft Auto VI“ a Kick „Grand Theft Auto VI (GTA)“) se sčítá do jednoho

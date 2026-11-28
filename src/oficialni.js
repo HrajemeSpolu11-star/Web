@@ -11,7 +11,15 @@ export const KANALY = [
   ["ign", "IGN"], ["gamespot", "GameSpot"], ["ubisoft", "Ubisoft"], ["bethesda", "Bethesda"], ["riotgames", "Riot Games"],
   ["blizzard", "Blizzard"], ["gamescom", "gamescom"], ["summergamefest", "Summer Game Fest"],
 ];
-const JMENA = new Map(KANALY);
+// Esportové kanály (turnaje, některé vysílají 24/7 záznamy – např. ESL Counter-Strike). Jen živé vysílání, rozvrhy se nečtou
+// (šetří požadavky). Kanál, který neexistuje, Twitch nevrátí.
+export const ESPORT = [
+  ["esl_csgo", "ESL Counter-Strike 24/7"], ["eslcs", "ESL Counter-Strike"], ["blastpremier", "BLAST Counter-Strike"], ["pgl", "PGL"],
+  ["esl_dota2", "ESL Dota 2"], ["pgl_dota2", "PGL Dota 2"], ["dota2ti", "Dota 2 The International"], ["valorant", "VALORANT Esports"],
+  ["lolesports", "LoL Esports"], ["rocketleague", "Rocket League Esports"], ["rainbow6", "Rainbow Six Esports"], ["ea_sports_fc", "EA SPORTS FC"],
+];
+const JMENA = new Map([...KANALY, ...ESPORT]);
+const ESPORT_LOGINY = new Set(ESPORT.map(([l]) => l));
 const txt = (s, max = 140) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
 async function sHelix(env, cesta) {
@@ -21,12 +29,13 @@ async function sHelix(env, cesta) {
 }
 
 async function ziveTed(env) {
-  const q = KANALY.map(([l]) => `user_login=${encodeURIComponent(l)}`).join("&");
-  const d = await sHelix(env, `/streams?${q}&type=live&first=20`);
+  const q = [...KANALY, ...ESPORT].map(([l]) => `user_login=${encodeURIComponent(l)}`).join("&");
+  const d = await sHelix(env, `/streams?${q}&type=live&first=40`);
   return (d.data || []).map((s) => ({
     login: String(s.user_login || "").toLowerCase(), jmeno: JMENA.get(String(s.user_login || "").toLowerCase()) || txt(s.user_name, 40),
     titulek: txt(s.title), hra: txt(s.game_name, 80), divaci: Number(s.viewer_count) || 0, od: s.started_at || null,
     nahled: String(s.thumbnail_url || "").replace("{width}", "440").replace("{height}", "248"),
+    esport: ESPORT_LOGINY.has(String(s.user_login || "").toLowerCase()),
   })).filter((s) => /^[a-z0-9_]{2,25}$/.test(s.login));
 }
 
