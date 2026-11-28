@@ -8,6 +8,12 @@
 
 ---
 
+## 2026-11-28 – Denní souhrny streamerů (audit bod 2)
+- `src/souhrny.js`: hodiny vysílání a růst sledujících za 30 dní se počítají jednou denně do sloupců `streameri.minut30`,
+  `rust30`, `souhrn_den` (přidané přes ALTER TABLE – nepřepisuje řádky). UPDATE zapisuje jen změněné streamery.
+- `/api/streameri` čte předpočítané hodnoty místo poddotazů pro každého streamera (dřív ~22 000 čtených řádků na zobrazení).
+  Do prvního denního výpočtu se použije původní způsob. Nová úloha „Denní souhrny streamerů“ na /stav.
+
 ## 2026-11-28 – Opravy z auditu (bod 1)
 - Frontend: každý požadavek na API má časový limit 15 s; start nečeká na API déle než 6 s (stránka se vykreslí a data
   se doplní); obnova živých streamů se nespouští souběžně.

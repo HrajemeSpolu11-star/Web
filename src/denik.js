@@ -28,6 +28,7 @@ export const ULOHY = {
   aktualizace: { nazev: "Aktualizace her (Steam, ~1 000 her)", interval: 15 },
   kalendar: { nazev: "Kalendář vydání a výročí (IGDB)", interval: null, max: 48 * 60 },
   trendy: { nazev: "Trendy her a cenový radar", interval: 180 },
+  souhrny: { nazev: "Denní souhrny streamerů", interval: null, max: 26 * 60 },
   databaze: { nazev: "Databáze her (IGDB) a české popisy (AI)", interval: null, max: 48 * 60 },
 };
 

@@ -1,6 +1,7 @@
 // Herní puls – Worker: statický web + API + sběrač novinek + AI psaní + admin.
 import { apiCenyObchodu } from "./cheapshark.js";
 import { apiOficialni } from "./oficialni.js";
+import { spocitejSouhrny, souhrnyPripraveny } from "./souhrny.js";
 import { apiYoutubeZive } from "./youtube-zive.js";
 import { ZDROJE } from "./zdroje.js";
 import { sber, zajistiSchema } from "./sber.js";
@@ -213,7 +214,9 @@ async function apiStreameri(url, env) {
     hodiny: "minut30 DESC",
     rust: "rust30 IS NULL, rust30 DESC",
   }[razeni];
-  const sql = `SELECT s.*,
+  // Hodiny a růst za 30 dní: předpočítané jednou denně (src/souhrny.js). Do prvního výpočtu původní poddotazy.
+  const sql = (await souhrnyPripraveny(env.DB)) ? `SELECT s.*, COALESCE(s.minut30, 0) AS minut30, s.rust30 AS rust30
+    FROM streameri s WHERE ${kde.join(" AND ")}` : `SELECT s.*,
       (SELECT COALESCE(SUM(minut), 0) FROM snimky n WHERE n.user_id = s.id AND n.den >= date('now', '-30 day')) AS minut30,
       s.sledujici - (SELECT n.sledujici FROM snimky n WHERE n.user_id = s.id AND n.sledujici IS NOT NULL
                      AND n.den >= date('now', '-30 day') ORDER BY n.den LIMIT 1) AS rust30
@@ -729,6 +732,9 @@ export default {
         if (v.sl?.chyba) casti.push(`Sledované hry: ${v.sl.chyba}.`);
         return casti.length ? casti.join(" ") : null;
       }));
+      // Denní souhrny streamerů (hodiny a růst za 30 dní) – jednou denně, zapisuje jen změněné řádky.
+      ctx.waitUntil(behUlohy(env, "souhrny", async () => (await zamekNa(env.DB, "souhrny_beh", 20 * 3600e3)) ? spocitejSouhrny(env) : null,
+        (v) => v ? `Spočítala denní souhrny streamerů (hodiny a růst za 30 dní) – změněno ${pl(v.zmeneno, "streamer", "streameři", "streamerů")}.` : null));
       // Trendy (rostoucí/upadající hry) a cenový radar: každé 3 hodiny, jen čtení z D1 + 2 zápisy.
       ctx.waitUntil(behUlohy(env, "trendy", async () => (await zamekNa(env.DB, "trendy_beh", 3 * 3600e3 - 5 * 60e3)) ? sestavTrendy(env) : null, (v) => v
         ? `Spočítala trendy her (česká scéna ${pl(v.cesko, "hra", "hry", "her")}, Steam ${pl(v.steam, "hra", "hry", "her")}) a cenový radar (${pl(v.ceny, "hra", "hry", "her")} na nejnižší ceně od začátku měření).${v.chyby.length ? ` Problém: ${v.chyby.join("; ")}.` : ""}` : null));
