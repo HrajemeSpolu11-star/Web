@@ -412,7 +412,8 @@
         <div class="section-title">Můj seznam přání ze Steamu</div>
         <p class="dim">Vlož odkaz na svůj Steam profil a načteme tvůj seznam přání: ceny, slevy, češtinu a novinky k aktualizacím těch her.
           Seznam se uloží jen v tomhle prohlížeči, k nám se neukládá, čí je.</p>
-        <form class="hledat-hru" id="f-prani"><input id="q-prani" type="text" inputmode="url" placeholder="steamcommunity.com/id/tvoje-jmeno" autocomplete="off" maxlength="200" aria-label="Odkaz na Steam profil" value="${esc((() => { try { return localStorage.getItem("hp_steam") || ""; } catch { return ""; } })())}"><button type="submit">Načíst</button></form>
+        <form class="hledat-hru" id="f-prani"><input id="q-prani" type="text" inputmode="url" placeholder="steamcommunity.com/id/tvoje-jmeno" autocomplete="off" maxlength="200" aria-label="Odkaz na Steam profil" value="${esc((() => { try { return localStorage.getItem("hp_steam") || ""; } catch { return ""; } })())}"><button type="submit">Seznam přání</button><button type="button" id="b-knihovna">Moje hry</button></form>
+        <p class="dim pc-pozn">„Moje hry“ načte až 100 her z tvé knihovny na Steamu (nejdřív ty, co hraješ teď) – pak ti hlídáme jejich aktualizace a slevy na DLC.</p>
         <p class="dim pc-pozn">Seznam musí být veřejný: Steam → Profil → Upravit profil → Nastavení soukromí → Detaily o hrách: Veřejné. GOG a Epic seznamy přání přes oficiální rozhraní nezveřejňují.</p>
         <div id="prani-seznam"></div>
       </section>
@@ -456,20 +457,25 @@
     };
     const moje = mojeHry();
     if (moje.length) nacti(`steam-hry?ids=${moje.map((x) => x.id).join(",")}`).then((d) => vykresliPrani(d.hry || [])).catch(() => {});
-    document.getElementById("f-prani").onsubmit = async (e) => {
-      e.preventDefault();
+    const nactiSteam = async (knihovna) => {
       const v = document.getElementById("q-prani").value.trim(), el = document.getElementById("prani-seznam");
       if (v.length < 2) return;
       el.innerHTML = kostra(3);
       try {
-        const r = await fetch(`/api/wishlist?steam=${enc(v)}`);
+        const r = await fetch(`/api/wishlist?steam=${enc(v)}${knihovna ? "&druh=knihovna" : ""}`, { signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(d.chyba || "Seznam se nepodařilo načíst.");
-        try { localStorage.setItem("hp_steam", v); localStorage.setItem("hp_moje", JSON.stringify(d.hry.map((h) => ({ id: String(h.id), nazev: h.nazev })))); } catch {}
-        vykresliPrani(d.hry);
-        achievement("Seznam přání načten", `${pl(d.hry.length, "hra", "hry", "her")} ze Steamu.`);
+        // Knihovna se k „mým hrám“ přidá (seznam přání zůstane), seznam přání ho nahradí jako dřív.
+        const nove = d.hry.map((h) => ({ id: String(h.id), nazev: h.nazev }));
+        const vysledek = knihovna ? [...new Map([...mojeHry(), ...nove].map((x) => [x.id, x])).values()] : nove;
+        try { localStorage.setItem("hp_steam", v); localStorage.setItem("hp_moje", JSON.stringify(vysledek)); } catch {}
+        if (knihovna) nacti(`steam-hry?ids=${vysledek.slice(0, 200).map((x) => x.id).join(",")}`).then((x) => vykresliPrani(x.hry || [])).catch(() => vykresliPrani(d.hry));
+        else vykresliPrani(d.hry);
+        achievement(knihovna ? "Moje hry načteny" : "Seznam přání načten", `${pl(d.hry.length, "hra", "hry", "her")} ze Steamu.`);
       } catch (err) { el.innerHTML = `<p class="info-box">${esc(err.message)}</p>`; }
     };
+    document.getElementById("f-prani").onsubmit = (e) => { e.preventDefault(); nactiSteam(false); };
+    document.getElementById("b-knihovna").onclick = () => nactiSteam(true);
     if (!l.length) return;
     let d;
     try { d = await nacti(`steam-hry?ids=${l.map((x) => x.id).join(",")}`); } catch { d = { hry: [] }; }

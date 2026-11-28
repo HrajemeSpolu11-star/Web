@@ -43,8 +43,11 @@ async function smimNacist(db) {
   return Number(r?.hodnota || 0) <= 10;
 }
 
-// /api/wishlist?steam=<odkaz na profil | SteamID64 | vlastní adresa>
-export async function apiWishlist(env, vstup) {
+// /api/wishlist?steam=<odkaz na profil | SteamID64 | vlastní adresa>[&druh=knihovna]
+// druh=knihovna: hry, které návštěvník vlastní (IPlayerService/GetOwnedGames – potřebuje Secret STEAM_API_KEY).
+// Bere se nejvýš 100 her: nejdřív ty hrané za poslední 2 týdny, pak podle celkového času.
+export async function apiWishlist(env, vstup, druh = "") {
+  if (druh === "knihovna") return apiKnihovna(env, vstup);
   const db = env.DB;
   await zajistiSchemaHlidac(db);
   await zajistiSchemaPatchu(db);
@@ -74,4 +77,28 @@ export async function apiWishlist(env, vstup) {
   for (let i = 0; i < prikazy.length; i += 100) await db.batch(prikazy.slice(i, i + 100));
   const radky = new Map((await hryPodleId(db, ids)).map((r) => [r.id, r]));
   return { pocet: polozky.length, hry: ids.map((id) => radky.get(id)).filter(Boolean).map(naHru) };
+}
+
+const MAX_KNIHOVNA = 100;
+async function apiKnihovna(env, vstup) {
+  const db = env.DB;
+  if (!env.STEAM_API_KEY) return { chyba: "Načítání knihovny her ještě není zapnuté (chybí klíč Steamu na serveru). Seznam přání funguje i bez něj.", status: 503 };
+  await zajistiSchemaHlidac(db);
+  await zajistiSchemaPatchu(db);
+  if (!await smimNacist(db)) return { chyba: "Teď to zkouší moc lidí najednou. Zkus to za minutu.", status: 429 };
+  const sid = await steamIdZVstupu(env, vstup).catch(() => null);
+  if (!sid) return { chyba: "Tenhle Steam profil jsme nenašli. Vlož odkaz ve tvaru steamcommunity.com/id/jmeno nebo steamcommunity.com/profiles/číslo.", status: 404 };
+  let d;
+  try { d = await json(`https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${encodeURIComponent(env.STEAM_API_KEY)}&steamid=${sid}&include_appinfo=1&include_played_free_games=1`); }
+  catch { return { chyba: "Steam teď knihovnu nevydal. Zkus to za chvíli.", status: 502 }; }
+  const hry = (d?.response?.games || []).filter((g) => Number.isInteger(g.appid) && g.name)
+    .sort((a, b) => (b.playtime_2weeks || 0) - (a.playtime_2weeks || 0) || (b.playtime_forever || 0) - (a.playtime_forever || 0)).slice(0, MAX_KNIHOVNA);
+  if (!hry.length) return { chyba: "Knihovna je prázdná, nebo je skrytá. Na Steamu: Profil → Upravit profil → Nastavení soukromí → Detaily o hrách: Veřejné.", status: 404 };
+  const nove = hry.map((g) => ({ id: String(g.appid), nazev: String(g.name).slice(0, 160) }));
+  const ted = Date.now();
+  const prikazy = [...prikazyPridejHry(db, nove, ted), ...prikazyPridejSledovane(db, nove)];
+  for (let i = 0; i < prikazy.length; i += 100) await db.batch(prikazy.slice(i, i + 100));
+  const ids = nove.map((x) => x.id);
+  const radky = new Map((await hryPodleId(db, ids)).map((r) => [r.id, r]));
+  return { pocet: (d?.response?.game_count) || hry.length, hry: ids.map((id) => radky.get(id)).filter(Boolean).map(naHru) };
 }
