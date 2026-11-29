@@ -31,6 +31,13 @@
     }
   ],
 
+  // Limity na jednu IP adresu (src/ochrana.js, audit 2026-11-29): veřejné zápisy (anketa, upozornění, špatná hesla do adminu)
+  // a „drahé“ stránky, které stahují ze Steamu/IGDB a ukládají do D1. namespace_id = libovolné unikátní číslo v účtu.
+  "ratelimits": [
+    { "name": "LIMIT_ZAPIS", "namespace_id": "2911001", "simple": { "limit": 20, "period": 60 } },
+    { "name": "LIMIT_DRAHE", "namespace_id": "2911002", "simple": { "limit": 30, "period": 60 } }
+  ],
+
   // Záložní AI model (Cloudflare Workers AI).
   "ai": { "binding": "AI" },
 

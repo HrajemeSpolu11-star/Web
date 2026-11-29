@@ -1,6 +1,7 @@
 // Týdenní anketa bez účtů (2026-11-28). Otázka se sestaví sama z dat webu: „Na kterou chystanou hru se nejvíc těšíš?“
 // (4 nejočekávanější hry z kalendáře vydání), jinak „Kterou z nejsledovanějších her týdne hraješ?“ (hitparáda).
-// Hlas: 1 na zařízení (náhodné ID v prohlížeči) a nejvýš 5 na jednu IP adresu (ukládá se jen otisk IP + týdne, ne IP).
+// Hlas: 1 na zařízení (náhodné ID v prohlížeči) a nejvýš 5 na jednu IP adresu (ukládá se jen otisk IP + týdne s tajnou solí, ne IP;
+// po skončení týdne se otisk maže).
 // Výsledky jsou anketa návštěvníků webu – ne průzkum, na webu je to tak i napsané.
 // Zápisy: 1 řádek na hlas + 1 řádek na nový týden.
 import { isoTyden, pondeli } from "./statistiky.js";
@@ -58,8 +59,26 @@ export async function apiAnketa(env) {
   return a ? await vysledky(env.DB, a) : { otazka: null };
 }
 
-const otiskIp = async (ip, tyden) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${ip}|${tyden}|herni-puls`)))]
+// Tajná náhodná sůl (audit 2026-11-29): s pevnou solí z repozitáře by šel otisk IPv4 adresy zpětně dohledat.
+// Sůl je Secret ANKETA_SUL, nebo se jednou vygeneruje a uloží do D1 (nastaveni.anketa_sul) – nikde jinde není.
+let sul = "";
+async function solAnkety(env) {
+  if (env.ANKETA_SUL) return String(env.ANKETA_SUL);
+  if (sul) return sul;
+  const nova = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  await env.DB.prepare("INSERT OR IGNORE INTO nastaveni (klic, hodnota, plati_do) VALUES ('anketa_sul', ?, NULL)").bind(nova).run().catch(() => {});
+  sul = (await env.DB.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'anketa_sul'").first().catch(() => null))?.hodnota || nova;
+  return sul;
+}
+const otiskIp = async (ip, tyden, s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${ip}|${tyden}|${s}`)))]
   .slice(0, 10).map((b) => b.toString(16).padStart(2, "0")).join("");
+
+// Po skončení týdne už otisk IP není potřeba (slouží jen k limitu 5 hlasů na adresu) → smaže se. Volá Cron novinek.
+export async function uklidAnkety(db) {
+  const tyden = isoTyden(pondeli(denPraha(Date.now())));
+  const r = await db.prepare("UPDATE anketa_hlasy SET ip = NULL WHERE tyden < ? AND ip IS NOT NULL").bind(tyden).run().catch(() => null);
+  return r?.meta?.changes || 0;
+}
 
 // POST /api/anketa  { tyden, volba, zarizeni }
 export async function hlasujAnketa(request, env) {
@@ -74,7 +93,7 @@ export async function hlasujAnketa(request, env) {
   const volba = Number(b.volba), zarizeni = String(b.zarizeni || "");
   if (!Number.isInteger(volba) || volba < 0 || volba >= JSON.parse(a.moznosti).length) return { chyba: "Neplatná volba", status: 400 };
   if (!/^[a-f0-9-]{20,40}$/i.test(zarizeni)) return { chyba: "Neplatné zařízení", status: 400 };
-  const ip = await otiskIp(request.headers.get("CF-Connecting-IP") || "?", a.tyden);
+  const ip = await otiskIp(request.headers.get("CF-Connecting-IP") || "?", a.tyden, await solAnkety(env));
   const r = await db.prepare(`INSERT OR IGNORE INTO anketa_hlasy (tyden, zarizeni, volba, ip, cas)
     SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM anketa_hlasy WHERE tyden = ? AND ip = ?) < ?`)
     .bind(a.tyden, zarizeni, volba, ip, Date.now(), a.tyden, ip, MAX_NA_IP).run();

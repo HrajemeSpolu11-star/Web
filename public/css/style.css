@@ -1067,7 +1067,7 @@ h1{letter-spacing:-.03em}
 .zt-legenda i{width:7px;height:7px;border-radius:50%;background:#5cc8ff}
 .zt-legenda .puvod-mereno i{background:#4fd88f}.zt-legenda .puvod-databaze i{background:#ffc04d}
 
-.puls-blok{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);padding:18px;margin:18px 0}
+.puls-blok{display:grid;grid-template-columns:92px minmax(0,1fr);gap:6px 18px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);padding:18px;margin:18px 0}
 .puls-blok h2{font:700 20px/1.2 var(--display);margin:0}
 .puls-blok p{margin:2px 0}
 .puls-cislo{width:92px;height:92px;border-radius:50%;display:grid;place-content:center;text-align:center;border:4px solid var(--line);font-family:var(--display)}
@@ -1176,12 +1176,12 @@ h1{letter-spacing:-.03em}
 @media(min-width:1100px){
   .profile.hra-stranka{max-width:1040px}
   .hra-mriz{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0 28px;align-items:start}
-  .hra-bok{grid-column:2;grid-row:1;position:sticky;top:96px;max-height:calc(100vh - 110px);overflow-y:auto;scrollbar-width:thin;padding-bottom:12px}
+  .hra-bok{grid-column:2;grid-row:1;padding-bottom:12px;min-width:0}
   .hra-hlavni{grid-column:1;grid-row:1}
   .hra-bok .puls-blok{margin-top:18px}
   .hra-bok .obchody{grid-template-columns:1fr}
 }
-.hra-bok .puls-blok{grid-template-columns:auto 1fr}
+.hra-bok .puls-blok{grid-template-columns:80px minmax(0,1fr)}
 .hra-stranka .hra-popis,.hra-stranka .section-title{text-shadow:0 1px 8px rgba(0,0,0,.45)}
 
 .galerie{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:thin}
@@ -1602,3 +1602,55 @@ html.bez-posunu{overflow:hidden}
 .anketa-pruh{position:absolute;inset:0 auto 0 0;width:0;background:rgba(180,124,255,.25);transition:width .5s}
 .anketa-v.moje{border-color:var(--accent)}.anketa-v.moje .anketa-pruh{background:rgba(255,192,77,.28)}
 @media (prefers-reduced-motion:reduce){.anketa-pruh{transition:none}}
+
+/* 29. 11.: Karta pulsometru v bočním sloupci stránky hry – pevný sloupec pro číslo, žádné vnitřní posuvníky.
+   (Dřív se šířka sloupců počítala z dlouhých řádků a karta přetékala – text po jednom slově a dva posuvníky.) */
+.puls-blok>*{min-width:0}
+.puls-blok .puls-hlava,.puls-blok .ps-h,.puls-blok .source-note{overflow-wrap:anywhere}
+.puls-blok>.source-note{grid-column:1/-1}
+@media(max-width:520px){.puls-blok{grid-template-columns:76px minmax(0,1fr)}}
+
+/* ===== 29. 11.: Stránka článku – boky nejsou prázdné, článek je karta ===== */
+/* Pozadí: rozostřený obrázek zprávy (stejná třída jako u stránky hry), bez obrázku barevná záře v barvách zdroje.
+   Přes to jemný vzor herních symbolů (△ ○ ✕ □ a ovladač), který ke středu mizí, aby nerušil čtení. */
+.clanek-zare{position:fixed;inset:-20%;z-index:0;pointer-events:none;opacity:.35;filter:blur(90px)}
+.clanek-mriz{position:relative;z-index:1}
+.clanek-mriz::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.07;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 52 L48 20 L66 52 Z'/%3E%3Ccircle cx='160' cy='38' r='17'/%3E%3Cpath d='M38 150 l28 28 M66 150 l-28 28'/%3E%3Crect x='146' y='146' width='30' height='30' rx='4'/%3E%3Cpath d='M88 100 h44 a20 20 0 0 1 20 22 l-4 18 a10 10 0 0 1 -17 4 l-9 -10 h-24 l-9 10 a10 10 0 0 1 -17 -4 l-4 -18 a20 20 0 0 1 20 -22 z M100 112 v12 M94 118 h12'/%3E%3Ccircle cx='124' cy='114' r='2'/%3E%3Ccircle cx='130' cy='122' r='2'/%3E%3C/svg%3E");
+  background-size:220px 220px;
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 18%,transparent 34%,transparent 66%,#000 82%,#000 100%);
+  mask-image:linear-gradient(90deg,#000 0,#000 18%,transparent 34%,transparent 66%,#000 82%,#000 100%)}
+.clanek-karta{background:rgba(24,19,59,.82);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 22px 24px;
+  box-shadow:0 24px 60px rgba(0,0,0,.35);backdrop-filter:blur(6px)}
+.clanek-karta .back{display:inline-block;margin-bottom:4px}
+.clanek-karta .article-cover{position:relative;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.cl-zdroj-stitek{position:absolute;right:12px;bottom:12px;z-index:2;background:rgba(14,11,36,.8);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700}
+.clanek-karta h1{font-family:var(--display)}
+.clanek-karta .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--muted);font-size:14px}
+.cl-ai{background:var(--accent2);color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800}
+.clanek-karta .perex{border-left:4px solid var(--accent);padding-left:14px;margin:16px 0}
+.cl-panel{background:rgba(24,19,59,.82);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;backdrop-filter:blur(6px)}
+.cl-nadpis{font:700 18px/1.2 var(--display);margin:0 0 10px}
+.cl-info{margin:0;display:flex;flex-direction:column;gap:10px}
+.cl-info div{display:flex;flex-direction:column;gap:2px}
+.cl-info dt{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.cl-info dd{margin:0;font-weight:600;font-size:14px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.cl-sdilet{margin-top:14px;width:100%}
+.cl-dalsi{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.cl-dalsi a{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;border-radius:var(--r-s);padding:4px;transition:background .15s}
+.cl-dalsi a:hover,.cl-dalsi a:focus-visible{background:var(--card2)}
+.cl-dalsi b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.3}
+.cl-dalsi small{display:block;font-size:12px;margin-top:2px}
+.cl-obal{width:64px;height:48px;border-radius:10px;object-fit:cover;display:grid;place-items:center;font:800 22px var(--display);background:var(--card2)}
+.cl-vse{display:inline-block;margin-top:12px;color:var(--accent);font-weight:600}
+.clanek-bok{margin-top:18px}
+@media(min-width:1240px){
+  .clanek-mriz{display:grid;grid-template-columns:240px minmax(0,760px) 280px;gap:28px;justify-content:center;align-items:start;
+    grid-template-areas:"levy clanek pravy"}
+  .clanek-karta{grid-area:clanek;max-width:none;margin:0}
+  .clanek-levy{grid-area:levy}.clanek-pravy{grid-area:pravy}
+  .clanek-bok{margin-top:64px}
+}
+@media(max-width:520px){.clanek-karta{padding:12px 14px 18px;border-radius:var(--r)}}
+@media(prefers-reduced-transparency:reduce){.clanek-karta,.cl-panel{backdrop-filter:none;background:var(--card)}}
+.cl-sdilet{background:transparent;justify-content:center;cursor:pointer;font:inherit;font-weight:700}

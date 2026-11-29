@@ -14,6 +14,8 @@
 | `GROQ_API_KEY` | AI psaní (Groq) | nenastaveno |
 | `DISCORD_WEBHOOK_URL` | Oznámení nových článků na Discord | nenastaveno (nepovinné) |
 | `ADMIN_EMAIL` | Dodatečná kontrola e-mailu v adminu | nepovinné |
+| `ADMIN_HESLO` | Přihlášení do adminu heslem, dokud není Cloudflare Access (aspoň 16 znaků) | nenastaveno (od 29. 11.) |
+| `ANKETA_SUL` | Tajná sůl pro otisk IP v anketě | nepovinné – bez něj se sůl vygeneruje sama a uloží do D1 |
 
 ## Twitch aplikace
 dev.twitch.tv/console → Aplikace „Herniplus“ → Client ID ve `wrangler.jsonc`, nové heslo = `TWITCH_CLIENT_SECRET`.
@@ -24,6 +26,14 @@ https://kick.com/settings/developer → Client ID ve `wrangler.jsonc`, Client Se
 
 ## Discord oznámení
 Server → Nastavení kanálu → Integrace → Webhooky → Nový webhook → zkopírovat adresu → Secret `DISCORD_WEBHOOK_URL`.
+
+## Admin heslem (funguje hned, bez domény – od 29. 11. 2026)
+1. Vymysli dlouhé heslo (aspoň 16 znaků, nejlépe náhodné ze správce hesel).
+2. Cloudflare → Workers & Pages → `web` → **Settings** → **Variables and Secrets** → **Add** → Type **Secret**,
+   Name `ADMIN_HESLO`, Value = heslo → **Deploy**. (Pozor: ne do sekce Build.)
+3. Otevři `/admin` → prohlížeč ukáže okno: jméno **admin**, heslo = tvoje heslo.
+- Špatná hesla: po 20 pokusech za minutu z jedné IP web odpovídá „zkus to za minutu“.
+- Až bude nastavený Cloudflare Access (níže), heslo se přestane používat.
 
 ## Admin přes Cloudflare Access (až bude vlastní doména)
 1. Doména převedená na Cloudflare, Worker na ní (Settings → Domains & Routes → Custom domain).

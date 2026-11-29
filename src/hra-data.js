@@ -6,6 +6,8 @@
 // Hra se páruje podle přesného názvu (bez ™, ®, interpunkce a velikosti písmen) – raději nic než špatná hra.
 // Mezipaměť v D1 (hra_info) 12 h. Obnova = max 5 požadavků.
 
+import { usporaVerejnych } from "./ochrana.js";
+
 const UA = "HerniPulsBot/0.1 (+https://github.com/HrajemeSpolu11-star/Web)";
 const PLATNOST = 12 * 3600e3;
 const SCHEMA = `CREATE TABLE IF NOT EXISTS hra_info (slug TEXT PRIMARY KEY, data TEXT NOT NULL, cas INTEGER NOT NULL)`;
@@ -116,17 +118,25 @@ async function stahniPodleId(db, id) {
   const [g, e] = await Promise.allSettled([gog(st.nazev), epic(db, st.nazev)]);
   return { steam: st, gog: g.value || null, epic: e.value || null, chyby: [g, e].filter((x) => x.status === "rejected").map((x) => String(x.reason?.message || x.reason).slice(0, 100)), cas: new Date().toISOString() };
 }
+// Tabulky stačí založit jednou za běh instance (dřív 2 dotazy navíc při každém zobrazení hry – audit 2026-11-29).
+let schemaHotovo = false;
+async function schemaHry(db) {
+  if (schemaHotovo) return;
+  await db.batch([db.prepare(SCHEMA), db.prepare("CREATE TABLE IF NOT EXISTS katalog (klic TEXT PRIMARY KEY, data TEXT NOT NULL, cas INTEGER NOT NULL)")]);
+  schemaHotovo = true;
+}
+
 export async function infoHrySteam(env, ctx, id) {
   if (!/^\d{1,10}$/.test(String(id))) return null;
   const db = env.DB;
-  await db.prepare(SCHEMA).run();
-  await db.prepare("CREATE TABLE IF NOT EXISTS katalog (klic TEXT PRIMARY KEY, data TEXT NOT NULL, cas INTEGER NOT NULL)").run();
+  await schemaHry(db);
   const klic = `steam-${id}`;
   const r = await db.prepare("SELECT data, cas FROM hra_info WHERE slug = ?").bind(klic).first();
   const uloz = async () => {
     const data = await stahniPodleId(db, id);
     if (!data.steam && r) return JSON.parse(r.data);
-    if (data.steam) await db.prepare("INSERT OR REPLACE INTO hra_info (slug, data, cas) VALUES (?, ?, ?)").bind(klic, JSON.stringify(data), Date.now()).run();
+    // Při vyčerpaném denním limitu zápisů se data jen ukážou, neuloží (ochrana sběru streamerů).
+    if (data.steam && !usporaVerejnych()) await db.prepare("INSERT OR REPLACE INTO hra_info (slug, data, cas) VALUES (?, ?, ?)").bind(klic, JSON.stringify(data), Date.now()).run();
     return data;
   };
   if (!r) return uloz().catch(() => null);
@@ -137,14 +147,13 @@ export async function infoHrySteam(env, ctx, id) {
 // Vrátí data z mezipaměti; chybějící stáhne hned, zastaralá obnoví na pozadí.
 export async function infoHry(env, ctx, slug, nazev) {
   const db = env.DB;
-  await db.prepare(SCHEMA).run();
-  await db.prepare("CREATE TABLE IF NOT EXISTS katalog (klic TEXT PRIMARY KEY, data TEXT NOT NULL, cas INTEGER NOT NULL)").run();
+  await schemaHry(db);
   const r = await db.prepare("SELECT data, cas FROM hra_info WHERE slug = ?").bind(slug).first();
   const uloz = async () => {
     const data = await stahni(db, nazev);
     // Když obchody jen selhaly, starší data nepřepisujeme.
     if (r && !data.steam && !data.gog && data.chyby.length) return JSON.parse(r.data);
-    await db.prepare("INSERT OR REPLACE INTO hra_info (slug, data, cas) VALUES (?, ?, ?)").bind(slug, JSON.stringify(data), Date.now()).run();
+    if (!usporaVerejnych()) await db.prepare("INSERT OR REPLACE INTO hra_info (slug, data, cas) VALUES (?, ?, ?)").bind(slug, JSON.stringify(data), Date.now()).run();
     return data;
   };
   if (!r) return uloz().catch(() => null);

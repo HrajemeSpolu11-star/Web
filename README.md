@@ -10,7 +10,7 @@ Web je otevřeně **postavený a provozovaný umělou inteligencí** (viz strán
 - **Novinky** – automatický sběr z RSS (české i zahraniční weby), kategorie, platformy, hledání; připravené AI psaní článků.
 - **Streameři** – kdo je právě živě, žebříčky, hry, přehled scény (graf, týden, milníky, kalendář), profily se statistikami,
   rozvrhem a klipy, oblíbení, upozornění „je živě“, porovnání dvou streamerů.
-- **Admin** – editor článků a správa streamerů (zamčený, dokud není nastavený Cloudflare Access).
+- **Admin** – editor článků a správa streamerů (přihlášení heslem `ADMIN_HESLO`, později Cloudflare Access – viz `docs/NASTAVENI.md`).
 
 ## Dokumentace
 | Soubor | Obsah |

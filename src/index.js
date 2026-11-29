@@ -4,7 +4,7 @@ import { apiOficialni } from "./oficialni.js";
 import { spocitejSouhrny, souhrnyPripraveny } from "./souhrny.js";
 import { apiYoutubeZive } from "./youtube-zive.js";
 import { apiServery } from "./servery.js";
-import { apiAnketa, hlasujAnketa } from "./anketa.js";
+import { apiAnketa, hlasujAnketa, uklidAnkety } from "./anketa.js";
 import { ZDROJE } from "./zdroje.js";
 import { sber, zajistiSchema } from "./sber.js";
 import { napisClanek } from "./psani.js";
@@ -44,6 +44,7 @@ import { apiHitparada, poziceStreamera, historieHryVHitparade } from "./hitparad
 import { apiZprava } from "./zprava.js";
 import { pondeli, isoTyden } from "./statistiky.js";
 import { apiWishlist } from "./wishlist.js";
+import { smiIp, verejneZapisyPovoleny, pripisVerejne, pridejHlavicky, usporaVerejnych } from "./ochrana.js";
 
 const PLATFORMY = new Set(["PC", "PS5", "Xbox", "Switch"]);
 const ZDROJ_PODLE_ID = Object.fromEntries(ZDROJE.map((z) => [z.id, z]));
@@ -373,7 +374,7 @@ async function bohataKarta(env, ctx, d) {
   let pas = null, spicka = null;
   if (info?.steam?.id) {
     // Hra ze Steamu jde i do naší databáze her → sleduje se její cena (historie, cenový radar, hlídání).
-    try { await zajistiSchemaHlidac(env.DB); ctx.waitUntil(env.DB.batch(prikazyUlozHry(env.DB, [info.steam], ted)).catch(() => {})); } catch { /* nepovinné */ }
+    try { await zajistiSchemaHlidac(env.DB); if (!usporaVerejnych()) ctx.waitUntil(env.DB.batch(prikazyUlozHry(env.DB, [info.steam], ted)).catch(() => {})); } catch { /* nepovinné */ }
     pas = await doplnPas(env, ctx, { nazev: info.steam.nazev || d.nazev, st: info.steam }).catch(() => null);
     const r = await env.DB.prepare("SELECT den, spicka FROM hraci_den WHERE id = ? ORDER BY den DESC LIMIT 1").bind(String(info.steam.id)).first().catch(() => null);
     if (r) spicka = { den: r.den, hracu: r.spicka };
@@ -388,7 +389,7 @@ async function hraOdpoved(env, ctx, h, infoP, ted, steamId = null) {
   if (info?.steam?.id) {
     try {
       await zajistiSchemaHlidac(env.DB);
-      ctx.waitUntil(env.DB.batch(prikazyUlozHry(env.DB, [info.steam], ted)).catch(() => {}));
+      if (!usporaVerejnych()) ctx.waitUntil(env.DB.batch(prikazyUlozHry(env.DB, [info.steam], ted)).catch(() => {}));
       const u = (await doplnSteamUdaje(env.DB, [info.steam.id])).get(String(info.steam.id));
       if (u) info.steam.min90 = u.min90;
     } catch { /* nepovinné */ }
@@ -479,6 +480,14 @@ async function verejneApi(request, env, ctx, url) {
   const klic = new Request(ciste.toString(), { method: "GET" });
   const ulozeno = await cache.match(klic);
   if (ulozeno) return ulozeno;
+
+  // Drahé adresy (stahují ze Steamu/IGDB a ukládají do D1): nejvýš 30 nových (necachovaných) požadavků za minutu z jedné IP.
+  // Libovolná čísla her (/api/hra-steam/123…) by jinak obešla mezipaměť a vyčerpala denní limit zápisů (audit 2026-11-29).
+  if (/^\/api\/(hra-steam\/|hra\/|databaze|srovnani|wishlist|co-hrat|ceny-obchodu\/|steam-hry|moje-hry)/.test(url.pathname)) {
+    if (!await smiIp(env, "LIMIT_DRAHE", request, "drahe")) return json({ chyba: "Moc požadavků najednou, zkus to za minutu." }, 429, 0, { "Retry-After": "60" });
+    await verejneZapisyPovoleny(env.DB).catch(() => true); // obnoví stav pojistky; při vyčerpání se nepovinné ukládání přeskočí
+    pripisVerejne(env.DB, ctx);
+  }
 
   // Když jsou data o streamerech starší než 10 min, stáhnou se hned z Twitche (na pozadí).
   // Až po neúspěchu mezipaměti – jinak by každá návštěva dělala dotaz do databáze.
@@ -634,16 +643,28 @@ export default {
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/") || url.pathname.startsWith("/api/admin/")) {
       const uzivatel = await overAdmina(request, env);
       if (!uzivatel.ok) {
+        // Hádání hesla: po 20 špatných pokusech za minutu z jedné IP jen „zkus to později“ (audit 2026-11-29).
+        if (uzivatel.spatne && !await smiIp(env, "LIMIT_ZAPIS", request, "admin")) return json({ chyba: "Moc pokusů, zkus to za minutu." }, 429, 0, { "Retry-After": "60" });
+        // Přihlášení heslem: 401 + WWW-Authenticate → prohlížeč ukáže okno pro jméno a heslo.
+        if (uzivatel.heslo) return new Response(uzivatel.duvod, { status: 401, headers: { "WWW-Authenticate": 'Basic realm="Herni puls admin", charset="UTF-8"',
+          "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
         return url.pathname.startsWith("/api/") ? json({ chyba: uzivatel.duvod }, 403) : zamceno(uzivatel.duvod);
       }
       if (url.pathname.startsWith("/api/admin/")) return adminApi(request, env, ctx, uzivatel);
       const r = await env.ASSETS.fetch(request);
-      const h = new Headers(r.headers);
+      const h = pridejHlavicky(new Headers(r.headers));
       h.set("Cache-Control", "no-store");
       h.set("X-Robots-Tag", "noindex, nofollow");
       return new Response(r.body, { status: r.status, headers: h });
     }
 
+    if ((url.pathname === "/api/anketa" && request.method === "POST") || (url.pathname.startsWith("/api/push/") && request.method === "POST")) {
+      // Zápisy z veřejných formulářů: nejvýš 20 za minutu z jedné IP a nic, když se blíží denní limit D1 (audit 2026-11-29).
+      if (!await smiIp(env, "LIMIT_ZAPIS", request, "zapis")) return json({ chyba: "Moc požadavků najednou, zkus to za minutu." }, 429, 0, { "Retry-After": "60" });
+      const nutne = /^\/api\/push\/(zpravy|zrusit|nehlidat|nesledovat)$/.test(url.pathname); // úklid a vyzvednutí zpráv jdou vždy
+      if (!nutne && !await verejneZapisyPovoleny(env.DB)) return json({ chyba: "Dnes už toho bylo moc, zkus to zítra." }, 503, 0, { "Retry-After": "3600" });
+      pripisVerejne(env.DB, ctx);
+    }
     if (url.pathname === "/api/anketa" && request.method === "POST") {
       try { const r = await hlasujAnketa(request, env); return json(r.chyba ? { chyba: r.chyba } : r, r.status || 200); }
       catch (e) { console.error("anketa:", e); return json({ chyba: "Interní chyba" }, 500); }
@@ -767,7 +788,7 @@ export default {
         `Zkontrolovala oficiální kanály: ${v.studia.join(", ")} – ${pl(v.polozek, "položka", "položky", "položek")}.${v.chyby.length ? ` Problém: ${v.chyby.join("; ")}.` : ""}`));
       ctx.waitUntil(behUlohy(env, "aktualizace", () => sberPatchu(env), (v) => v.her
         ? `Zkontrolovala oficiální oznámení ${pl(v.her, "hry", "her", "her")} na Steamu${v.novych ? `, našla ${pl(v.novych, "novou aktualizaci", "nové aktualizace", "nových aktualizací")}` : ""}.` : null));
-      ctx.waitUntil(behUlohy(env, "rss", async () => { const v = await sber(env); await uklidDeniku(env.DB); return v; }, (v) =>
+      ctx.waitUntil(behUlohy(env, "rss", async () => { const v = await sber(env); await uklidDeniku(env.DB); await uklidAnkety(env.DB); return v; }, (v) =>
         `Prošla ${pl(v.zdroju.length, "herní web", "herní weby", "herních webů")} (${v.zdroju.join(", ")}), našla ${pl(v.cerstvych, "čerstvou zprávu", "čerstvé zprávy", "čerstvých zpráv")}.` +
         `${v.chybne.length ? ` Nedostupné: ${v.chybne.join(", ")}.` : ""}`));
     }

@@ -196,7 +196,8 @@ export async function pushApi(request, env) {
     const obl = (Array.isArray(b.oblibeni) ? b.oblibeni : []).map(String).filter((k) => KLIC_OBLIBENEHO.test(k)).slice(0, MAX_OBLIBENYCH);
     const ted = Date.now();
     await db.prepare(`INSERT INTO push_odbery (id, endpoint, oblibeni, vytvoreno, upraveno) VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET oblibeni = excluded.oblibeni, upraveno = excluded.upraveno`).bind(id, endpoint, JSON.stringify(obl), ted, ted).run();
+      ON CONFLICT(id) DO UPDATE SET oblibeni = excluded.oblibeni, upraveno = excluded.upraveno
+      WHERE push_odbery.oblibeni IS NOT excluded.oblibeni`).bind(id, endpoint, JSON.stringify(obl), ted, ted).run(); // beze změny = žádný zápis (audit 29. 11.)
     return json({ ok: true, oblibenych: obl.length });
   }
   if (cesta === "/zrusit") {

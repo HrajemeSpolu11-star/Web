@@ -34,6 +34,6 @@ Majitel: Michal (GitHub `HrajemeSpolu11-star`). Komunikace **vždy česky**.
 - `public/` – statický web (SPA bez frameworku): `index.html`, `js/app.js`, `css/style.css`, admin v `public/admin/`.
 - `wrangler.jsonc` – nastavení Workeru, D1, Cronů, proměnných.
 - `docs/` – podrobná dokumentace.
-- `public/js/jazyk.js` – překlad rozhraní do SK/EN. **Každý nový text v rozhraní doplň i sem** (SLOVNIK nebo FRAZE).
+- `public/js/jazyk-preklad.js` – překlad rozhraní do SK/EN (malý `jazyk.js` ho načte jen pro SK/EN). **Každý nový text v rozhraní doplň i sem** (SLOVNIK nebo FRAZE).
   Kontrola: `python3 tools/testovaci-server.py &` a `python3 tools/kontrola-prekladu.py en` (a `sk`) – vypíše, co zůstalo česky.
   Data formátuj přes `LOC` (ne napevno "cs-CZ").

@@ -6,7 +6,7 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
 ## Kdo, co, kde
 - **Majitel:** Michal, Česko. Píše česky, pracuje hlavně z **mobilu**. GitHub: `HrajemeSpolu11-star`.
 - **Projekt:** Herní puls (pracovní název, dá se změnit v `public/js/config.js` a v `src/seo.js`).
-- **Repo:** `HrajemeSpolu11-star/Web` (dříve `web`).
+- **Repo:** `HrajemeSpolu11-star/web`.
 - **Web běží na:** https://web.hrajemespolu11.workers.dev (Cloudflare Worker `web`). Vlastní doména zatím **není**.
 - **Databáze:** Cloudflare D1 `herni-puls-db`, id `c2962ce9-e393-4606-8734-b517dff06679`.
 - **Nasazení:** push do `main` → Cloudflare Workers Builds nasadí automaticky. Žádné GitHub Actions.
@@ -34,7 +34,7 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
    Cloudflare Workers AI** (bez klíče). Groq nefungoval (přihlášení do Groq konzole se zacyklilo).
    Probírané varianty: OpenRouter (zdarma 50 požadavků/den), Claude Haiku (placené, ~8 Kč/měsíc). Uživatel řekl „AI zatím necháme“.
 5. **Admin** `/admin` – editor článků, fronta ke schválení, správa streamerů (skrýt, ověřit, odkazy).
-   **Je zamčený**, dokud se nenastaví Cloudflare Access → to čeká na **vlastní doménu** (Access na `workers.dev`
+   **Od 29. 11. jde otevřít heslem** (Secret `ADMIN_HESLO`, jméno `admin` – viz `docs/NASTAVENI.md`); bez Secretu zůstává zamčený. Dřív: **zamčený**, dokud se nenastaví Cloudflare Access → to čeká na **vlastní doménu** (Access na `workers.dev`
    by zamkl celý web). Alternativa: vlastní přihlášení heslem + TOTP (nerozhodnuto).
 6. **Bezpečnost** – přísná CSP, bezpečné SQL, escapování, žádné cookies ani sledování.
 
@@ -50,7 +50,7 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
 - Logo: návrh „přehrávací trojúhelník + EKG“ (27. 11.) uživatel odmítl („hnus“). Pak si sám vybral **herní ovladač s pulzující EKG křivkou** – to je aktuální logo (`.logo-ovladac`, `ikona.svg`). Neměnit bez souhlasu.
 - Streameři se mají ukazovat **hned**, bez čekání na počet streamů; živí nahoře.
 - Data o streamerech musí být **naprosto přesná** – jen z oficiálních API, nic nedomýšlet.
-- Horní menu jen **Novinky** a **Streameři**; vše o streamerech a hrách pod Streamery.
+- ~~Horní menu jen **Novinky** a **Streameři**~~ – původní přání, už neplatí; aktuální lišta viz „Navigace (od 2026-11-27)“ níže.
 - Vzhled **přívětivý**: indigová noc, mango akcent, písmo Rubik, kulaté tvary (viz komentář v `css/style.css`).
 - **Herní prvky** (EKG logo, achievementy, animace) – vždy střídmě a s vypnutím pro „omezit pohyb“.
 - Web má jasně říkat, že je **AI web**, a prosit o chvilku pozornosti a důvěry.
@@ -72,7 +72,7 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
 
 Podrobnosti: `docs/ARCHITEKTURA.md`, `docs/API.md`, `docs/DATABAZE.md`, `docs/NASTAVENI.md`, `docs/PROVOZ.md`.
 
-## Hlavní stránka (od 2026-11-26)
+## Hlavní stránka (od 2026-11-26) – ⚠️ zastaralé: Domů už NENÍ katalog obchodů (ten je na `/obchody`), viz bod 0 nahoře
 - `/` = Domů: herní katalog ze Steamu, Epicu a GOGu (`src/katalog.js`, Cron `25 * * * *`, `/api/katalog`). Novinky jsou na `/novinky`.
 - Menu: Domů · Novinky · Streameři. Uživatel chtěl na hlavní stránce obsah o hrách a herní scéně, ne o streamerech.
 

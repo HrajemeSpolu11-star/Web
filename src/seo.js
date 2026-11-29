@@ -1,4 +1,5 @@
 // SEO: skutečné adresy stránek s meta tagy z databáze, sitemap.xml a robots.txt.
+import { pridejHlavicky } from "./ochrana.js";
 import { STUDIA } from "./studia.js";
 
 const NAZEV = "Herní puls";
@@ -158,7 +159,8 @@ export async function vykresliStranku(request, env) {
     .on('meta[name="description"]', { element(e) { e.setAttribute("content", m.popis); } })
     .on("head", { element(e) { e.append(head, { html: true }); } })
     .transform(html);
-  const h = new Headers(out.headers);
+  // Bezpečnostní hlavičky (CSP aj.) přímo z Workeru – public/_headers se na odpovědi Workeru nepoužije (audit 2026-11-29).
+  const h = pridejHlavicky(new Headers(out.headers));
   h.set("Content-Type", "text/html; charset=utf-8");
   h.set("Cache-Control", "public, max-age=60");
   return new Response(out.body, { status: m.status, headers: h });

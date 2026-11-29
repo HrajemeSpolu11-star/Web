@@ -2288,6 +2288,18 @@
     inp.oninput = () => { state.hledat = inp.value; const pos = inp.selectionStart; strankaNovinky(); obarvi(app); const n = document.getElementById("q"); n.focus(); n.setSelectionRange(pos, pos); };
   }
 
+  // Související zprávy k článku: nejdřív ty, které sdílejí hru nebo výrazná slova z nadpisu, pak nejnovější.
+  function souvisejici(c, max = 5) {
+    const slova = (t) => new Set(normal(t).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 5));
+    const moje = slova(`${c.nadpis} ${(c.hry || []).map((h) => h.nazev).join(" ")}`);
+    return state.clanky.filter((x) => x.id !== c.id && x.nadpis)
+      .map((x) => ({ x, b: [...slova(x.nadpis)].filter((w) => moje.has(w)).length }))
+      .sort((a, b) => (b.b - a.b) || (datum(b.x) - datum(a.x))).slice(0, max).map((v) => v.x);
+  }
+  const malyObal = (c) => https(c.obrazek)
+    ? `<img class="cl-obal" src="${esc(c.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+    : `<span class="cl-obal cl-obal-bez" data-a="${esc((c.barva || [])[0] || "#444")}" data-b="${esc((c.barva || [])[1] || "#111")}">${esc((c.nadpis || "?")[0])}</span>`;
+
   async function strankaClanek(id) {
     let c = state.clanky.find((x) => x.id === id);
     if (!c) { try { c = await nacti("clanek/" + enc(id)); } catch {} }
@@ -2296,11 +2308,30 @@
     const nadpis = c.nadpis.toLowerCase();
     const streameri = state.zive.streamy.filter((s) => s.hra && s.hra.length > 3 && nadpis.includes(s.hra.toLowerCase())).slice(0, 4);
     const hra = streameri[0]?.hra;
-    app.innerHTML = `<article class="article">
+    // 29. 11.: Boky stránky už nejsou prázdné – pozadí z obrázku zprávy (rozostřené, jako u stránky hry), vlevo karta „O zprávě“,
+    // vpravo další zprávy. Na mobilu jsou bloky pod článkem.
+    const pozadi = https(c.obrazek);
+    const zdroj = c.zdroje?.[0]?.nazev || "";
+    const slov = `${c.perex || ""} ${c.md || ""}`.split(/\s+/).filter(Boolean).length;
+    const puvodTxt = c.ai ? "Napsala AI" : c.vlastni ? "Redakce Herní puls" : "Převzato z RSS";
+    const dalsi = souvisejici(c);
+    const info = [
+      ["Typ", esc(c.typ || "Zpráva")],
+      zdroj && ["Zdroj", `<span data-nepreklad>${esc(zdroj)}</span>`],
+      ["Vyšlo", esc(kdy(datum(c)))],
+      c.jazyk && !c.vlastni && ["Jazyk zdroje", c.jazyk === "en" ? "Anglicky" : "Česky"],
+      c.md && slov > 120 ? ["Doba čtení", `${Math.max(1, Math.round(slov / 200))} min`] : !c.vlastni && ["Rozsah", "Krátká zpráva – celý text je u zdroje"],
+      (c.platformy || []).length && ["Platformy", pfs(c.platformy)],
+      ["Původ", puvodTxt],
+    ].filter(Boolean);
+    app.innerHTML = `${pozadi ? `<div class="hra-pozadi clanek-pozadi" aria-hidden="true"><img src="${esc(pozadi)}" alt="" referrerpolicy="no-referrer"></div>`
+      : `<div class="clanek-zare" aria-hidden="true" data-a="${esc((c.barva || [])[0] || "#7c5cff")}" data-b="${esc((c.barva || [])[1] || "#1b1440")}"></div>`}
+    <div class="clanek-mriz">
+    <article class="article clanek-karta">
       <a class="back" href="/novinky">← Zpět na novinky</a>
-      <div class="article-cover">${cover(c, c.nadpis[0])}</div>
+      <div class="article-cover">${cover(c, c.nadpis[0])}${zdroj ? `<span class="cl-zdroj-stitek" data-nepreklad>${esc(zdroj)}</span>` : ""}</div>
       <h1>${esc(c.nadpis)}</h1>
-      <div class="meta">${pfs(c.platformy)}<span>· ${kdy(datum(c))}</span></div>
+      <div class="meta">${pfs(c.platformy)}<span>· ${kdy(datum(c))}</span>${zdroj && !c.vlastni ? `<span>· <span data-nepreklad>${esc(zdroj)}</span></span>` : ""}${c.ai ? `<span class="cl-ai">AI</span>` : ""}</div>
       <p class="perex">${esc(c.perex)}</p>
       <div class="text">${c.md ? md(c.md) : ""}</div>
       ${c.url && !c.vlastni ? `<a class="btn-source" href="${esc(bezpecnaUrl(c.url))}" target="_blank" rel="noopener noreferrer">Číst celý článek na ${esc(c.zdroje?.[0]?.nazev || "zdroji")} →</a>` : ""}
@@ -2308,7 +2339,29 @@
       <div class="sources"><b>${(c.zdroje || []).length > 1 ? "Zdroje" : "Zdroj"}:</b> ${(c.zdroje || []).map((z) => `<a href="${esc(bezpecnaUrl(z.url))}" target="_blank" rel="noopener noreferrer nofollow">${esc(z.nazev)}</a>`).join(", ")}
         <div class="ai-note">${c.ai ? "Článek napsala AI na základě uvedených zdrojů a prošel automatickou kontrolou faktů." : c.vlastni ? "Článek redakce Herní puls." : "Zpráva byla automaticky převzata z RSS kanálu zdroje. Celý článek najdeš u autora."}</div></div>
       ${streameri.length ? `<div class="section-title">Tuhle hru právě streamují · <a href="/hra/${esc(slug(hra))}">vše o hře</a></div><div class="live-grid">${streameri.map(kartaZive).join("")}</div>` : ""}
-    </article>`;
+    </article>
+    <aside class="clanek-bok clanek-levy" aria-label="O zprávě">
+      <div class="cl-panel"><h2 class="cl-nadpis">O zprávě</h2>
+        <dl class="cl-info">${info.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+        <button type="button" class="btn-sek cl-sdilet" id="cl-sdilet">Sdílet zprávu</button>
+      </div>
+    </aside>
+    ${dalsi.length ? `<aside class="clanek-bok clanek-pravy" aria-label="Další zprávy">
+      <div class="cl-panel"><h2 class="cl-nadpis">Další zprávy</h2>
+        <ul class="cl-dalsi">${dalsi.map((x) => `<li><a href="/clanek/${esc(enc(x.id))}">${malyObal(x)}<span><b data-nepreklad>${esc(x.nadpis)}</b>
+          <small class="dim">${esc(x.vlastni ? "Herní puls" : x.zdroje?.[0]?.nazev || "")} · ${kdy(datum(x))}</small></span></a></li>`).join("")}</ul>
+        <a class="link cl-vse" href="/novinky">Všechny novinky →</a>
+      </div>
+    </aside>` : ""}
+    </div>`;
+    const poz = app.querySelector(".clanek-pozadi img");
+    if (poz) poz.addEventListener("error", () => poz.parentElement.remove(), { once: true });
+    app.querySelectorAll(".cl-dalsi img").forEach((img) => img.addEventListener("error", () => img.remove(), { once: true }));
+    const sd = document.getElementById("cl-sdilet");
+    if (sd) sd.onclick = async () => {
+      const url = location.origin + location.pathname;
+      try { if (navigator.share) await navigator.share({ title: c.nadpis, url }); else { await navigator.clipboard.writeText(url); sd.textContent = "Odkaz zkopírován"; } } catch { /* zrušeno */ }
+    };
   }
 
   // Nová videa streamerů z YouTube (dřív na Domů) – načtou se jednou, pak se jen vykreslují.

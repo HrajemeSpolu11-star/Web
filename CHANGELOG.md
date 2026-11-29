@@ -8,6 +8,37 @@
 
 ---
 
+## 2026-11-29 – Oprava karty pulsometru, nový vzhled stránky článku a opravy z auditu
+**Vzhled (přání uživatele):**
+- Oprava: karta „Herní pulsometr“ na stránce hry se v bočním sloupci rozbíjela (text po jednom slově, dva posuvníky).
+  Sloupec s číslem má teď pevnou šířku a boční sloupec stránky hry nemá vlastní posuvník ani „lepení“ (`sticky`) – roluje
+  s celou stránkou. Nic se neodebralo, obsah karty je stejný.
+- Stránka článku (`/clanek/…`): boky už nejsou prázdné. Pozadí = rozostřený obrázek zprávy (jako u stránky hry),
+  bez obrázku barevná záře zdroje; přes to jemný vzor herních symbolů (△ ○ ✕ □ a ovladač), který ke středu mizí.
+  Článek je teď karta; vlevo nový panel **O zprávě** (typ, zdroj, kdy, jazyk zdroje, rozsah/doba čtení, platformy, původ,
+  tlačítko Sdílet), vpravo **Další zprávy** (související podle nadpisu, jinak nejnovější). Na mobilu jsou panely pod článkem.
+  Veškerý původní obsah článku (zdroje, poznámka o AI/RSS, hry v článku, kdo hru streamuje) zůstal.
+
+**Opravy z auditu (bezpečnost a limity):**
+- Nový `src/ochrana.js`: bezpečnostní hlavičky (CSP, HSTS…) i pro HTML stránky, které vytváří Worker – `public/_headers`
+  se na ně podle dokumentace Cloudflare nepoužije.
+- Limit na IP adresu (Cloudflare Rate Limiting, `wrangler.jsonc` → `ratelimits`): anketa a upozornění 20/min,
+  necachované stránky her, databáze, srovnávač, seznam přání apod. 30/min.
+- Pojistka denního limitu zápisů D1: nad 85 000 zápisy za den veřejné formuláře odpoví „zkus to zítra“ a stránky her se
+  jen zobrazí bez ukládání – aby zbylo na sběr streamerů (jako výpadek 27. 11., jen záměrně vyvolaný).
+- Upozornění: opakované přihlášení odběru beze změny už nezapisuje do D1.
+- Anketa: otisk IP má tajnou sůl (dřív pevná sůl v repozitáři → otisk IPv4 šel zpětně dohledat), po skončení týdne se maže.
+  Doplněno do stránky `/soukromi`.
+- Admin: když není Cloudflare Access, jde otevřít heslem ze Secretu `ADMIN_HESLO` (jméno `admin`, aspoň 16 znaků,
+  špatná hesla omezena na 20/min z IP). Bez Secretu zůstává zamčený jako dřív. Návod v `docs/NASTAVENI.md`.
+  Kontrola tokenu Access navíc ověřuje `nbf`.
+- Rychlost: velký slovník překladů (190 kB) se přesunul do `js/jazyk-preklad.js` a stahuje se jen pro SK/EN.
+  `js/jazyk.js` je teď malý přepínač. Service worker v10 ukládá offline oba soubory.
+- Service worker: klik na upozornění zachová i parametry adresy (`?…`).
+- Stránka hry: tabulky `hra_info`/`katalog` se zakládají jednou za běh instance, ne při každém zobrazení (2 dotazy D1 méně).
+- Dokumentace: opravené rozpory v `PRO-NOVY-CHAT.md` a `ARCHITEKTURA.md` (název repa, menu, Domů, Cron výročí, Rádce),
+  nová sekce „Ochrana a bezpečnost“ a upozornění, že úlohy jednoho Cronu sdílejí limit 50 požadavků a 10 ms CPU.
+
 ## 2026-11-28 – Moje hry ze Steamu (knihovna) a Anketa týdne
 - Hlídač cen → „Můj seznam přání ze Steamu“: nové tlačítko „Moje hry“ načte až 100 her z veřejné knihovny Steamu
   (nejdřív hrané za 2 týdny) a přidá je k „mým hrám“ (aktualizace, slevy). Potřebuje Secret `STEAM_API_KEY`;

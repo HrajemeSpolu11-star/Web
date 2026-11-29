@@ -90,8 +90,8 @@ Kick je jednodušší: nejdřív Livestreams V2 (`/public/v2/livestreams`, curso
 | Ranní přehled (AI) | `src/ranni.js`, tabulka `ranni` | Cron psaní „7“, od 6:00 Praha, 1× denně | 1 AI volání |
 | Aktualizace her | `src/patche.js`, tabulky `patche`, `sledovane` | seznam her 1× denně (Cron psaní), kontrola v Cronu novinek „*/15“ (15 her), shrnutí v Cronu psaní (2/h) | 15 Steam / 15 min; ~7 IGDB/den; 2 AI/h |
 | Seznam přání | `src/wishlist.js` | jen na žádost (10/min) | až 7 Steam |
-| Výročí | `src/vyroci.js`, katalog `vyroci` | Cron katalogu „25“, 1× denně | 1–3 IGDB |
-| Co hrát, Rádce, Vyšší/nižší | `src/nastroje.js` | jen na žádost (mezipaměť 30 min) | 0 externích |
+| Výročí | `src/vyroci.js`, katalog `vyroci` | Cron psaní „7“ (úloha kalendar), 1× denně | 1–3 IGDB |
+| Co hrát, Vyšší/nižší (Rádce pro streamery odstraněn) | `src/nastroje.js` | jen na žádost (mezipaměť 30 min) | 0 externích |
 | Česká scéna | `apiCeskaScena` v `src/studia.js` | jen na žádost | 0 externích |
 | Rozjede se mi to? | `public/js/hw.js` | v prohlížeči | 0 |
 
@@ -215,3 +215,20 @@ Podrobně v `docs/ZATEZOVY-TEST.md`, skripty v `tools/zatez/` (spouštět jen ru
 - `prehled.js`: `zapsanoVDavce`, `zapisyDnes`, `pripisZapisy`, `USPORA_OD = 55000`. Twitch i Kick po dávce přičtou `meta.rows_written`.
 - Úsporný režim: snímky + hry_streamera jen pro streamy s 3+ diváky (hitparáda malých stejně začíná na 3 divácích).
 - `/api/zive` záloha: `ziveTwitchPrimo` + `ziveKickPrimo` (jen čtení tokenu z D1), `caches.default` 120 s, příznak `zaloha: true`.
+
+## Ochrana a bezpečnost (audit 2026-11-29) – `src/ochrana.js`
+- **Hlavičky HTML z Workeru**: `public/_headers` platí jen pro statické soubory, ne pro HTML, které vytváří Worker (`vykresliStranku()`,
+  admin). Stejné hlavičky (CSP, HSTS, X-Frame-Options…) proto nastavuje `pridejHlavicky()`. **Při změně CSP uprav obě místa.**
+- **Limit na IP** (Rate Limiting binding ve `wrangler.jsonc`): `LIMIT_ZAPIS` 20/min – POST anketa a upozornění, špatná hesla do adminu;
+  `LIMIT_DRAHE` 30/min – necachované stránky her, databáze, srovnávač, seznam přání, co hrát, ceny obchodů. Chybí-li binding, neomezuje se.
+- **Pojistka denních zápisů**: nad `VEREJNE_STOP` (85 000 řádků/den podle počítadla `nastaveni.zapisy_<den>`) veřejné formuláře
+  odpoví „zkus to zítra“ a stránky her se jen zobrazí bez ukládání. Veřejné zápisy se do počítadla připisují hromadně (~1 zápis za 25).
+- **Upozornění**: opakované `/api/push/odber` beze změny oblíbených už nic nezapisuje.
+- **Anketa**: otisk IP s tajnou solí (`ANKETA_SUL` nebo vygenerovaná v `nastaveni.anketa_sul`), po skončení týdne se maže (Cron novinek).
+- **Admin**: bez Cloudflare Access jde otevřít heslem ze Secretu `ADMIN_HESLO` (HTTP Basic přes HTTPS, jméno `admin`).
+
+### Pozor: úlohy jednoho Cronu sdílejí limity
+Cron `7` spouští najednou psaní, ranní přehled, kalendář, databázi, souhrny, trendy a patche; Cron `*/15` RSS, studia a patche.
+**Limit 50 podrequestů a 10 ms CPU platí pro celý běh dohromady**, ne pro každou úlohu zvlášť. Odhad nejhorší hodiny Cronu `7`:
+≈ 35–45 požadavků. Kontrola: Cloudflare → Workers → `web` → Observability → filtr na chyby „exceeded“ (CPU / subrequests) a deník na `/stav`.
+Když se tam objeví, rozložit úlohy Cronu `7` podle sudé/liché hodiny.

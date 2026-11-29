@@ -1,8 +1,8 @@
 // Service worker Herního pulsu: upozornění (živě, slevy) a stránka „Jsi offline“.
 // Data ani stránky se necachují – web vždy ukazuje aktuální čísla. Uložená je jen offline stránka a styly k ní.
-const OFFLINE = "hp-offline-v9";
+const OFFLINE = "hp-offline-v10";
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(OFFLINE).then((c) => c.addAll(["/offline.html", "/css/style.css", "/js/jazyk.js"])).catch(() => {}));
+  e.waitUntil(caches.open(OFFLINE).then((c) => c.addAll(["/offline.html", "/css/style.css", "/js/jazyk.js", "/js/jazyk-preklad.js"])).catch(() => {}));
   self.skipWaiting();
 });
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
@@ -28,7 +28,7 @@ self.addEventListener("push", (e) => {
     if (!zpravy.length) zpravy = [{ titulek: "Herní puls", text: "Někdo z tvých oblíbených je živě", url: "/zive" }];
     for (const z of zpravy) {
       let url = "/zive";
-      try { const u = new URL(z.url, self.location.origin); if (u.origin === self.location.origin) url = u.pathname; } catch {}
+      try { const u = new URL(z.url, self.location.origin); if (u.origin === self.location.origin) url = u.pathname + u.search; } catch {}
       // Každá zpráva má vlastní značku – upozornění se navzájem nepřepisují.
       await self.registration.showNotification(String(z.titulek || "Herní puls").slice(0, 80), {
         body: String(z.text || "").slice(0, 140), tag: `hp-${z.id || Math.random()}`, data: { url }, icon: "/ikona-192.png", badge: "/ikona-192.png",
