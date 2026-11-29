@@ -8,6 +8,19 @@
 
 ---
 
+## 2026-11-29 (odpoledne) – Kontrola celého webu a sjednocení vzhledu
+Prošlé všechny stránky (37 adres) na šířce 1840, 1280 a 390 px – automatická kontrola přetečení, vnitřních posuvníků
+a „textu po jednom slově“ + vizuální průchod.
+- Oprava: karta pulsometru ve stavu „málo dat“ se v bočním sloupci zúžila na 80 px (text po slovech) – chyba z ranní úpravy.
+- Vodorovné pásy (regály, police, galerie, plakáty, příběhy, kalendářní týdny, srovnávač…) nemají nikde viditelný posuvník.
+  Na mobilu se táhnou prstem, na počítači mají šipky ‹ › (jen když je kam posouvat). Nic se z pásů neodebralo.
+- Nadpisy sekcí: barevná svislá čárka je jednotně u všech nadpisů (dřív jen u některých stránek) a u dlouhého nadpisu
+  už nezůstává osamocená nad textem (Report, Přehled, stránka hry). V úzkém bočním sloupci jsou nadpisy menší.
+- Stránka hry bez údajů z obchodů: prázdný boční sloupec už nezabírá místo, obsah jde přes celou šířku.
+- Report týdne: v pořadí her se mohlo zobrazit „undefined“ – teď prázdné místo.
+- Hlavička na mobilu: název „Herní puls“ se už nezalamuje na dva řádky.
+- Odkazy v kartě pulsometru a v poznámkách pod bloky jsou barevné jako ostatní odkazy.
+
 ## 2026-11-29 – Oprava karty pulsometru, nový vzhled stránky článku a opravy z auditu
 **Vzhled (přání uživatele):**
 - Oprava: karta „Herní pulsometr“ na stránce hry se v bočním sloupci rozbíjela (text po jednom slově, dva posuvníky).

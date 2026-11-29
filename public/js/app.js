@@ -24,6 +24,44 @@
     catch { return "#"; }
   }
   // Styly se nastavují přes JS (CSSOM), takže CSP může zakázat inline styly.
+  // 29. 11.: Vodorovné pásy (regály, police, galerie, plakáty…) jsou na celém webu bez viditelného posuvníku.
+  // Na mobilu se táhnou prstem, na počítači mají šipky ‹ › (ukážou se jen, když je kam posouvat).
+  const PASY = ".regal, .police, .galerie, .hp-plakaty, .radar-brzy-l, .rep-tydny, .srov-wrap, .hcz, .stories, .udalosti";
+  function vylepsiPasy(root) {
+    root.querySelectorAll(PASY).forEach((el) => {
+      if (el.dataset.pas || !el.parentNode) return;
+      el.dataset.pas = "1";
+      const obal = document.createElement("div");
+      obal.className = "pas-obal";
+      el.parentNode.insertBefore(obal, el);
+      obal.appendChild(el);
+      for (const [smer, znak, popis] of [[-1, "‹", "Posunout zpět"], [1, "›", "Posunout dál"]]) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = `pas-sip ${smer < 0 ? "pas-zpet" : "pas-dal"}`; b.textContent = znak;
+        b.setAttribute("aria-label", popis);
+        b.addEventListener("click", () => el.scrollBy({ left: smer * Math.max(160, el.clientWidth * 0.85), behavior: malyPohyb() ? "auto" : "smooth" }));
+        obal.appendChild(b);
+      }
+      const stav = () => {
+        const max = el.scrollWidth - el.clientWidth;
+        obal.classList.toggle("muze-zpet", max > 4 && el.scrollLeft > 4);
+        obal.classList.toggle("muze-dal", max > 4 && el.scrollLeft < max - 4);
+      };
+      el.addEventListener("scroll", stav, { passive: true });
+      if (window.ResizeObserver) new ResizeObserver(stav).observe(el);
+      stav();
+    });
+  }
+  // Pásy se vylepší po každém vykreslení obsahu (stránky se skládají přes innerHTML na mnoha místech).
+  {
+    let ceka = false;
+    const kde = document.getElementById("app");
+    if (kde && window.MutationObserver) new MutationObserver(() => {
+      if (ceka) return; ceka = true;
+      requestAnimationFrame(() => { ceka = false; vylepsiPasy(kde); });
+    }).observe(kde, { childList: true, subtree: true });
+  }
+
   function obarvi(root) {
     requestAnimationFrame(() => nakresliEkg(root));
     root.querySelectorAll("[data-barva]").forEach((el) => el.style.setProperty("--sk", barva(el.dataset.barva, "#ffc04d")));
@@ -2575,7 +2613,7 @@
     return dni < 14 ? `<p class="info-box">Statistiky her sbíráme od ${esc(datumCz(od))} (${pl(dni, "den", "dny", "dní")}). Srovnání s předchozím týdnem bude úplné po 14 dnech.</p>` : "";
   }
   const radekHryCesko = (h, max) => `<a class="srow" href="/hra/${esc(h.slug)}">
-      <span class="rank">${h.poradi}</span>
+      <span class="rank">${Number(h.poradi) || ""}</span>
       <div class="info"><h3>${esc(h.hra)} ${zmenaStitek(h)}</h3>
         <div class="sub">${h.streameru ? `${pl(h.streameru, "streamer", "streameři", "streamerů")} · ` : ""}špička ${esc(num(h.spicka))} diváků${h.kick_podil ? ` · Kick ${h.kick_podil} %` : ""}</div>
         <div class="bar"><i data-w="${Math.round((h.hodin / Math.max(1, max)) * 100)}"></i></div></div>

@@ -1084,7 +1084,7 @@ h1{letter-spacing:-.03em}
 .puls-chybi,.puls-jak{grid-column:1/-1;font-size:14px}
 .puls-jak summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:6px}
 .puls-jak li{margin:6px 0;color:var(--muted)}.puls-jak li b{color:var(--text)}
-.puls-malo{grid-template-columns:1fr}
+.puls-blok.puls-malo,.hra-bok .puls-blok.puls-malo{grid-template-columns:minmax(0,1fr)}
 .puls-mini{display:inline-block;font-weight:700;border:2px solid;border-radius:999px;padding:0 9px;font-size:13px}.puls-mini b{font-size:15px}
 @media(max-width:520px){.puls-cislo{width:76px;height:76px}.puls-cislo b{font-size:30px}.puls-slozky li{grid-template-columns:1fr 34px}.puls-slozky .bar{grid-column:1/-1;grid-row:2}}
 
@@ -1654,3 +1654,31 @@ html.bez-posunu{overflow:hidden}
 @media(max-width:520px){.clanek-karta{padding:12px 14px 18px;border-radius:var(--r)}}
 @media(prefers-reduced-transparency:reduce){.clanek-karta,.cl-panel{backdrop-filter:none;background:var(--card)}}
 .cl-sdilet{background:transparent;justify-content:center;cursor:pointer;font:inherit;font-weight:700}
+
+/* ===== 29. 11.: Jednotné vodorovné pásy – nikde viditelný posuvník; na počítači šipky ‹ › (vylepsiPasy() v app.js) ===== */
+.regal,.police,.galerie,.hp-plakaty,.radar-brzy-l,.rep-tydny,.srov-wrap,.hcz,.stories,.udalosti,.chips,.hub-tabs{scrollbar-width:none;-ms-overflow-style:none}
+.regal::-webkit-scrollbar,.police::-webkit-scrollbar,.galerie::-webkit-scrollbar,.hp-plakaty::-webkit-scrollbar,.radar-brzy-l::-webkit-scrollbar,
+.rep-tydny::-webkit-scrollbar,.srov-wrap::-webkit-scrollbar,.hcz::-webkit-scrollbar,.stories::-webkit-scrollbar,.udalosti::-webkit-scrollbar,
+.chips::-webkit-scrollbar,.hub-tabs::-webkit-scrollbar{display:none}
+.pas-obal{position:relative;min-width:0}
+.pas-sip{display:none;position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:40px;height:40px;border-radius:50%;
+  border:1px solid var(--line);background:rgba(14,11,36,.9);color:var(--text);font:700 24px/1 var(--font);place-items:center;cursor:pointer;
+  box-shadow:0 6px 18px rgba(0,0,0,.45);transition:background .15s,color .15s}
+.pas-sip:hover,.pas-sip:focus-visible{background:var(--accent);color:var(--accent-ink)}
+.pas-zpet{left:-8px}.pas-dal{right:-8px}
+@media(hover:hover) and (pointer:fine){.pas-obal.muze-zpet>.pas-zpet,.pas-obal.muze-dal>.pas-dal{display:grid}}
+/* Odkaz v kartách pulsometru a v podobných „tlumených“ textech má být vidět jako odkaz. */
+.puls-blok a,.source-note a{color:var(--accent)}
+
+/* ===== 29. 11.: Jednotné nadpisy sekcí na celém webu =====
+   Barevná svislá čárka je u všech nadpisů sekcí (dřív jen v některých částech webu) a drží se první řádky –
+   u dlouhého nadpisu už nezůstává osamocená nad textem. V úzkém bočním sloupci jsou nadpisy menší. */
+.section-title{position:relative;padding-left:14px}
+.section-title::before,.sekce .section-title::before,.report .section-title::before,.profile .section-title::before{
+  content:"";position:absolute;left:0;top:.16em;width:4px;height:.9em;border-radius:3px;background:linear-gradient(var(--accent),var(--accent2))}
+.hra-bok .section-title,.clanek-bok .section-title,.rep-sloupce .section-title{font-size:21px;margin-top:24px}
+/* Stránka hry bez údajů z obchodů: prázdný boční sloupec nezabírá místo, hlavní obsah jde přes celou šířku. */
+@media(min-width:1100px){.hra-mriz:not(:has(.hra-bok > *)){grid-template-columns:minmax(0,1fr)}.hra-mriz:not(:has(.hra-bok > *)) .hra-bok{display:none}.hra-mriz:not(:has(.hra-bok > *)) .hra-hlavni{grid-column:1}}
+/* Název webu v hlavičce se na mobilu nezalamuje na dva řádky. */
+.logo{white-space:nowrap;flex:none}
+@media(max-width:420px){.logo{font-size:17px;gap:6px}.logo .logo-ovladac{width:38px}.top > .ai-badge{font-size:11px;padding:3px 8px}.jazyky .jz{padding:4px 7px}}
