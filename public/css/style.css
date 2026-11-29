@@ -329,7 +329,7 @@ a.termin{color:inherit}
 /* Karty: záře, která sleduje kurzor (počítač) */
 .card,.live-card,.srow{position:relative;transition:transform .18s ease,box-shadow .18s ease}
 .tilt{box-shadow:0 14px 30px rgba(0,0,0,.35),0 0 0 1px rgba(255,192,77,.25)}
-.tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+.tilt:not(.stat):not(.hra-velka)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(255,192,77,.12),transparent 60%)}
 
 /* Statistiky jako ukazatele ve hře */
@@ -1682,3 +1682,10 @@ html.bez-posunu{overflow:hidden}
 /* Název webu v hlavičce se na mobilu nezalamuje na dva řádky. */
 .logo{white-space:nowrap;flex:none}
 @media(max-width:420px){.logo{font-size:17px;gap:6px}.logo .logo-ovladac{width:38px}.top > .ai-badge{font-size:11px;padding:3px 8px}.jazyky .jz{padding:4px 7px}}
+
+/* ===== 29. 11.: 3D naklonění za kurzorem u všech karet napříč webem (JS: KARTY v app.js) =====
+   :where() = nulová priorita – vlastní pozice a přechody jednotlivých karet mají přednost. */
+:where(.sk-karta,.pr-dl,.radar-r,.hp-plakat,.patch,.rec,.nastroj,.ranni-karta,.milnik,.cz-studio,.ch-hra,.srv-karta,.akce-k,.termin,.obal,.db-vysl,.gal-p,.db-stat,.cl-dalsi a,.ms-b){
+  position:relative;transition:transform .18s ease,box-shadow .18s ease}
+.tilt{will-change:transform}
+/* .stat a .hra-velka už ::after používají (proužek / ztmavení) – mají jen naklonění a stín, bez světelné skvrny (pravidlo .tilt výše). */

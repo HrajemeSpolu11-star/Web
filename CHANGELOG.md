@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-11-29 (odpoledne 2) – Naklápění karet po celém webu
+- Efekt z karet v Novinkách (3D naklonění za kurzorem + světelná skvrna a zlatý okraj) mají teď všechny karty a dlaždice:
+  plakáty a doporučení na Domů, radar, aktualizace (patche), slevy a dárky, dlaždice průvodce a nástroje, ranní přehled,
+  milníky, termíny, česká studia, Co hrát, servery, akce, obaly her v policích, výsledky databáze, galerie, statistiky,
+  kolečka streamerů a „Další zprávy“ u článku. Jen na počítači s myší, s ohledem na „omezit pohyb“.
+- Velké panely, grafy a karta článku se nenaklánějí (text by se při čtení hýbal).
+- U statistik a velkých karet her zůstal jejich proužek / ztmavení – mají jen naklonění a stín.
+
 ## 2026-11-29 (odpoledne) – Kontrola celého webu a sjednocení vzhledu
 Prošlé všechny stránky (37 adres) na šířce 1840, 1280 a 390 px – automatická kontrola přetečení, vnitřních posuvníků
 a „textu po jednom slově“ + vizuální průchod.

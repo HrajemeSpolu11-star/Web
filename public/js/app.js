@@ -1880,10 +1880,15 @@
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 
   // Jemné 3D naklonění karet za kurzorem (jen počítač s myší).
+  // 29. 11.: stejný efekt jako u karet v Novinkách teď mají všechny karty a dlaždice napříč webem
+  // (hry, plakáty, radar, aktualizace, slevy, nástroje, studia, servery, statistiky…). Velké panely a grafy se nenaklánějí.
+  const KARTY = [".live-card", ".card", ".srow", ".sk-karta", ".pr-dl", ".radar-r", ".hp-plakat", ".patch", ".rec", ".nastroj",
+    ".ranni-karta", ".milnik", ".cz-studio", ".ch-hra", ".srv-karta", ".hra-velka", ".akce-k", ".termin", ".obal", ".db-vysl",
+    ".gal-p", ".stat", ".db-stat", ".cl-dalsi a", ".ms-b"].join(", ");
   if (matchMedia("(pointer: fine)").matches) {
     document.addEventListener("pointermove", (e) => {
       if (malyPohyb()) return;
-      const k = e.target.closest?.(".live-card, .card, .srow");
+      const k = e.target.closest?.(KARTY);
       document.querySelectorAll(".tilt").forEach((x) => { if (x !== k) { x.classList.remove("tilt"); x.style.transform = ""; } });
       if (!k) return;
       const r = k.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
