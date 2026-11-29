@@ -8,6 +8,17 @@
 
 ---
 
+## 2026-11-29 (odpoledne 3) – Kolečka streamerů u karet, menší karty v Akcích
+- **Kdo to právě streamuje:** karty novinek (Novinky i Domů), aktualizací her, radaru, kalendáře vydání, plakátů hitparády,
+  Co hrát, výsledků databáze a zpráv o studiích ukazují kolečka českých streamerů, kteří tu hru **právě teď** hrají
+  (počet diváků, Twitch/Kick). Klik na kolečko otevře profil streamera. Jen živá data z API, žádné odhady;
+  když hru nikdo nehraje, nic se neukáže. Zpráva se s hrou spojí přes hry v článku nebo přes název hry v nadpisu
+  (kategorie jako Just Chatting se nepočítají). Kolečka se doplní i po obnovení živých dat.
+- **Akce a odpočty:** karty jsou kompaktní – skutečný obrázek akce jako malý náhled, akce bez obrázku mají malou dlaždici
+  podle typu (−% / LIVE / FEST / EXPO). Dřív měla každá karta obří obrázek 1200×630 a u akcí bez fotky se opakovala
+  pořád stejná velká grafika (souhlas uživatele). Texty, odpočty a odkazy zůstaly.
+- Kontrola velikostí karet na všech stránkách (1440 a 390 px) – další přerostlé ani opakující se karty se nenašly.
+
 ## 2026-11-29 (odpoledne 2) – Naklápění karet po celém webu
 - Efekt z karet v Novinkách (3D naklonění za kurzorem + světelná skvrna a zlatý okraj) mají teď všechny karty a dlaždice:
   plakáty a doporučení na Domů, radar, aktualizace (patche), slevy a dárky, dlaždice průvodce a nástroje, ranní přehled,

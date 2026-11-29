@@ -1689,3 +1689,27 @@ html.bez-posunu{overflow:hidden}
   position:relative;transition:transform .18s ease,box-shadow .18s ease}
 .tilt{will-change:transform}
 /* .stat a .hra-velka už ::after používají (proužek / ztmavení) – mají jen naklonění a stín, bez světelné skvrny (pravidlo .tilt výše). */
+
+/* ===== 29. 11.: Akce a odpočty – kompaktní karty (dřív obří obrázek 1200×630 a u akcí bez fotky pořád stejná grafika) ===== */
+.akce{grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.akce-k{display:grid;grid-template-columns:96px minmax(0,1fr);gap:0 16px;align-items:start;padding:14px 16px}
+.akce-k .akce-obr{margin:0;width:96px;height:96px;aspect-ratio:auto;border-radius:var(--r-s)}
+.akce-znak{width:96px;height:96px;border-radius:var(--r-s);display:grid;place-items:center;font:900 26px/1 var(--display);letter-spacing:-.02em;
+  background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.14),transparent 60%),linear-gradient(135deg,#3a2a8a,#1b1440);color:#cdb4ff;text-decoration:none}
+.akce-vyprodej .akce-znak{background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.14),transparent 60%),linear-gradient(135deg,#6b4a12,#2a1c0a);color:var(--accent)}
+.akce-festival .akce-znak,.akce-epic .akce-znak{background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.14),transparent 60%),linear-gradient(135deg,#1d5a3c,#0e2a1c);color:#7fe0a0}
+.akce-vystava .akce-znak{background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.14),transparent 60%),linear-gradient(135deg,#1d4a6a,#0c1f30);color:#8fd0ff}
+.akce-t{min-width:0}
+.akce-k h3{font-size:19px;margin:6px 0 2px}
+.akce-k .akce-cas{margin:4px 0}
+.akce-cas b{font-size:20px}
+@media(max-width:480px){.akce-k{grid-template-columns:64px minmax(0,1fr);gap:0 12px}.akce-k .akce-obr,.akce-znak{width:64px;height:64px;font-size:18px}}
+
+/* ===== 29. 11.: Kolečka „kdo to právě streamuje“ u karet napříč webem (doplnStreamery v app.js) ===== */
+.kdo-str{display:block}
+.kdo-str:empty{display:none}
+.kdo-str .sk-zive{border:1px solid color-mix(in srgb,var(--live) 30%,transparent);border-radius:999px;padding:4px 10px 4px 5px;margin-top:8px;display:inline-flex;max-width:100%}
+.kdo-str .sk-k{width:26px;height:26px;cursor:pointer}
+.kdo-str .sk-k:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.kdo-str .sk-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .kdo-str{margin-top:auto}

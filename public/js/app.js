@@ -58,7 +58,7 @@
     const kde = document.getElementById("app");
     if (kde && window.MutationObserver) new MutationObserver(() => {
       if (ceka) return; ceka = true;
-      requestAnimationFrame(() => { ceka = false; vylepsiPasy(kde); });
+      requestAnimationFrame(() => { ceka = false; vylepsiPasy(kde); doplnStreamery(kde); });
     }).observe(kde, { childList: true, subtree: true });
   }
 
@@ -638,6 +638,7 @@
       <a class="patch-obr" href="/hra/steam/${esc(p.steam_id)}" data-hra="${esc(p.hra)}"><img src="${esc(p.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>
       <div class="patch-t">
         <header>${typStitek(p.typ)}<a class="patch-hra" href="/hra/steam/${esc(p.steam_id)}">${esc(p.hra)}</a><span class="dim">${esc(kdy(new Date(p.datum)))}</span></header>
+        ${kdoStr(p.hra)}
         <h3>${esc(p.nadpis)}</h3>
         ${p.stav === "hotovo" ? `<p class="patch-shrnuti">${esc(p.shrnuti)}</p>${p.komu && !mala ? `<p class="patch-komu"><b>Komu se to týká:</b> ${esc(p.komu)}</p>` : ""}
           ${mala ? "" : SKUPINY_PATCHE.filter(([k]) => (p.skupiny?.[k] || []).length).map(([k, n]) => `<div class="patch-skupina"><b>${n}</b><ul>${p.skupiny[k].map((z) => `<li>${esc(z)}</li>`).join("")}</ul></div>`).join("")}
@@ -694,7 +695,7 @@
       ${d.videa.length ? `<div class="section-title">Videa a trailery</div><div class="regal">${d.videa.map(kartaTraileru).join("")}</div>` : ""}
       ${czClanky.length ? `<div class="section-title">Píšou o nich</div><div class="rec-list">${czClanky.map((c) => `<a class="rec" href="/clanek/${esc(enc(c.id))}">
           ${https(c.obrazek) ? `<img src="${esc(c.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="rec-bez"></div>`}
-          <div><b>${esc(c.nadpis)}</b><span class="dim">${esc(c.zdroje?.[0]?.nazev || "")} · ${esc(kdy(datum(c)))}</span></div></a>`).join("")}</div>` : ""}
+          <div><b>${esc(c.nadpis)}</b><span class="dim">${esc(c.zdroje?.[0]?.nazev || "")} · ${esc(kdy(datum(c)))}</span>${kdoStr((c.hry || []).map((h) => h.nazev), c.nadpis)}</div></a>`).join("")}</div>` : ""}
       <p class="source-note">Zdroje: oficiální weby, blogy, YouTube kanály a oznámení na Steamu jednotlivých studií. Chybí ti tu české studio? Napiš nám.</p>`;
   }
 
@@ -735,7 +736,7 @@
             <span class="ch-meta">${czStitek(h)}${h.zanry.slice(0, 2).map((z) => `<span class="plat">${esc(z)}</span>`).join("")}</span>
             <span class="dim">${esc(rezim(h.rezim))}</span>
             <span class="ch-proc">${h.hodnoceni ? `👍 ${Number(h.hodnoceni.kladne) || 0} % hráčů doporučuje` : h.metacritic ? `Metacritic ${Number(h.metacritic) || 0}` : ""}${h.doporuceni ? ` · ${esc(num(h.doporuceni))} doporučení` : ""}</span>
-            <span class="ch-cena">${cenaHry(h)}</span>${skupinaHry(h)}</div></a>`).join("")}</div>`
+            <span class="ch-cena">${cenaHry(h)}</span>${skupinaHry(h)}${kdoStr(h.nazev)}</div></a>`).join("")}</div>`
         : `<p class="empty">S těmihle volbami jsme nic nenašli. Zkus jednu volbu povolit (třeba cenu nebo češtinu).</p>`}
       ${d.skupina ? `<p class="source-note">Počet hráčů bereme z databáze IGDB ${puvod("databaze", "IGDB")}. Ověřený počet má ${pl(d.skupina.overeno, "hra", "hry", "her")}${d.skupina.nevime ? `, u ${pl(d.skupina.nevime, "hry", "her", "her")} ho IGDB neuvádí (jsou na konci)` : ""}${d.skupina.vyrazeno ? `, ${pl(d.skupina.vyrazeno, "hru", "hry", "her")} jsme vyřadili, protože vás tolik hrát nemůže` : ""}.
         Hraní napříč PC a konzolemi (crossplay) neuvádíme – spolehlivý zdroj pro něj není.</p>` : ""}
@@ -1111,7 +1112,7 @@
       ${rozumim.length ? `<p class="db-rozumim"><b>Hledám:</b> ${rozumim.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</p>` : ""}
       <div class="section-title">${d.hry.length ? `Nalezeno: ${esc(pl(d.hry.length, "hra", "hry", "her"))}${d.hry.length >= 48 ? " (prvních 48)" : ""}` : "Nic jsme nenašli"}</div>
       ${d.hry.length ? `<div class="police police-mriz db-mriz">${d.hry.map((h) => `<div class="db-vysl">${obalHry(h, h.hodnoceni ? `${h.hodnoceni}/100` : "")}
-          ${h.proc?.length ? `<div class="db-proc">${h.proc.map((x) => `<span>✓ ${esc(x)}</span>`).join("")}</div>` : ""}</div>`).join("")}</div>`
+          ${h.proc?.length ? `<div class="db-proc">${h.proc.map((x) => `<span>✓ ${esc(x)}</span>`).join("")}</div>` : ""}${kdoStr(h.nazev)}</div>`).join("")}</div>`
         : `<p class="empty">Zkus ubrat některý filtr${f.cz || f.cena != null ? " – čeština a cena jsou známé jen u her, které jsme propojili se Steamem" : ""}.</p>`}
       <p class="source-note">Platforma, žánr, režim, téma, rok a hodnocení podle IGDB. Čeština a cena podle Steamu – jen u her, které máme propojené se Steamem; ostatní hry tyto filtry vyřadí. Větu převádíme na filtry pevnými pravidly (ne AI) – co pravidla nepoznají, hledá se jako název hry. ${puvod("databaze", "IGDB")}</p>`;
     pripojFiltry();
@@ -1281,7 +1282,7 @@
     return `<a class="radar-r" href="${esc(venku ? bezpecnaUrl(u.odkaz) : u.odkaz || "/radar")}"${venku ? ` target="_blank" rel="noopener noreferrer"` : ""}>
       <span class="rr-obr">${obr}</span>
       <span class="rr-t"><span class="rr-typ" data-barva="${typ[1]}">${typ[0]}</span><b>${esc(t)}</b>${popis ? `<span class="rr-p">${esc(popis)}</span>` : ""}
-      <small>${puvod(u.ai ? "ai" : u.druh, u.zdroj)} <span class="dim">${esc(kdy(new Date(u.cas)))}</span></small></span></a>`;
+      <small>${puvod(u.ai ? "ai" : u.druh, u.zdroj)} <span class="dim">${esc(kdy(new Date(u.cas)))}</span></small>${u.typ === "rekord" ? "" : kdoStr(u.hra, t)}</span></a>`;
   }
   function denRadaru(iso) {
     const d = new Date(iso), dnes = new Date(), vcera = new Date(Date.now() - 864e5);
@@ -1644,6 +1645,7 @@
   }
   const datumCasCz = (iso, celodenni) => new Date(iso).toLocaleString(LOC, celodenni ? { day: "numeric", month: "numeric", year: "numeric" } : { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const TYP_AKCE = { vyprodej: "Výprodej", festival: "Festival her", prenos: "Přenos", vystava: "Veletrh" };
+  const ZNAK_AKCE = { vyprodej: "−%", festival: "FEST", prenos: "LIVE", vystava: "EXPO" };
   const kartaTraileru = (v) => `<a class="hk vk" href="${esc(bezpecnaUrl(v.url))}" target="_blank" rel="noopener noreferrer">
       <div class="hk-obr vk-obr">${https(v.nahled) ? `<img src="${esc(v.nahled)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<span class="obchod ob-yt">YouTube</span></div>
       <div class="hk-t"><b>${esc(v.nazev)}</b><span class="hk-hraci">${esc(v.studio_nazev)} · ${esc(kdy(new Date(v.cas)))}</span></div></a>`;
@@ -1688,7 +1690,7 @@
         <div class="vydani">${list.map((h) => `<div class="vyd">
           ${https(h.obrazek) ? `<img class="vyd-obr" src="${esc(h.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="vyd-obr"></div>`}
           <div class="vyd-t">${h.steam_id ? `<a href="/hra/steam/${esc(h.steam_id)}"><b>${esc(h.nazev)}</b></a>` : dbOdkaz(h.igdb) ? `<a href="${esc(dbOdkaz(h.igdb))}"><b>${esc(h.nazev)}</b></a>` : `<b>${esc(h.nazev)}</b>`}
-            <span class="vyd-datum">${h.presne ? esc(datumVydani(h.datum)) : esc(h.human)}${h.presne ? ` · ${esc(dnyDoVydani(h.datum))}` : ""}</span>
+            <span class="vyd-datum">${h.presne ? esc(datumVydani(h.datum)) : esc(h.human)}${h.presne ? ` · ${esc(dnyDoVydani(h.datum))}` : ""}</span>${kdoStr(h.nazev)}
             ${h.uz_vyslo ? `<p class="vyd-uz">${h.prvni ? `Hra už vyšla ${esc(new Date(h.prvni).toLocaleDateString(LOC))}` : "Hra už je k dispozici na Steamu"}${h.prvni && h.na_steamu ? " a je k dispozici na Steamu" : ""}. Tady jde o vydání ${(h.platformy || []).length ? `pro ${esc((h.platformy || []).join(", "))}` : "pro další platformu"}${/early|předběž/i.test(h.stav) ? "" : " nebo plnou verzi"}.</p>` : ""}
             <div class="hrad-meta">${czTxt(h)}${h.cestina_zdroj ? `<span class="dim vyd-zdroj">${esc(h.cestina_zdroj)}</span>` : ""}${(h.platformy || []).map((p) => `<span class="plat">${esc(p)}</span>`).join("")}</div>
             <div class="vyd-akce">${h.steam ? `<a class="btn-maly" href="${esc(bezpecnaUrl(h.steam))}" target="_blank" rel="noopener noreferrer">Steam</a>` : ""}
@@ -1743,17 +1745,20 @@
     if (!location.pathname.startsWith("/akce")) return;
     app.innerHTML = `${hubHry("akce", "Akce a odpočty", "Výprodeje, herní přenosy a veletrhy – s přesným odpočtem podle oficiálních termínů.")}
       <div class="akce">${d.akce.map((a) => `<div class="akce-k akce-${esc(a.typ)}${a.bezi ? " bezi" : ""}">
-          <a class="akce-obr" href="${esc(bezpecnaUrl(a.web))}" target="_blank" rel="noopener noreferrer"><img src="${esc(https(a.obrazek) || `/og/akce-${a.typ}.png`)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>
+          ${/* 29. 11.: kompaktní karta – skutečný obrázek akce jako malý náhled, jinak malá dlaždice podle typu (dřív se opakovala velká grafika) */ ""}
+          ${https(a.obrazek) ? `<a class="akce-obr" href="${esc(bezpecnaUrl(a.web))}" target="_blank" rel="noopener noreferrer"><img src="${esc(a.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>`
+            : `<a class="akce-znak" href="${esc(bezpecnaUrl(a.web))}" target="_blank" rel="noopener noreferrer" aria-hidden="true" tabindex="-1">${esc(ZNAK_AKCE[a.typ] || "★")}</a>`}
+          <div class="akce-t">
           <span class="akce-typ">${esc(TYP_AKCE[a.typ] || a.typ)}</span>
           <h3>${esc(a.nazev)}</h3>
           <p class="akce-cas">${a.bezi ? `Právě probíhá · končí za <b data-odpocet="${esc(a.do)}"></b>` : `Začíná za <b data-odpocet="${esc(a.od)}"></b>`}</p>
           <p class="dim">${esc(datumCasCz(a.od, a.celodenni))}${a.do ? ` – ${esc(datumCasCz(a.do, a.celodenni))}` : ""}${a.misto ? ` · ${esc(a.misto)}` : ""}</p>
-          <p>${esc(a.popis)}</p>
+          <p class="akce-popis">${esc(a.popis)}</p>
           <div class="vyd-akce"><a class="btn-maly" href="${esc(bezpecnaUrl(a.web))}" target="_blank" rel="noopener noreferrer">Oficiální web</a>
-            <a class="dim akce-zdroj" href="${esc(bezpecnaUrl(a.zdroj))}" target="_blank" rel="noopener noreferrer">zdroj termínu</a></div></div>`).join("")}
-        ${d.epic ? `<div class="akce-k akce-epic">${https(d.epic.obrazek) ? `<a class="akce-obr" href="${esc(bezpecnaUrl(d.epic.url))}" target="_blank" rel="noopener noreferrer"><img src="${esc(d.epic.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>` : ""}<span class="akce-typ">Hra zdarma</span><h3>${esc(d.epic.nazev)}</h3>
+            <a class="dim akce-zdroj" href="${esc(bezpecnaUrl(a.zdroj))}" target="_blank" rel="noopener noreferrer">zdroj termínu</a></div></div></div>`).join("")}
+        ${d.epic ? `<div class="akce-k akce-epic">${https(d.epic.obrazek) ? `<a class="akce-obr" href="${esc(bezpecnaUrl(d.epic.url))}" target="_blank" rel="noopener noreferrer"><img src="${esc(d.epic.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>` : `<span class="akce-znak" aria-hidden="true">🎁</span>`}<div class="akce-t"><span class="akce-typ">Hra zdarma</span><h3>${esc(d.epic.nazev)}</h3>
           <p class="akce-cas">Zdarma na Epicu za <b data-odpocet="${esc(d.epic.od)}"></b></p><p class="dim">${esc(datumCasCz(d.epic.od))}</p>
-          <div class="vyd-akce"><a class="btn-maly" href="${esc(bezpecnaUrl(d.epic.url))}" target="_blank" rel="noopener noreferrer">Obchod Epic</a></div></div>` : ""}</div>
+          <div class="vyd-akce"><a class="btn-maly" href="${esc(bezpecnaUrl(d.epic.url))}" target="_blank" rel="noopener noreferrer">Obchod Epic</a></div></div></div>` : ""}</div>
       ${ofi && Array.isArray(ofi.zive) && Array.isArray(ofi.kanaly) ? `<section id="zive" class="sekce"><div class="section-title">Oficiální kanály živě</div>
         ${ofi.zive.filter((z) => !z.esport).length ? `<div class="ofi-mriz">${ofi.zive.filter((z) => !z.esport).map(kartaOfi).join("")}</div>`
           : `<p class="dim">Teď nikdo z nich nevysílá. Hlídáme: ${esc(ofi.kanaly.map((k) => k.jmeno).join(", "))}. Jakmile začnou, objeví se tu přenos i na hlavní stránce.</p>`}
@@ -1942,7 +1947,8 @@
     return `<a class="card${i === 0 ? " hero" : ""}${dul ? " card-dulezite" : ""}" href="/clanek/${esc(enc(c.id))}">
       ${cover(c, c.nadpis[0])}
       <div class="body">${dul ? `<span class="dul-stitek">★ Dnes důležité</span>` : ""}<h3>${esc(c.nadpis)}</h3><p>${esc(c.perex)}</p>
-      <div class="meta">${c.vlastni ? `<span class="own">Herní puls</span>` : ""}${pfs(c.platformy)}<span>· ${c.vlastni ? "" : esc(c.zdroje?.[0]?.nazev || "") + " · "}${kdy(datum(c))}</span></div></div></a>`;
+      <div class="meta">${c.vlastni ? `<span class="own">Herní puls</span>` : ""}${pfs(c.platformy)}<span>· ${c.vlastni ? "" : esc(c.zdroje?.[0]?.nazev || "") + " · "}${kdy(datum(c))}</span></div>
+      ${kdoStr((c.hry || []).map((h) => h.nazev), c.nadpis)}</div></a>`;
   }
 
   // ---------- Streameři ----------
@@ -2754,7 +2760,7 @@
   const plakatHp = (h) => `<a class="hp-plakat" href="${esc(h.igdb_slug ? `/databaze/${h.igdb_slug}` : `/hra/${h.slug}`)}">
       <span class="hp-pl-obr">${obalHp(h, "hp-pl-img")}</span>
       <span class="hp-pl-txt"><span class="hp-pl-hlava"><span class="hp-pl-rank hp-top${h.poradi}">${h.poradi}</span>${POSUN_HP[h.stav] ? posunHp(h) : ""}</span>
-        <b>${esc(h.hra)}</b><span class="dim">${esc(num(h.hodin))} h sledování</span></span></a>`;
+        <b>${esc(h.hra)}</b><span class="dim">${esc(num(h.hodin))} h sledování</span>${kdoStr(h.hra)}</span></a>`;
   const mimoHp = (m) => m?.length ? `<p class="hp-mimo dim">Mimo hry: ${m.slice(0, 4).map((x) => `${esc(x.hra)} ${esc(num(x.hodin))} h`).join(" · ")}</p>` : "";
   async function strankaHitparada(id) {
     app.innerHTML = `${hubHlava("hitparada")}${kostra(6)}`;
@@ -3272,7 +3278,7 @@
           <div class="section-title">Nejnovější zprávy · <a href="/novinky">všechny</a></div>
           ${zpravy.length ? `<div class="rec-list">${zpravy.map((c) => `<a class="rec" href="/clanek/${esc(enc(c.id))}">
               ${https(c.obrazek) ? `<img src="${esc(c.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="rec-bez"></div>`}
-              <div><b>${esc(c.nadpis)}</b><span class="dim">${esc(c.zdroje?.[0]?.nazev || "Herní puls")} · ${esc(kdy(datum(c)))}</span></div></a>`).join("")}</div>`
+              <div><b>${esc(c.nadpis)}</b><span class="dim">${esc(c.zdroje?.[0]?.nazev || "Herní puls")} · ${esc(kdy(datum(c)))}</span>${kdoStr((c.hry || []).map((h) => h.nazev), c.nadpis)}</div></a>`).join("")}</div>`
             : `<p class="dim">Zprávy se načítají.</p>`}
         </section>
 
@@ -3369,6 +3375,55 @@
       ${l.length > 5 ? `<span class="sk-vic">+${l.length - 5}</span>` : ""}</span>
       <span class="sk-txt"><i class="sk-tecka" aria-hidden="true"></i>${l.length === 1 ? `hraje ${esc(l[0].jmeno)}` : `hraje ${esc(pl(l.length, "streamer", "streameři", "streamerů"))}`} · ${esc(num(divaku))} diváků</span></div>`;
   }
+  // ---------- Kolečka streamerů u karet napříč webem (29. 11.) ----------
+  // U karet novinek, aktualizací, radaru, vydání, plakátů, výsledků databáze apod. se ukáže, kdo z českých streamerů
+  // tu hru PRÁVĚ hraje. Jen živá data z API Twitche/Kicku – žádné odhady. Karta nese jen zástupný prvek
+  // <span class="kdo-str" data-hry="Hra1|Hra2" data-text="nadpis">, kolečka doplní doplnStreamery() po vykreslení
+  // i po každém obnovení živých dat. Uvnitř karty, která je celá odkazem, jsou kolečka „odkazy“ přes data-profil.
+  const NE_HRY = new Set(["just chatting", "irl", "music", "slots", "special events", "art", "asmr", "sports", "travel outdoors",
+    "talk shows podcasts", "pools hot tubs and beaches", "virtual casino", "food drink", "science technology", "fitness health",
+    "software and game development", "makers crafting", "games demos", "games and demos"]);
+  function kdoHraje(hry, text) {
+    const m = ziveHry();
+    if (!m.size) return [];
+    const out = new Map(), pridej = (l) => l.forEach((s) => out.set(`${s.platforma}:${s.login || s.jmeno}`, s));
+    for (const h of hry) { const l = m.get(normNazev(h)); if (l) pridej(l); }
+    if (text) {
+      const t = ` ${normNazev(text)} `;
+      for (const [n, l] of m) if (n.length >= 4 && !NE_HRY.has(n) && t.includes(` ${n} `)) pridej(l);
+    }
+    return [...out.values()].sort((a, b) => (b.divaci || 0) - (a.divaci || 0));
+  }
+  const kdoStr = (hry, text = "") => `<span class="kdo-str" data-hry="${esc((Array.isArray(hry) ? hry : [hry]).filter(Boolean).join("|"))}"${text ? ` data-text="${esc(text)}"` : ""}></span>`;
+  function koleckaVKarte(l) {
+    const divaku = l.reduce((a, s) => a + (s.divaci || 0), 0);
+    return `<span class="sk-zive kdo-zive"><span class="sk-kolecka">${l.slice(0, 5).map((s) => `<span role="link" tabindex="0" data-profil="${esc(profilUrl(s))}" title="${esc(`${s.jmeno} · ${num(s.divaci || 0)} diváků · ${PLAT[s.platforma] || "Twitch"}`)}" class="sk-k sk-${esc(s.platforma || "twitch")}">
+        ${https(s.profilovka) ? `<img src="${esc(s.profilovka)}" alt="${esc(s.jmeno)}" loading="lazy" referrerpolicy="no-referrer">` : `<span>${esc(String(s.jmeno || "?")[0])}</span>`}</span>`).join("")}
+      ${l.length > 5 ? `<span class="sk-vic">+${l.length - 5}</span>` : ""}</span>
+      <span class="sk-txt"><i class="sk-tecka" aria-hidden="true"></i>${l.length === 1 ? `streamuje ${esc(l[0].jmeno)}` : `streamují ${esc(pl(l.length, "streamer", "streameři", "streamerů"))}`} · ${esc(num(divaku))} diváků</span></span>`;
+  }
+  function doplnStreamery(root, znovu = false) {
+    if (!state.zive?.nacteno) return; // ještě nemáme živá data – doplní se po načtení
+    root.querySelectorAll(znovu ? ".kdo-str" : ".kdo-str:not([data-ok])").forEach((el) => {
+      el.dataset.ok = "1";
+      const l = kdoHraje((el.dataset.hry || "").split("|").filter(Boolean), el.dataset.text);
+      el.innerHTML = !l.length ? "" : el.closest("a") ? koleckaVKarte(l) : koleckaStreameru(l);
+    });
+  }
+  // Klik na kolečko uvnitř karty-odkazu otevře profil streamera (ne kartu).
+  document.addEventListener("click", (e) => {
+    const k = e.target.closest?.("[data-profil]");
+    if (!k) return;
+    e.preventDefault(); e.stopPropagation();
+    jdi(k.dataset.profil);
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    const k = e.target.closest?.("[data-profil]");
+    if (!k || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault(); e.stopPropagation();
+    jdi(k.dataset.profil);
+  }, true);
+
   // Karta hry ve slevě do mřížky: karta (odkaz do obchodu/na hru) + pod ní kdo ji teď streamuje.
   const kartaSlevy = (h, zive, opt = {}) => `<div class="sk-karta">${kartaHry(h, opt)}${koleckaStreameru(zive.get(normNazev(h.nazev)))}</div>`;
   // Mřížka s prvními N kartami a tlačítkem „Zobrazit všechny“ (bez vodorovného posuvníku).
@@ -3608,7 +3663,7 @@
   addEventListener("popstate", route);
 
   async function nactiZive() {
-    try { const z = await nacti("zive"); if (z && Array.isArray(z.streamy)) state.zive = z; } catch {}
+    try { const z = await nacti("zive"); if (z && Array.isArray(z.streamy)) { state.zive = z; state.zive.nacteno = true; doplnStreamery(app, true); } } catch {}
     document.getElementById("live-count").textContent = state.zive.streamy.length || "";
   }
 

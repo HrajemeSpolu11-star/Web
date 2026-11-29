@@ -766,6 +766,8 @@
     [/^potřebuje předplatné (.+)$/, "potrebuje predplatné $1", "requires $1"],
     [/^hraje (.+?) · ([\d\s ,.]+(?:tis\.|mil\.)?) diváků$/, (m) => `hrá ${/^\d/.test(m[1]) ? m[1].replace(/\s(streamerů|streameři|streamer)$/, " streamerov") : m[1]} · ${m[2]} divákov`,
       (m) => `${/^\d/.test(m[1]) ? `${m[1].replace(/\s(streamerů|streameři|streamer)$/, "")} streamer${/^1\s/.test(m[1]) ? "" : "s"} playing` : `${m[1]} is playing`} · ${m[2].replace(/ tis\./, "k")} viewers`],
+    [/^streamuj(?:e|í) (.+?) · ([\d\s ,.]+(?:tis\.|mil\.)?) diváků$/, (m) => `streamuje ${/^\d/.test(m[1]) ? m[1].replace(/\s(streamerů|streameři|streamer)$/, " streamerov") : m[1]} · ${m[2]} divákov`,
+      (m) => `${/^\d/.test(m[1]) ? `${m[1].replace(/\s(streamerů|streameři|streamer)$/, "")} streaming` : `${m[1]} is streaming`} · ${m[2].replace(/ tis\./, "k")} viewers`],
     [/^do (\d{1,2}\. ?\d{1,2}\. ?\d{4}|\d{1,2}\/\d{1,2}\/\d{4})$/, "do $1", "until $1"],
     [/^v hodnotě (.+)$/, "v hodnote $1", "worth $1"],
     [/^hraje ([^·]+?)$/, (m) => /^\d/.test(m[1]) ? `hrá ${m[1].replace(/streamerů|streameři|streamer$/, "streamerov")}` : `hrá ${m[1]}`, (m) => /^\d/.test(m[1]) ? `${m[1].replace(/ (streamerů|streameři|streamer)$/, "")} streamer${/^1 /.test(m[1]) ? "" : "s"} playing` : `${m[1]} is playing`],
