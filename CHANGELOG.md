@@ -36,7 +36,7 @@
   `js/jazyk.js` je teď malý přepínač. Service worker v10 ukládá offline oba soubory.
 - Service worker: klik na upozornění zachová i parametry adresy (`?…`).
 - Stránka hry: tabulky `hra_info`/`katalog` se zakládají jednou za běh instance, ne při každém zobrazení (2 dotazy D1 méně).
-- Dokumentace: opravené rozpory v `PRO-NOVY-CHAT.md` a `ARCHITEKTURA.md` (název repa, menu, Domů, Cron výročí, Rádce),
+- Dokumentace: opravené rozpory v `PRO-NOVY-CHAT.md` a `ARCHITEKTURA.md` (menu, Domů, Cron výročí, Rádce),
   nová sekce „Ochrana a bezpečnost“ a upozornění, že úlohy jednoho Cronu sdílejí limit 50 požadavků a 10 ms CPU.
 
 ## 2026-11-28 – Moje hry ze Steamu (knihovna) a Anketa týdne
