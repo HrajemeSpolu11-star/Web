@@ -1713,3 +1713,18 @@ html.bez-posunu{overflow:hidden}
 .kdo-str .sk-k:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .kdo-str .sk-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .kdo-str{margin-top:auto}
+.link-btn{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+
+/* ===== 29. 11. (audit + stres test): odolnost vůči extrémně dlouhým názvům =====
+   Dlouhé slovo bez mezer (název hry, streamera, studia) se zalomí, místo aby vytlačilo obsah z karty. */
+body{overflow-wrap:break-word}
+.chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+h1,h2,h3,.section-title{overflow-wrap:anywhere}
+/* Zabalené dlouhé poznámky k aktualizacím (sbalPatche v app.js) */
+.patch-detail{position:relative;overflow:hidden}
+.patch-detail.sbaleno::after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;pointer-events:none;background:linear-gradient(transparent,var(--card))}
+.patch-vic{margin:6px 0 4px;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:7px 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.patch-vic:hover,.patch-vic:focus-visible{border-color:var(--accent);color:var(--accent)}
+/* Jednotný okraj karet: všechny karty mají stejný tenký rámeček jako slevy, servery, akce a panely
+   (dřív ho některé měly a jiné ne). :where = barvy zvýraznění (např. důležitá zpráva) mají přednost. */
+:where(.card,.live-card,.milnik,.radar-r,.stat,.termin){border:1px solid var(--line)}

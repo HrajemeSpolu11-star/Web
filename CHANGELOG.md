@@ -8,6 +8,29 @@
 
 ---
 
+## 2026-11-29 (večer) – Kompletní audit kódu, odkazů, vzhledu a stres testy
+**Jak se testovalo (vše lokálně, nic proti produkci – nespálily se limity D1 ani Cloudflare):**
+- Worker spuštěný lokálně (`wrangler dev --local`): 58 adres API a stránek – žádná odpověď 500, výpadky služeb vrací poctivé 503.
+- Fuzz test 47 škodlivých / nesmyslných vstupů (SQL injection, XSS v adrese, 5 000znakové parametry, 2 MB tělo, neplatný JSON,
+  cizí push adresy, špatná hesla do adminu): 0 problémů.
+- Zátěž: 4 000 požadavků se 150 souběžnými – 0 chyb, p95 ≈ 450 ms (lokálně). Limit na IP ověřen: 30 drahých požadavků/min, pak 429.
+- Všech 5 Cronů spuštěno lokálně – bez pádu.
+- Prohledání webu: 77 stránek, 131 odkazů – žádný mrtvý odkaz; všechny trasy jsou ve `run_worker_first` i `jeStranka()`.
+- Extrémní data v UI (3× víc položek, názvy s 60znakovým slovem, čísla ×98 765) na 29 stránkách, mobil i počítač.
+
+**Opravy:**
+- Bezpečnost: interní odkazy z dat (radar, kalendář, obchody) projdou kontrolou `vnitrni()` – jen cesta na tomto webu,
+  nikdy `javascript:` ani cizí doména. Slug v odkazech hitparády se kóduje.
+- Limit na IP navíc pro hledání češtiny (`/api/cestina`, ukládá nové hry) a doplňky profilu streamera (`/api/streamer-extra/`).
+- Chybějící tlačítko: **Vypnout upozornění** (funkce existovala, ale nebylo jak ji spustit) – u „Tvoji oblíbení“ na Streamerech.
+- Čeština (`/cestina`): neočekávaná odpověď serveru už neshodí stránku.
+- Velmi dlouhé názvy (hry, streameři, studia) se zalomí a nevytlačí obsah z karty; dlouhé štítky se zkrátí „…“.
+- Telefon: dlouhé poznámky k aktualizacím se zabalí (mobil nad ~240 px, počítač nad ~380 px) s tlačítkem
+  **Zobrazit všechny změny** / **Sbalit** – nic se neskrývá natrvalo.
+- Jednotný vzhled: všechny karty mají stejný tenký rámeček (dřív jen některé); zlatý rámeček „Dnes důležité“ se teď opravdu ukáže
+  (měl barvu, ale nulovou šířku).
+- Nalezený nepoužitý kód (`dalsiKontrola`, `radekTepu`) ponechán – nic nerozbíjí (pravidlo 0).
+
 ## 2026-11-29 (odpoledne 3) – Kolečka streamerů u karet, menší karty v Akcích
 - **Kdo to právě streamuje:** karty novinek (Novinky i Domů), aktualizací her, radaru, kalendáře vydání, plakátů hitparády,
   Co hrát, výsledků databáze a zpráv o studiích ukazují kolečka českých streamerů, kteří tu hru **právě teď** hrají

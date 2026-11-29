@@ -206,6 +206,8 @@
     "Sběr novinek právě běží. První zprávy se objeví do 15 minut.": ["Zber noviniek práve beží. Prvé správy sa objavia do 15 minút.", "News collection is running. First stories appear within 15 minutes."],
     "Oznámení a vydání": ["Oznámenia a vydania", "Announcements & releases"], "Streamování": ["Streamovanie", "Streaming"],
     "Zpráva": ["Správa", "News"], "Oznámení": ["Oznámenie", "Announcement"], "Sleva": ["Zľava", "Sale"], "Esport": ["Esport", "Esports"], "Streamování": ["Streamovanie", "Streaming"], "Hardware": ["Hardvér", "Hardware"], "Trailer": ["Trailer", "Trailer"],
+    "Vypnout upozornění": ["Vypnúť upozornenia", "Turn off notifications"], "Upozornění vypnutá.": ["Upozornenia vypnuté.", "Notifications turned off."], "Vypnout všechna upozornění na tomto zařízení?": ["Vypnúť všetky upozornenia na tomto zariadení?", "Turn off all notifications on this device?"],
+    "Zobrazit všechny změny": ["Zobraziť všetky zmeny", "Show all changes"], "Sbalit": ["Zbaliť", "Collapse"],
     "Typ": ["Typ", "Type"], "Zdroj": ["Zdroj", "Source"],     "O zprávě": ["O správe", "About this story"], "Další zprávy": ["Ďalšie správy", "More news"], "Všechny novinky →": ["Všetky novinky →", "All news →"],
     "Sdílet zprávu": ["Zdieľať správu", "Share story"], "Odkaz zkopírován": ["Odkaz skopírovaný", "Link copied"], "Jazyk zdroje": ["Jazyk zdroja", "Source language"],
     "Doba čtení": ["Čas čítania", "Reading time"], "Rozsah": ["Rozsah", "Length"], "Krátká zpráva – celý text je u zdroje": ["Krátka správa – celý text je u zdroja", "Short item – full text is at the source"],

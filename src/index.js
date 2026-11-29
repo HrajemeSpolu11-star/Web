@@ -483,7 +483,7 @@ async function verejneApi(request, env, ctx, url) {
 
   // Drahé adresy (stahují ze Steamu/IGDB a ukládají do D1): nejvýš 30 nových (necachovaných) požadavků za minutu z jedné IP.
   // Libovolná čísla her (/api/hra-steam/123…) by jinak obešla mezipaměť a vyčerpala denní limit zápisů (audit 2026-11-29).
-  if (/^\/api\/(hra-steam\/|hra\/|databaze|srovnani|wishlist|co-hrat|ceny-obchodu\/|steam-hry|moje-hry)/.test(url.pathname)) {
+  if (/^\/api\/(hra-steam\/|hra\/|databaze|srovnani|wishlist|co-hrat|ceny-obchodu\/|steam-hry|moje-hry|cestina|streamer-extra\/)/.test(url.pathname)) {
     if (!await smiIp(env, "LIMIT_DRAHE", request, "drahe")) return json({ chyba: "Moc požadavků najednou, zkus to za minutu." }, 429, 0, { "Retry-After": "60" });
     await verejneZapisyPovoleny(env.DB).catch(() => true); // obnoví stav pojistky; při vyčerpání se nepovinné ukládání přeskočí
     pripisVerejne(env.DB, ctx);

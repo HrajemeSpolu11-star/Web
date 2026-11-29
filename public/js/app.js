@@ -19,6 +19,8 @@
 
   // Bezpečnost: barvy pouze ve tvaru #abc / #aabbcc, odkazy pouze http(s).
   const barva = (v, zaloha) => /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(String(v)) ? v : zaloha;
+  // Odkaz uvnitř webu: jen cesta začínající jedním „/“ (ne //, ne javascript:) – audit 29. 11.
+  const vnitrni = (u, nahrada = "/") => (/^\/(?![\/\\])/.test(String(u || "")) ? String(u) : nahrada);
   function bezpecnaUrl(u) {
     try { const x = new URL(u, location.href); return x.protocol === "https:" || x.protocol === "http:" ? x.href : "#"; }
     catch { return "#"; }
@@ -52,13 +54,30 @@
       stav();
     });
   }
+  // Dlouhé poznámky k aktualizacím se zabalí (na mobilu nad ~240 px, na počítači nad ~380 px) – tlačítkem se rozbalí celé.
+  // Nic se neschovává natrvalo, jen se karta nezvětší na několik obrazovek (audit 29. 11.).
+  function sbalPatche(root) {
+    root.querySelectorAll(".patch-detail:not([data-sb])").forEach((el) => {
+      el.dataset.sb = "1";
+      const limit = matchMedia("(max-width: 600px)").matches ? 240 : 380;
+      if (el.scrollHeight <= limit + 80) return;
+      el.classList.add("sbaleno");
+      el.style.maxHeight = `${limit}px`;
+      const b = el.nextElementSibling;
+      if (b?.classList.contains("patch-vic")) {
+        b.hidden = false;
+        b.onclick = () => { const zavrit = !el.classList.contains("sbaleno"); el.classList.toggle("sbaleno", zavrit); el.style.maxHeight = zavrit ? `${limit}px` : "";
+          b.textContent = zavrit ? "Zobrazit všechny změny" : "Sbalit"; if (zavrit) el.closest(".patch")?.scrollIntoView({ block: "nearest" }); };
+      }
+    });
+  }
   // Pásy se vylepší po každém vykreslení obsahu (stránky se skládají přes innerHTML na mnoha místech).
   {
     let ceka = false;
     const kde = document.getElementById("app");
     if (kde && window.MutationObserver) new MutationObserver(() => {
       if (ceka) return; ceka = true;
-      requestAnimationFrame(() => { ceka = false; vylepsiPasy(kde); doplnStreamery(kde); });
+      requestAnimationFrame(() => { ceka = false; vylepsiPasy(kde); doplnStreamery(kde); sbalPatche(kde); });
     }).observe(kde, { childList: true, subtree: true });
   }
 
@@ -318,6 +337,15 @@
   const sleduji = (slug) => sledovane().some((x) => x.slug === slug);
   const tlacitkoSledovat = (h) => !h?.slug ? "" : `<button type="button" class="sledovat${sleduji(h.slug) ? " on" : ""}" data-sledovat="${esc(h.slug)}"
       data-nazev="${esc(h.nazev || "")}" data-steam="${esc(h.steam_id || "")}" aria-pressed="${sleduji(h.slug)}">${sleduji(h.slug) ? "★ Sleduji" : "☆ Sledovat hru"}</button>`;
+  // Vypnutí všech upozornění (dřív funkce existovala, ale nikde nebylo tlačítko – audit 29. 11.).
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-vypnout-push]");
+    if (!b) return;
+    if (!confirm("Vypnout všechna upozornění na tomto zařízení?")) return;
+    await vypniUpozorneni();
+    b.replaceWith(Object.assign(document.createElement("span"), { className: "dim", textContent: "Upozornění vypnutá." }));
+    b.closest(".oblibeni-pruh")?.querySelector(".dim")?.remove?.();
+  });
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-sledovat]");
     if (!b) return;
@@ -433,7 +461,7 @@
     if (!el) return;
     const p = d.pocty || {};
     el.innerHTML = (!q && p.vse ? `<p class="dim">Ověřeno ${esc(num(p.vse))} her, z toho ${esc(num(p.cz || 0))} s češtinou a ${esc(num(p.dabing || 0))} s dabingem.</p>` : "")
-      + (d.hry.length ? `<div class="hrady">${d.hry.map((h) => radekHry(h)).join("")}</div>`
+      + (Array.isArray(d.hry) && d.hry.length ? `<div class="hrady">${d.hry.map((h) => radekHry(h)).join("")}</div>`
         : `<p class="empty">${q ? "Nic jsme nenašli. Zkus anglický název hry, jak je na Steamu." : "Databáze se teprve plní – zkus to za hodinu nebo hledej konkrétní hru."}</p>`);
     obarvi(el);
   }
@@ -641,7 +669,8 @@
         ${kdoStr(p.hra)}
         <h3>${esc(p.nadpis)}</h3>
         ${p.stav === "hotovo" ? `<p class="patch-shrnuti">${esc(p.shrnuti)}</p>${p.komu && !mala ? `<p class="patch-komu"><b>Komu se to týká:</b> ${esc(p.komu)}</p>` : ""}
-          ${mala ? "" : SKUPINY_PATCHE.filter(([k]) => (p.skupiny?.[k] || []).length).map(([k, n]) => `<div class="patch-skupina"><b>${n}</b><ul>${p.skupiny[k].map((z) => `<li>${esc(z)}</li>`).join("")}</ul></div>`).join("")}
+          ${mala ? "" : `<div class="patch-detail">${SKUPINY_PATCHE.filter(([k]) => (p.skupiny?.[k] || []).length).map(([k, n]) => `<div class="patch-skupina"><b>${n}</b><ul>${p.skupiny[k].map((z) => `<li>${esc(z)}</li>`).join("")}</ul></div>`).join("")}</div>
+          <button type="button" class="patch-vic" hidden>Zobrazit všechny změny</button>`}
           ${!mala && pojmy.length ? `<details class="slovnicek"><summary>Slovníček (${pojmy.length})</summary><dl>${pojmy.map(([, t, v]) => `<dt>${t}</dt><dd>${v}</dd>`).join("")}</dl></details>` : ""}`
           : p.stav === "ceka" ? `<p class="dim patch-ceka">Shrnutí v češtině se připravuje – zatím si přečti originál.</p>` : `<p class="dim">Shrnutí není k dispozici – přečti si originální poznámky.</p>`}
         ${mala ? "" : `<footer>${p.stav === "hotovo" ? `<span class="ai-stitek">Shrnula AI</span>` : ""}<a href="${esc(bezpecnaUrl(p.url))}" target="_blank" rel="noopener noreferrer">Originální poznámky na Steamu</a></footer>`}
@@ -1167,7 +1196,7 @@
       stat.spicka7 && dl(esc(num(stat.spicka7)), "diváků ve špičce (česká scéna, 7 dní)", tecka("mereno", "Twitch + Kick")),
       pas.puls?.skore != null && dl(`${pas.puls.skore}/100`, "Herní pulsometr", tecka("mereno")),
     ].filter(Boolean);
-    const obchod = (nazev, cls, url, radek, venku = true) => `<a class="obchod-r ${cls}" href="${esc(venku ? bezpecnaUrl(url) : url)}"${venku ? ` target="_blank" rel="noopener noreferrer"` : ""}><b>${nazev}</b><span>${radek}</span></a>`;
+    const obchod = (nazev, cls, url, radek, venku = true) => `<a class="obchod-r ${cls}" href="${esc(venku ? bezpecnaUrl(url) : vnitrni(url))}"${venku ? ` target="_blank" rel="noopener noreferrer"` : ""}><b>${nazev}</b><span>${radek}</span></a>`;
     const cenaTxt = (o) => o.zdarma || o.cena === 0 ? "Zdarma" : o.cena == null ? "Cena neuvedena"
       : `${o.sleva ? `<s>${esc(cena(o.puvodni, o.mena))}</s> <em>−${Number(o.sleva) || 0} %</em> ` : ""}<strong>${esc(cena(o.cena, o.mena))}</strong>`;
     const zname = new Set();
@@ -1279,7 +1308,7 @@
     const venku = /^https?:/i.test(u.odkaz || "");
     const obr = u.typ === "rekord" ? (https(u.streamer?.profilovka) ? `<img class="rr-av" src="${esc(u.streamer.profilovka)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="rr-bez"></span>`)
       : https(u.obrazek) ? `<img src="${esc(u.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="rr-bez"></span>`;
-    return `<a class="radar-r" href="${esc(venku ? bezpecnaUrl(u.odkaz) : u.odkaz || "/radar")}"${venku ? ` target="_blank" rel="noopener noreferrer"` : ""}>
+    return `<a class="radar-r" href="${esc(venku ? bezpecnaUrl(u.odkaz) : vnitrni(u.odkaz, "/radar"))}"${venku ? ` target="_blank" rel="noopener noreferrer"` : ""}>
       <span class="rr-obr">${obr}</span>
       <span class="rr-t"><span class="rr-typ" data-barva="${typ[1]}">${typ[0]}</span><b>${esc(t)}</b>${popis ? `<span class="rr-p">${esc(popis)}</span>` : ""}
       <small>${puvod(u.ai ? "ai" : u.druh, u.zdroj)} <span class="dim">${esc(kdy(new Date(u.cas)))}</span></small>${u.typ === "rekord" ? "" : kdoStr(u.hra, t)}</span></a>`;
@@ -1308,7 +1337,7 @@
       <div class="chips chips-barvy">${[["", "Vše"], ...Object.entries(TYP_RADARU).filter(([k]) => pocty[k]).map(([k, v]) => [k, `${v[0]} (${pocty[k]})`])].map(([k, t]) =>
         `<a class="chip${k === typ ? " on" : ""}" href="/radar${k ? `?typ=${k}` : ""}">${t}</a>`).join("")}</div>
       ${!typ && d.brzy.length ? `<section class="radar-brzy"><div class="section-title">Vychází do 7 dní · <a href="/vydani">kalendář</a></div>
-        <div class="police police-mriz">${d.brzy.slice(0, 10).map((h) => `<a class="obal" href="${esc(h.odkaz)}">
+        <div class="police police-mriz">${d.brzy.slice(0, 10).map((h) => `<a class="obal" href="${esc(vnitrni(h.odkaz, "/vydani"))}">
           ${https(h.obrazek) ? `<img src="${esc(h.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="obal-bez">${esc((h.hra || "?")[0])}</span>`}
           <span class="obal-cip">${esc(dnyDoVydani(h.cas).replace("vychází ", ""))}</span><b>${esc(h.hra)}</b><small>${esc(datumVydani(h.cas))}</small></a>`).join("")}</div></section>` : ""}
       ${dny.length ? dny.map(([den, u]) => `<section class="radar-den"><h2>${esc(den)}</h2><div class="radar-l">${u.map(radekRadaru).join("")}</div></section>`).join("")
@@ -2201,7 +2230,7 @@
         ${streamy.length ? (() => { const plat = (p) => { const l = streamy.filter((s) => (s.platforma === "kick") === (p === "kick")); return [l.length, l.reduce((a, s) => a + (s.divaci || 0), 0)]; };
           const [tn, td] = plat("twitch"), [kn, kd] = plat("kick");
           return `<p class="plat-rozpad"><span class="pr-tw">Twitch: ${esc(pl(tn, "stream", "streamy", "streamů"))} · ${esc(num(td))} diváků</span><span class="pr-ki">Kick: ${esc(pl(kn, "stream", "streamy", "streamů"))} · ${esc(num(kd))} diváků</span></p>`; })() : ""}</div>
-      ${obl.size ? `<div class="oblibeni-pruh"><b>Tvoji oblíbení</b> ${mojiZive.length ? `– právě živě: ${mojiZive.map((s) => `<a href="${esc(profilUrl(s))}">${esc(s.jmeno)}</a>`).join(", ")}` : `– teď nikdo z ${obl.size} nevysílá`}${pushZapnuto() ? ` <span class="dim">· upozornění zapnutá</span>` : ""}</div>` : ""}
+      ${obl.size ? `<div class="oblibeni-pruh"><b>Tvoji oblíbení</b> ${mojiZive.length ? `– právě živě: ${mojiZive.map((s) => `<a href="${esc(profilUrl(s))}">${esc(s.jmeno)}</a>`).join(", ")}` : `– teď nikdo z ${obl.size} nevysílá`}${pushZapnuto() ? ` <span class="dim">· upozornění zapnutá</span> <button type="button" class="link-btn" data-vypnout-push>Vypnout upozornění</button>` : ""}</div>` : ""}
       ${streamy.length ? `<div class="stories" aria-label="Právě živě">${[...mojiZive, ...streamy.filter((s) => !obl.has(klicS(s)))].slice(0, 24).map((s) =>
         `<a class="story${s.platforma === "kick" ? " kick" : ""}${obl.has(klicS(s)) ? " fav" : ""}" href="${esc(profilUrl(s))}"><div class="ring">${av(s)}</div><b>${esc(s.jmeno)}</b><span>${num(s.divaci || 0)} diváků</span></a>`).join("")}</div>` : ""}
       <nav class="hub-tabs">${pod.map(([k, h, t]) => `<a href="${h}" class="${k === aktivni ? "on" : ""}">${t}</a>`).join("")}</nav>`;
@@ -2757,7 +2786,7 @@
   const obalHp = (h, cls = "hp-obal") => https(h.obrazek) ? `<img class="${cls}" src="${esc(h.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
     : `<span class="${cls} hp-obal-bez hp-g${hashBarvy(h.hra)}" aria-hidden="true">${esc(inicialy(h.hra))}</span>`;
   // Hitparáda na Domů: 5 plakátů vedle sebe (na mobilu posuvný pás), pod nimi řádek „Mimo hry“.
-  const plakatHp = (h) => `<a class="hp-plakat" href="${esc(h.igdb_slug ? `/databaze/${h.igdb_slug}` : `/hra/${h.slug}`)}">
+  const plakatHp = (h) => `<a class="hp-plakat" href="${esc(h.igdb_slug ? `/databaze/${enc(h.igdb_slug)}` : `/hra/${enc(h.slug)}`)}">
       <span class="hp-pl-obr">${obalHp(h, "hp-pl-img")}</span>
       <span class="hp-pl-txt"><span class="hp-pl-hlava"><span class="hp-pl-rank hp-top${h.poradi}">${h.poradi}</span>${POSUN_HP[h.stav] ? posunHp(h) : ""}</span>
         <b>${esc(h.hra)}</b><span class="dim">${esc(num(h.hodin))} h sledování</span>${kdoStr(h.hra)}</span></a>`;
@@ -2772,7 +2801,7 @@
     nastavTitulek(`Česká herní hitparáda – ${tydenText(r.tyden)}${r.probiha ? " (průběžně)" : ""}`);
     const maxH = Math.max(1, ...r.hry.map((h) => h.hodin));
     const odkazTydne = (t) => `/hitparada/${t.probiha ? "aktualni" : t.id}`;
-    const radekHry = (h) => `<a class="srow hp-r" href="${esc(h.igdb_slug ? `/databaze/${h.igdb_slug}` : `/hra/${h.slug}`)}">
+    const radekHry = (h) => `<a class="srow hp-r" href="${esc(h.igdb_slug ? `/databaze/${enc(h.igdb_slug)}` : `/hra/${enc(h.slug)}`)}">
         <span class="rank hp-rank${h.poradi <= 3 ? ` hp-top${h.poradi}` : ""}">${h.poradi}</span>${posunHp(h)}${obalHp(h)}
         <div class="info"><h3>${esc(h.hra)}</h3>
           <div class="sub">${esc(pl(h.tydnu, "týden", "týdny", "týdnů"))} v hitparádě · nejlépe #${esc(String(h.nejlepsi))}${h.kick_podil ? ` · Kick ${h.kick_podil} %` : ""}</div>
