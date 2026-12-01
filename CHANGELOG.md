@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-01 – Druhá fáze stabilizace: atomický rozpočet D1 a zámky mezipaměti
+- **D1 rozpočet je skutečná brána**: veřejné zápisy už pouze nezapočítávají operaci; před spuštěním handleru si atomicky rezervují rozpočet v D1. Při limitu nebo chybě databáze se handler nespustí a API vrátí 503.
+- Veřejné rezervace mají samostatný denní čítač vedle skutečných zápisů sběru, aby se odhady po pozdějším zapsání počítadla sběru nezdvojily. Rezervace pokrývá anketu, POST trasy Push, první vytvoření VAPID klíče a wishlist/knihovnu.
+- **Mezipaměť**: cold-cache výpočet získává atomický D1 zámek; souběžné požadavky v jednom isolate sdílejí Promise. Po čekání se druhý výpočet nespustí, dokud platí cizí zámek. Při dostupných starších datech se vrátí stale výsledek, při prázdné cache se vrátí dočasná 503.
+- Ukládání výsledku a uvolnění zámku je podmíněno vlastnictvím tokenu, aby opožděný výpočet nepřepsal výsledek novějšího držitele zámku.
+- Aktualizována provozní dokumentace, architektura a předávací dokument projektu.
+- **Ověření**: změny byly zapsány do samostatné větve. Produkční Cloudflare D1, lokální Worker runtime ani automatické testy nebyly v tomto prostředí spuštěny; před sloučením je nutná kontrola diffu a ověření dostupnými kontrolami.
+
 ## 2026-12-01 – Opravy hlavních nálezů provozního auditu
 - Oprava `/api/streameri`: SQL s předpočítanými souhrny už nepředává přebytečný bind parametr; řazení živých streamerů, zvolené řazení a limit 300 platí v obou větvích.
 - Oprava `/api/zive`: rozlišení úspěšné prázdné odpovědi a chyby Twitch/Kick; částečný výpadek je označen, D1 záloha se použije až při výpadku obou zdrojů a je označena jako zastaralá.
