@@ -673,7 +673,7 @@ export default {
     const zapisAnkety = url.pathname === "/api/anketa" && request.method === "POST";
     const zapisPush = url.pathname.startsWith("/api/push/") && request.method === "POST";
     const prvniKlicPush = url.pathname === "/api/push/klic" && request.method === "GET" &&
-      !await env.DB.prepare("SELECT 1 AS x FROM nastaveni WHERE klic = 'vapid'").first().catch(() => null);
+      !(await env.DB.prepare("SELECT 1 AS x FROM nastaveni WHERE klic = 'vapid'").first().catch(() => null));
     if (zapisAnkety || zapisPush || prvniKlicPush) {
       // Každá veřejná operace, která může změnit D1, musí nejdřív atomicky rezervovat denní rozpočet.
       if ((zapisAnkety || zapisPush) && !await smiIp(env, "LIMIT_ZAPIS", request, "zapis")) {
