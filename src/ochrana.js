@@ -40,7 +40,7 @@ export async function smiIp(env, binding, request, druh) {
 export const VEREJNE_STOP = 85000;
 const klicVerejnych = (den) => `verejne_zapisy_${den}`;
 
-export async function verejneZapisyPovoleny(db, odhad = 1) {
+export async function rezervujVerejneZapisy(db, odhad = 1) {
   const den = denPraha(Date.now());
   const potreba = Math.max(1, Math.ceil(Number(odhad) || 1));
   const klic = klicVerejnych(den);
