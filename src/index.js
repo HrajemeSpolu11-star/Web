@@ -44,7 +44,7 @@ import { apiHitparada, poziceStreamera, historieHryVHitparade } from "./hitparad
 import { apiZprava } from "./zprava.js";
 import { pondeli, isoTyden } from "./statistiky.js";
 import { apiWishlist } from "./wishlist.js";
-import { smiIp, verejneZapisyPovoleny, pridejHlavicky } from "./ochrana.js";
+import { smiIp, rezervujVerejneZapisy, pridejHlavicky } from "./ochrana.js";
 
 const PLATFORMY = new Set(["PC", "PS5", "Xbox", "Switch"]);
 const ZDROJ_PODLE_ID = Object.fromEntries(ZDROJE.map((z) => [z.id, z]));
@@ -672,7 +672,8 @@ export default {
 
     const zapisAnkety = url.pathname === "/api/anketa" && request.method === "POST";
     const zapisPush = url.pathname.startsWith("/api/push/") && request.method === "POST";
-    const prvniKlicPush = url.pathname === "/api/push/klic" && request.method === "GET";
+    const prvniKlicPush = url.pathname === "/api/push/klic" && request.method === "GET" &&
+      !await env.DB.prepare("SELECT 1 AS x FROM nastaveni WHERE klic = 'vapid'").first().catch(() => null);
     if (zapisAnkety || zapisPush || prvniKlicPush) {
       // Každá veřejná operace, která může změnit D1, musí nejdřív atomicky rezervovat denní rozpočet.
       if ((zapisAnkety || zapisPush) && !await smiIp(env, "LIMIT_ZAPIS", request, "zapis")) {
@@ -681,7 +682,7 @@ export default {
       const cesta = url.pathname.slice("/api/push/".length);
       const odhad = zapisAnkety ? 2 : cesta === "odber" ? 3 :
         ["hlidat", "sledovat", "zrusit", "zpravy"].includes(cesta) ? 5 : 2;
-      if (!await verejneZapisyPovoleny(env.DB, odhad)) {
+      if (!await rezervujVerejneZapisy(env.DB, odhad)) {
         return json({ chyba: "Denní rozpočet databáze je vyčerpaný. Zkus to zítra." }, 503, 0, { "Retry-After": "3600" });
       }
     }
