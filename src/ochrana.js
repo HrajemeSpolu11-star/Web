@@ -42,6 +42,8 @@ const klicVerejnych = (den) => `verejne_zapisy_${den}`;
 export async function rezervujVerejneZapisy(db, odhad = 1) {
   const den = denPraha(Date.now());
   const potreba = Math.max(1, Math.ceil(Number(odhad) || 1));
+  // +2 konzervativně pokrývá vlastní UPDATE čítače a jeho případnou denní inicializaci.
+  const jednotky = potreba + 2;
   const klic = klicVerejnych(den);
   const klicSkutecnych = `zapisy_${den}`;
 
@@ -58,7 +60,7 @@ export async function rezervujVerejneZapisy(db, odhad = 1) {
         AND CAST(hodnota AS INTEGER) + ? +
           COALESCE((SELECT CAST(hodnota AS INTEGER) FROM nastaveni WHERE klic = ?), 0) <= ?
       RETURNING hodnota`)
-      .bind(potreba, Date.now() + 3 * 86400e3, klic, potreba, klicSkutecnych, VEREJNE_STOP).first();
+      .bind(jednotky, Date.now() + 3 * 86400e3, klic, jednotky, klicSkutecnych, VEREJNE_STOP).first();
     return !!rezervace;
   } catch (e) {
     console.warn("nelze rezervovat denní rozpočet D1:", String(e?.message || e));
