@@ -6,7 +6,7 @@
 import { zajistiSchemaHlidac, prikazyPridejHry, hryPodleId, naHru } from "./hlidac.js";
 import { prikazyPridejSledovane, zajistiSchemaPatchu } from "./patche.js";
 import { textOmezeny } from "./telo.js";
-import { verejneZapisyPovoleny } from "./ochrana.js";
+import { rezervujVerejneZapisy } from "./ochrana.js";
 
 const MAX_HER = 500;
 const UA = "HerniPuls/1.0 (+https://web.hrajemespolu11.workers.dev)";
@@ -51,7 +51,7 @@ export async function apiWishlist(env, vstup, druh = "") {
   if (druh === "knihovna") return apiKnihovna(env, vstup);
   const db = env.DB;
   // Import může založit až 500 her a záznamů sledování. Rozpočet rezervujeme před DDL i zápisy.
-  if (!await verejneZapisyPovoleny(db, 1000)) return { chyba: "Denní rozpočet databáze je vyčerpaný. Seznam přání zkus znovu zítra.", status: 503 };
+  if (!await rezervujVerejneZapisy(db, 1000)) return { chyba: "Denní rozpočet databáze je vyčerpaný. Seznam přání zkus znovu zítra.", status: 503 };
   await zajistiSchemaHlidac(db);
   await zajistiSchemaPatchu(db);
   if (!await smimNacist(db)) return { chyba: "Teď to zkouší moc lidí najednou. Zkus to za minutu.", status: 429 };
@@ -87,7 +87,7 @@ async function apiKnihovna(env, vstup) {
   const db = env.DB;
   if (!env.STEAM_API_KEY) return { chyba: "Načítání knihovny her ještě není zapnuté (chybí klíč Steamu na serveru). Seznam přání funguje i bez něj.", status: 503 };
   // Knihovna zpracuje nejvýš 100 her; rezervace je atomická a proběhne před databázovými změnami.
-  if (!await verejneZapisyPovoleny(db, 250)) return { chyba: "Denní rozpočet databáze je vyčerpaný. Knihovnu zkus znovu zítra.", status: 503 };
+  if (!await rezervujVerejneZapisy(db, 250)) return { chyba: "Denní rozpočet databáze je vyčerpaný. Knihovnu zkus znovu zítra.", status: 503 };
   await zajistiSchemaHlidac(db);
   await zajistiSchemaPatchu(db);
   if (!await smimNacist(db)) return { chyba: "Teď to zkouší moc lidí najednou. Zkus to za minutu.", status: 429 };
