@@ -8,6 +8,15 @@
 
 ---
 
+## 2026-12-01 – Opravy hlavních nálezů provozního auditu
+- Oprava `/api/streameri`: SQL s předpočítanými souhrny už nepředává přebytečný bind parametr; řazení živých streamerů, zvolené řazení a limit 300 platí v obou větvích.
+- Oprava `/api/zive`: rozlišení úspěšné prázdné odpovědi a chyby Twitch/Kick; částečný výpadek je označen, D1 záloha se použije až při výpadku obou zdrojů a je označena jako zastaralá.
+- Ochrana D1: chyba při čtení denního počítadla už nepovolí veřejné zápisy. Wishlist/knihovna kontrolují úsporný režim, import rezervuje až 1 000 jednotek a opakovaný import nevytváří zbytečné UPDATE zápisy.
+- Rate limiting: chybějící nebo chybující binding `LIMIT_ZAPIS` / `LIMIT_DRAHE` chráněnou operaci odmítne.
+- Steam trendy: denní záznam uchovává maximum pozorované rolling-24h špičky a sběr je sjednocen na top 10 her.
+- Oprava trasy `/servery/`; aktualizace zásad soukromí a dokumentace API, architektury, databáze a provozu.
+- Ověření v tomto commitu: `node --check` změněných JavaScript modulů a lokální SQLite regresní kontrola SQL. Produkční Cloudflare D1 / externí API nebyly měněny ani zátěžově testovány.
+
 ## 2026-11-29 (večer) – Kompletní audit kódu, odkazů, vzhledu a stres testy
 **Jak se testovalo (vše lokálně, nic proti produkci – nespálily se limity D1 ani Cloudflare):**
 - Worker spuštěný lokálně (`wrangler dev --local`): 58 adres API a stránek – žádná odpověď 500, výpadky služeb vrací poctivé 503.

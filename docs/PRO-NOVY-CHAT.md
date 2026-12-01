@@ -3,6 +3,14 @@
 Tento dokument vlož (nebo odkaž) na začátek nového chatu s AI. Obsahuje vše podstatné, aby se dalo
 navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo rozhodnutí.**
 
+## Stav oprav auditu (2026-12-01)
+- Opraven SQL žebříčku `/api/streameri`: obě větve mají správné bind parametry, řazení a limit 300.
+- `/api/zive` rozlišuje čerstvou prázdnou odpověď, částečný výpadek Twitch/Kick a D1 nouzovou zálohu; záloha nese `zaloha: true` a `zastarale: true`.
+- Veřejná pojistka D1 je fail-closed při chybě počítadla; wishlist/knihovna při úsporném režimu nezapisují. Wishlist si rezervuje konzervativní rozpočet 1 000 jednotek a opakovaný import nedělá zbytečné UPDATE.
+- Steam trendy ukládají nejvyšší pozorovanou rolling-24h špičku za kalendářní den a sběr top 10 her odpovídá dokumentaci.
+- Opraveno routování `/servery/`; aktualizovány zásady soukromí a dokumentace API, architektury, databáze a provozu.
+- Zbývající rizika z auditu: souběžné DDL migrace nejsou sjednocené do verzovaného systému; sdílená mezipaměť může po delším než čekacím intervalu stále spustit duplicitní výpočet. Browser/produkční D1 test vyžaduje samostatné ověření v Cloudflare.
+
 ## Kdo, co, kde
 - **Majitel:** Michal, Česko. Píše česky, pracuje hlavně z **mobilu**. GitHub: `HrajemeSpolu11-star`.
 - **Projekt:** Herní puls (pracovní název, dá se změnit v `public/js/config.js` a v `src/seo.js`).

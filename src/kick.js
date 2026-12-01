@@ -183,13 +183,14 @@ export async function sberKick(env) {
 // Záloha pro /api/zive, když v D1 nejsou čerstvá data (např. vyčerpaný denní limit zápisů): živé české streamy přímo z Kicku,
 // bez zápisu do databáze. Token se jen čte (platí hodiny).
 export async function ziveKickPrimo(env) {
-  if (!kickNastaven(env)) return [];
-  const t = await env.DB.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'kick_token'").first().catch(() => null);
-  if (!t?.hodnota) return [];
+  if (!kickNastaven(env)) throw new Error("Kick není nastavený");
+  const t = await env.DB.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'kick_token'").first();
+  if (!t?.hodnota) throw new Error("Chybí Kick token");
   const r = await fetch(`${API}/livestreams?language=${JAZYK}&limit=100&sort=viewer_count`, { headers: { Authorization: `Bearer ${t.hodnota}` }, signal: AbortSignal.timeout(8000) });
-  if (!r.ok) return [];
+  if (!r.ok) throw new Error(`Kick živé streamy HTTP ${r.status}`);
   const d = await r.json();
-  return (Array.isArray(d?.data) ? d.data : []).map(normalizujKick).filter((s) => s.slug && s.broadcaster_user_id).map((s) => ({
+  if (!Array.isArray(d?.data)) throw new Error("Kick vrátil neplatnou odpověď");
+  return d.data.map(normalizujKick).filter((s) => s.slug && s.broadcaster_user_id).map((s) => ({
     id: "k" + s.broadcaster_user_id, platforma: "kick", login: String(s.slug).toLowerCase(), jmeno: s.slug, profilovka: https(s.profile_picture) || null,
     zive_divaci: s.viewer_count || 0, zive_hra: s.category?.name || "", zive_titulek: String(s.stream_title || "").slice(0, 300),
     zive_zacatek: s.started_at || null, zive_nahled: https(s.thumbnail) || "",

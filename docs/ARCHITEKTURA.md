@@ -4,7 +4,7 @@
             ┌──────────────── Cloudflare Worker „web“ (src/index.js) ────────────────┐
 návštěvník →│ statické soubory (public/)   ← servíruje Cloudflare Assets přímo        │
             │ /zive, /streamer/… , /hra/…  → SEO: index.html + meta tagy (src/seo.js) │
-            │ /api/*                        → veřejné API (jen čtení, mezipaměť)       │
+            │ /api/*                        → veřejné API (většinou čtení; wishlist má řízené zápisy) │
             │ /api/push/*                   → upozornění (src/push.js)                │
             │ /admin, /api/admin/*          → jen s Cloudflare Access (src/access.js) │
             │ Cron                          → sběr dat                                 │
@@ -21,7 +21,7 @@ návštěvník →│ statické soubory (public/)   ← servíruje Cloudflare As
 | `*/15 * * * *` | RSS novinky (10 z 19 zdrojů na běh, každý ≈ 30 min; vypnutý zdroj se zkusí znovu po 24 h) + studia a platformy (2 na běh) | `sber()` v `src/sber.js`, `sberStudii()` v `src/studia.js` |
 | `7 * * * *` | AI psaní (jen v hodinách `HODINY`, max `CLANKU_DENNE`), ranní přehled, kalendář + výročí, aktualizace her (seznam + AI shrnutí), **trendy a cenový radar (každé 3 h)** | `napisClanek()`, `generujRanni()`, `sberVydani()`, `sestavTrendy()` … |
 | `5,20,35,50 * * * *` | Twitch + Kick streameři, rekordy, milníky, rozvrhy, push | `sberTwitch()`, `sberKick()` |
-| `25 * * * *` | Herní katalog: Steam (slevy, top, nové, brzy, nejhranější + hodnocení hráčů), Epic (zdarma), GOG (trendy, slevy) – ≈33 požadavků. Navíc 1× denně uloží denní špičku hráčů top ~100 do `hraci_den` | `sberKatalogu()` v `src/katalog.js` |
+| `25 * * * *` | Herní katalog: Steam (slevy, top, nové, brzy, nejhranější + hodnocení hráčů), Epic (zdarma), GOG (trendy, slevy) – ≈33 požadavků. Navíc při každém hodinovém sběru uloží nejvyšší pozorovanou denní špičku top 10 hráčů do `hraci_den` | `sberKatalogu()` v `src/katalog.js` |
 | `40 * * * *` | Videa z YouTube RSS (8 kanálů), Twitch klipy (8 streamerů), ceny her (≤3 × 100) a čeština (12 her) + upozornění hlídače – ≈34 požadavků | `sberObsahu()` v `src/obsah.js`, `sberHlidace()` v `src/hlidac.js` |
 
 **Všech 5 Cronů je obsazeno.** Další pravidelná úloha se musí přidat do některého stávajícího běhu.
@@ -43,7 +43,7 @@ Kick je jednodušší: nejdřív Livestreams V2 (`/public/v2/livestreams`, curso
 ## Rozpočet limitů (Free plán) – hlídat při změnách!
 - **Podrequesty (fetch) na běh: max 50.** Twitch běh: token (≤1) + streamy (≤6) + users (1) + followers (15) + schedule (5) + push (≤10) ≈ 38.
 - **CPU 10 ms na běh** – parsování je lehké, čekání na síť se nepočítá.
-- **D1 zápisy ~100 tis. řádků/den.** Twitch běh zapisuje ~1 řádek na každý živý stream + 2 na streamy ≥ 3 diváky. Proto `MIN_STATISTIKY = 3`.
+- **D1 zápisy ~100 tis. řádků/den.** Sběr ukládá živý stav všech kanálů; denní statistiky se v běžném režimu sbírají pro všechny streamy. Při úsporném režimu (nad `USPORA_OD = 55 000`) se statistické snímky a hodiny u her ukládají jen pro streamy se 3+ diváky. `MIN_STATISTIKY` se už nepoužívá.
 - **D1 čtení 5 mil./den** – veřejné API je cachované 60–300 s v Cloudflare cache.
 - **Workers AI 10 000 neuronů/den** (záloha pro psaní).
 
@@ -220,7 +220,7 @@ Podrobně v `docs/ZATEZOVY-TEST.md`, skripty v `tools/zatez/` (spouštět jen ru
 - **Hlavičky HTML z Workeru**: `public/_headers` platí jen pro statické soubory, ne pro HTML, které vytváří Worker (`vykresliStranku()`,
   admin). Stejné hlavičky (CSP, HSTS, X-Frame-Options…) proto nastavuje `pridejHlavicky()`. **Při změně CSP uprav obě místa.**
 - **Limit na IP** (Rate Limiting binding ve `wrangler.jsonc`): `LIMIT_ZAPIS` 20/min – POST anketa a upozornění, špatná hesla do adminu;
-  `LIMIT_DRAHE` 30/min – necachované stránky her, databáze, srovnávač, seznam přání, co hrát, ceny obchodů. Chybí-li binding, neomezuje se.
+  `LIMIT_DRAHE` 30/min – necachované stránky her, databáze, srovnávač, seznam přání, co hrát, ceny obchodů. Při chybě nebo chybějícím bindingu se chráněná operace odmítne.
 - **Pojistka denních zápisů**: nad `VEREJNE_STOP` (85 000 řádků/den podle počítadla `nastaveni.zapisy_<den>`) veřejné formuláře
   odpoví „zkus to zítra“ a stránky her se jen zobrazí bez ukládání. Veřejné zápisy se do počítadla připisují hromadně (~1 zápis za 25).
 - **Upozornění**: opakované `/api/push/odber` beze změny oblíbených už nic nezapisuje.
@@ -232,3 +232,11 @@ Cron `7` spouští najednou psaní, ranní přehled, kalendář, databázi, souh
 **Limit 50 podrequestů a 10 ms CPU platí pro celý běh dohromady**, ne pro každou úlohu zvlášť. Odhad nejhorší hodiny Cronu `7`:
 ≈ 35–45 požadavků. Kontrola: Cloudflare → Workers → `web` → Observability → filtr na chyby „exceeded“ (CPU / subrequests) a deník na `/stav`.
 Když se tam objeví, rozložit úlohy Cronu `7` podle sudé/liché hodiny.
+
+
+## Opravy provozního auditu (2026-12-01)
+- `/api/streameri`: předpočítaná i záložní SQL větev mají stejné řazení živých kanálů, zvolené pořadí a limit 300; bind parametr času živého stavu je přítomen v obou větvích.
+- `/api/zive`: úspěšná prázdná odpověď Twitch/Kick se považuje za aktuální stav a krátce cachuje. Výpadek jednoho zdroje je označen jako částečný; D1 se použije až při výpadku obou a odpověď je označena `zaloha` + `zastarale`.
+- Veřejná ochrana D1 při chybě čtení počítadla přechází do úsporného režimu (fail-closed). Import Steam wishlistu/knihovny rezervuje konzervativní rozpočet až 1 000 zápisových jednotek; opakovaný import již sledovaných her nepřepisuje beze změny.
+- Denní historie Steamu uchovává nejvyšší pozorovanou hodnotu `peak_in_game` během dne (Steam API poskytuje klouzavou 24hodinovou špičku, nikoli přesné kalendářní maximum); sběr zůstává na top 10 her kvůli limitu 50 subrequestů na běh Workeru.
+- `/servery/` je výslovně směrováno přes Worker stejně jako `/servery`.

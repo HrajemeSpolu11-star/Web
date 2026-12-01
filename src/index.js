@@ -164,23 +164,27 @@ async function apiZive(env) {
   const ted = Date.now();
   // Živý seznam primárně přímo z Twitche a Kicku (čerstvý, mezipaměť 2 min, bez zápisu do D1). Databáze je záloha.
   const primo = await zivePrimo(env, ted).catch((e) => { console.warn("živé přímo:", e); return null; });
-  if (primo?.streamy?.length) return json(primo, 200, 60);
+  if (primo?.primo) return json(primo, 200, primo.streamy.length ? 60 : 30);
   const [st, hry] = await env.DB.batch([
     env.DB.prepare(`SELECT * FROM streameri s WHERE s.skryty = 0 AND s.zive_cas > ? ORDER BY s.zive_divaci DESC LIMIT 600`).bind(ted - ZIVE_PLATNOST),
     env.DB.prepare(`SELECT zive_hra AS hra, SUM(zive_divaci) AS divaci, COUNT(*) AS streamu FROM streameri
                     WHERE skryty = 0 AND zive_cas > ? AND zive_hra <> '' GROUP BY zive_hra ORDER BY divaci DESC LIMIT 12`).bind(ted - ZIVE_PLATNOST),
   ]);
-  // Prázdný výsledek se necachuje, aby se data ukázala hned po prvním sběru.
-  return json({ streamy: st.results.map((r) => naStreamera(r, ted)), hry: hry.results, cas: new Date(ted).toISOString() }, 200, st.results.length ? 60 : 0);
+  // D1 je pouze nouzová záloha při výpadku obou přímých zdrojů. Její údaje mohou být až 40 min staré.
+  return json({ streamy: st.results.map((r) => naStreamera(r, ted)), hry: hry.results, cas: new Date(ted).toISOString(),
+    zaloha: true, zastarale: true, stav: "zaloha" }, 200, st.results.length ? 30 : 10);
 }
 
 async function zivePrimo(env, ted) {
   const c = caches.default, klic = new Request("https://mezipamet.herni-puls/zive-primo");
   const hit = await c.match(klic);
   if (hit) return hit.json();
-  const [tw, ki] = await Promise.all([ziveTwitchPrimo(env).catch(() => []), ziveKickPrimo(env).catch(() => [])]);
-  const vse = [...tw, ...ki];
-  if (!vse.length) return null;
+  const [tw, ki] = await Promise.allSettled([ziveTwitchPrimo(env), ziveKickPrimo(env)]);
+  // Prázdný úspěšný výsledek je platná informace (nikdo nevysílá). Jen když selžou oba zdroje,
+  // smíme přejít na D1 zálohu; jinak bychom výpadek API zaměnili za prázdnou scénu.
+  if (tw.status === "rejected" && ki.status === "rejected") return null;
+  const twitchOk = tw.status === "fulfilled", kickOk = ki.status === "fulfilled";
+  const vse = [...(twitchOk ? tw.value : []), ...(kickOk ? ki.value : [])];
   // Profilovky, typ účtu a skryté kanály z databáze (čtení funguje i při vyčerpaném limitu zápisů).
   const db = new Map();
   for (let i = 0; i < vse.length; i += 90) {
@@ -195,7 +199,8 @@ async function zivePrimo(env, ted) {
   const hry = new Map();
   for (const r of radky) if (r.zive_hra) { const h = hry.get(r.zive_hra) || { hra: r.zive_hra, divaci: 0, streamu: 0 }; h.divaci += r.zive_divaci; h.streamu++; hry.set(r.zive_hra, h); }
   const data = { streamy: radky.map((r) => naStreamera(r, ted)), hry: [...hry.values()].sort((a, b) => b.divaci - a.divaci).slice(0, 12),
-    cas: new Date(ted).toISOString(), primo: true };
+    cas: new Date(ted).toISOString(), primo: true, stav: twitchOk && kickOk ? "aktualni" : "castecny",
+    zdroje: { twitch: twitchOk ? "ok" : "chyba", kick: kickOk ? "ok" : "chyba" } };
   await c.put(klic, new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=120" } })).catch(() => {});
   return data;
 }
@@ -218,8 +223,10 @@ async function apiStreameri(url, env) {
     rust: "rust30 IS NULL, rust30 DESC",
   }[razeni];
   // Hodiny a růst za 30 dní: předpočítané jednou denně (src/souhrny.js). Do prvního výpočtu původní poddotazy.
-  const sql = (await souhrnyPripraveny(env.DB)) ? `SELECT s.*, COALESCE(s.minut30, 0) AS minut30, s.rust30 AS rust30
-    FROM streameri s WHERE ${kde.join(" AND ")}` : `SELECT s.*,
+  const souhrny = await souhrnyPripraveny(env.DB);
+  const sql = souhrny ? `SELECT s.*, COALESCE(s.minut30, 0) AS minut30, s.rust30 AS rust30
+    FROM streameri s WHERE ${kde.join(" AND ")}
+    ORDER BY (s.zive_cas > ?) DESC, ${poradi} LIMIT 300` : `SELECT s.*,
       (SELECT COALESCE(SUM(minut), 0) FROM snimky n WHERE n.user_id = s.id AND n.den >= date('now', '-30 day')) AS minut30,
       s.sledujici - (SELECT n.sledujici FROM snimky n WHERE n.user_id = s.id AND n.sledujici IS NOT NULL
                      AND n.den >= date('now', '-30 day') ORDER BY n.den LIMIT 1) AS rust30
@@ -485,8 +492,10 @@ async function verejneApi(request, env, ctx, url) {
   // Libovolná čísla her (/api/hra-steam/123…) by jinak obešla mezipaměť a vyčerpala denní limit zápisů (audit 2026-11-29).
   if (/^\/api\/(hra-steam\/|hra\/|databaze|srovnani|wishlist|co-hrat|ceny-obchodu\/|steam-hry|moje-hry|cestina|streamer-extra\/)/.test(url.pathname)) {
     if (!await smiIp(env, "LIMIT_DRAHE", request, "drahe")) return json({ chyba: "Moc požadavků najednou, zkus to za minutu." }, 429, 0, { "Retry-After": "60" });
-    await verejneZapisyPovoleny(env.DB).catch(() => true); // obnoví stav pojistky; při vyčerpání se nepovinné ukládání přeskočí
-    pripisVerejne(env.DB, ctx);
+    // Wishlist může přidat až 500 řádků do steam_hry a dalších 500 do sledovane.
+    const odhadZapisu = url.pathname === "/api/wishlist" ? 1000 : 1;
+    const zapisovyRozpocet = await verejneZapisyPovoleny(env.DB, odhadZapisu).catch(() => false);
+    if (zapisovyRozpocet) pripisVerejne(env.DB, ctx, odhadZapisu);
   }
 
   // Když jsou data o streamerech starší než 10 min, stáhnou se hned z Twitche (na pozadí).

@@ -1,7 +1,7 @@
 // Rostoucí a upadající hry + cenový radar. Počítá se každé 3 hodiny (Cron psaní) z vlastních záznamů a ukládá do katalogu,
 // stránky pak čtou jen jeden řádek (šetří čtení z D1).
 //  • Česká scéna: hodiny sledování na českých streamech (Twitch + Kick, tabulka hry_den) – 7 celých dní proti 7 předchozím.
-//  • Steam: denní špička hráčů (ISteamChartsService/GetMostPlayedGames, top ~100) – ukládáme 1× denně do hraci_den,
+//  • Steam: denní špička hráčů (ISteamChartsService/GetMostPlayedGames, top 10) – ukládáme 1× denně do hraci_den,
 //    porovnává se se stejným žebříčkem o 7 dní dřív. Hra, která z žebříčku vypadla, NENÍ „mrtvá“ – jen ji neměříme.
 //  • Cenový radar: hry ve slevě, které mají teď nejnižší cenu od začátku našeho měření (aspoň 30 dní historie).
 import { denPraha } from "./psani.js";
@@ -22,12 +22,17 @@ export const SCHEMA_HRACI = [
   `CREATE INDEX IF NOT EXISTS idx_hraci_den_den ON hraci_den(den)`,
 ];
 
-// Z hodinového sběru žebříčku Steamu: jen první záznam dne (INSERT OR IGNORE → další běhy ten den nic nezapíšou).
-// ~100 zápisů denně. Historie 400 dní.
+// Z hodinového sběru žebříčku Steamu: ukládá nejvyšší pozorovanou hodnotu rolling-24h špičky v daném kalendářním dni.
+// Steam peak_in_game samo o sobě není kalendářní maximum; opakovaná měření během dne ale zachytí vyšší hodnotu.
+// Nejvýše 10 her z aktuálně měřeného žebříčku, historie 400 dní.
 export function prikazyHraciDen(db, hrane, ted = Date.now()) {
   const den = denPraha(ted);
-  const p = (hrane || []).filter((h) => h?.id && Number.isFinite(h.hracu) && h.hracu > 0).slice(0, 100)
-    .map((h) => db.prepare("INSERT OR IGNORE INTO hraci_den (id, den, spicka, nazev) VALUES (?, ?, ?, ?)").bind(String(h.id), den, Math.round(h.hracu), String(h.nazev || "").slice(0, 120)));
+  const p = (hrane || []).filter((h) => h?.id && Number.isFinite(h.hracu) && h.hracu > 0).slice(0, 10)
+    .map((h) => db.prepare(`INSERT INTO hraci_den (id, den, spicka, nazev) VALUES (?, ?, ?, ?)
+      ON CONFLICT(id, den) DO UPDATE SET spicka = MAX(hraci_den.spicka, excluded.spicka),
+        nazev = CASE WHEN excluded.nazev <> '' THEN excluded.nazev ELSE hraci_den.nazev END
+      WHERE excluded.spicka > hraci_den.spicka OR (hraci_den.nazev IS NULL AND excluded.nazev <> '')`)
+      .bind(String(h.id), den, Math.round(h.hracu), String(h.nazev || "").slice(0, 120)));
   if (p.length) p.push(db.prepare("DELETE FROM hraci_den WHERE den < ?").bind(posun(den, -400)));
   return p;
 }
