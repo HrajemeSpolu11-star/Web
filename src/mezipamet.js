@@ -45,16 +45,24 @@ async function cekejNaVysledek(db, klic, maxMs, puvodni) {
   return null;
 }
 
-async function vypocitej(db, klic, vypocet, token) {
+async function vypocitej(db, klic, vypocet, token, stara = null) {
   try {
     const data = await vypocet();
-    // Zápis smí dokončit jen vlastník aktuálního zámku; starý výpočet nesmí přepsat novější.
-    await db.prepare("UPDATE mezipamet SET data = ?, cas = ?, zamek = NULL WHERE klic = ? AND zamek = ?")
-      .bind(JSON.stringify(data), Date.now(), klic, token).run();
+    // Cache je optimalizace: neúspěšné uložení nesmí zahodit úspěšně spočítanou odpověď.
+    try {
+      // Zápis smí dokončit jen vlastník aktuálního zámku; starý výpočet nesmí přepsat novější.
+      await db.prepare("UPDATE mezipamet SET data = ?, cas = ?, zamek = NULL WHERE klic = ? AND zamek = ?")
+        .bind(JSON.stringify(data), Date.now(), klic, token).run();
+    } catch (e) {
+      console.warn("mezipaměť nelze uložit:", String(e?.message || e));
+      await db.prepare("UPDATE mezipamet SET zamek = NULL WHERE klic = ? AND zamek = ?")
+        .bind(klic, token).run().catch(() => {});
+    }
     return data;
   } catch (e) {
     await db.prepare("UPDATE mezipamet SET zamek = NULL WHERE klic = ? AND zamek = ?")
       .bind(klic, token).run().catch(() => {});
+    if (stara !== null) return stara;
     throw e;
   }
 }
@@ -79,7 +87,7 @@ export function zMezipameti(db, klic, maxMs, vypocet) {
     if (!r) {
       const vlozeni = await db.prepare("INSERT OR IGNORE INTO mezipamet (klic, data, cas, zamek) VALUES (?, 'null', 0, ?)")
         .bind(klic, ted).run().catch(() => null);
-      if (vlozeni?.meta?.changes) return vypocitej(db, klic, vypocet, ted);
+      if (vlozeni?.meta?.changes) return vypocitej(db, klic, vypocet, ted, null);
       r = await nacti(db, klic).catch(() => null);
       stara = parsuj(r);
     }
@@ -104,7 +112,7 @@ export function zMezipameti(db, klic, maxMs, vypocet) {
       chyba.code = "MEZIPAMET_BUSY";
       throw chyba;
     }
-    return vypocitej(db, klic, vypocet, token);
+    return vypocitej(db, klic, vypocet, token, stara);
   })().finally(() => bezi.delete(klic));
   bezi.set(klic, p);
   return p;
