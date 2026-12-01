@@ -23,20 +23,21 @@
   <p class="perex">Nemáme účty, cookies, reklamy ani sledování. Ukládáme jen to, co je nutné pro funkce, které si sám zapneš – a tady přesně píšeme co.</p>
   <div class="text">
     <h2>Co neděláme</h2>
-    <p>Web nepoužívá cookies, analytické nástroje, reklamy ani sledovací kódy. Nemusíš se registrovat a po tobě nežádáme jméno, e-mail ani jiné osobní údaje.</p>
+    <p>Web nepoužívá cookies, analytické nástroje, reklamy ani sledovací kódy. Nemusíš se registrovat a nežádáme jméno ani e-mail. Pokud dobrovolně použiješ import seznamu přání nebo knihovny, zpracujeme zadaný veřejný Steam profil jen pro načtení jeho her.</p>
 
-    <h2>Co si pamatuje jen tvůj prohlížeč</h2>
-    <p>V úložišti prohlížeče (localStorage) – nikdy se neposílá na náš server, dokud nezapneš upozornění:</p>
-    <ul>
-      <li><b>oblíbení streameři</b> (<code>hp_oblibeni</code>) – seznam kanálů, které sis označil hvězdičkou,</li>
-      <li><b>stav upozornění</b> (<code>hp_push</code>) – jestli máš zapnutá upozornění,</li>
-      <li><b>uvítací karta</b> (<code>hp_uvitani</code>) – že už jsi ji zavřel,</li>
-      <li><b>hlídané hry</b> (<code>hp_hlidam</code>) – které hry hlídáš a za jakou cenu.</li>
-    </ul>
+    <h2>Co si pamatuje tvůj prohlížeč</h2>
+    <p>V úložišti prohlížeče (localStorage) zůstávají například oblíbení streameři (<code>hp_oblibeni</code>), sledované hry (<code>hp_sledovane</code>),
+      hlídané ceny (<code>hp_hlidam</code>), seznam her z tvé knihovny nebo seznamu přání (<code>hp_moje</code>), zadaný odkaz na Steam profil (<code>hp_steam</code>),
+      nastavení počítače (<code>hp_pc</code>), jazyk (<code>hp_jazyk</code>), stav upozornění (<code>hp_push</code>) a uvítací karta (<code>hp_uvitani</code>).
+      Údaje zůstávají v prohlížeči, dokud nepoužiješ funkci, která je potřebuje odeslat na server.</p>
+    <p><b>Kdy se něco odešle:</b> po načtení seznamu přání nebo knihovny se zadaný Steam profil odešle na Herní puls, aby mohl načíst veřejná data ze Steamu.
+      SteamID se u nás neukládá ani nespojuje s účtem; do společné databáze se ukládají jen ID a názvy nalezených her pro ceny a aktualizace.
+      Pokud zapneš upozornění, odešlou se také vybrané oblíbené streamy nebo sledované hry, aby bylo možné posílat upozornění.
+      Při hlasování se odešle náhodné ID zařízení (<code>hp_zarizeni</code>) a tvoje volba; samotná IP adresa se neukládá, jen její jednosměrný otisk.</p>
     <p>Smažeš je vymazáním dat webu v nastavení prohlížeče.</p>
 
     <h2>Upozornění (jen když je zapneš)</h2>
-    <p>Když zapneš upozornění na oblíbené streamery, uložíme na serveru (databáze Cloudflare D1):</p>
+    <p>Když zapneš upozornění, odešle se na server (databáze Cloudflare D1) push adresa a výběr streamerů či her, na které chceš upozornění:</p>
     <ul>
       <li><b>adresu odběru</b>, kterou vytvoří tvůj prohlížeč u své push služby (Google, Mozilla, Apple nebo Microsoft) – podle ní ti můžeme poslat upozornění; neobsahuje tvé jméno ani e-mail,</li>
       <li><b>seznam oblíbených streamerů</b> – abychom věděli, o kom ti dát vědět,</li>

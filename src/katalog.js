@@ -11,7 +11,7 @@ import { katalogCen } from "./cheapshark.js";
 
 const UA = "HerniPulsBot/0.1 (+https://github.com/HrajemeSpolu11-star/Web)";
 const SCHEMA = `CREATE TABLE IF NOT EXISTS katalog (klic TEXT PRIMARY KEY, data TEXT NOT NULL, cas INTEGER NOT NULL)`;
-const NEJHRANEJSICH = 10; // kolik her z žebříčku Steamu doplnit o název (1 požadavek na hru)
+const NEJHRANEJSICH = 10; // top 10 her; další detailní požadavky by překročily rozpočet subrequestů Workeru
 
 const https = (u) => /^https:\/\//.test(String(u || "")) ? String(u) : "";
 const txt = (s, max = 120) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -175,7 +175,7 @@ export async function sberKatalogu(env) {
   const steamHry = casti.filter((c) => c.status === "fulfilled").flatMap((c) => Object.entries(c.value))
     .filter(([k, v]) => k.startsWith("steam_") && Array.isArray(v)).flatMap(([, v]) => v);
   prikazy.push(...prikazyUlozHry(db, steamHry, ted));
-  // Denní špička hráčů do historie (1× denně, ~100 zápisů) – z ní se počítají trendy na Steamu.
+  // Denní rolling-24h špička hráčů do historie (top 10; během dne se uchovává nejvyšší pozorovaná hodnota).
   const hrane = casti[1]?.status === "fulfilled" ? casti[1].value.steam_hrane : null;
   if (hrane?.length) { await db.batch(SCHEMA_HRACI.map((x) => db.prepare(x))); prikazy.push(...prikazyHraciDen(db, hrane, ted)); }
   await db.batch(prikazy);

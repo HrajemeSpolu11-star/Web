@@ -148,9 +148,12 @@ export async function sestavSledovane(env) {
 export function prikazyPridejSledovane(db, hry) {
   const st = db.prepare(`INSERT INTO sledovane (appid, nazev, poradi, zdroj, aktualizovano, kontrola) VALUES (?, ?, 800, 'wishlist', ?, 0)
     ON CONFLICT(appid) DO UPDATE SET zdroj = CASE WHEN COALESCE(sledovane.zdroj, '') LIKE '%wishlist%' THEN sledovane.zdroj ELSE COALESCE(sledovane.zdroj || ',', '') || 'wishlist' END,
-      nazev = COALESCE(NULLIF(sledovane.nazev, ''), excluded.nazev)`);
-  const ted = Date.now();
-  return hry.filter((h) => steamId(h.id)).map((h) => st.bind(String(h.id), String(h.nazev || "").slice(0, 160), ted));
+      nazev = COALESCE(NULLIF(sledovane.nazev, ''), excluded.nazev)
+    WHERE COALESCE(sledovane.zdroj, '') NOT LIKE '%wishlist%'
+       OR (COALESCE(sledovane.nazev, '') = '' AND excluded.nazev <> '')`);
+  const ted = Date.now(), jedine = new Map();
+  for (const h of hry || []) if (steamId(h?.id) && !jedine.has(String(h.id))) jedine.set(String(h.id), h);
+  return [...jedine.values()].map((h) => st.bind(String(h.id), String(h.nazev || "").slice(0, 160), ted));
 }
 
 // ---------- 2) Kontrola novinek u sledovaných her ----------

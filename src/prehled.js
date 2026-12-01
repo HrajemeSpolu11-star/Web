@@ -167,13 +167,19 @@ export async function apiPrehled(env, naStreamera) {
 export const USPORA_OD = 55000;
 export const zapsanoVDavce = (vysledky) => (Array.isArray(vysledky) ? vysledky : []).reduce((a, r) => a + (Number(r?.meta?.rows_written) || 0), 0);
 export async function zapisyDnes(db, den) {
-  const r = await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = ?").bind(`zapisy_${den}`).first().catch(() => null);
+  const r = await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = ?").bind(`zapisy_${den}`).first();
   return Number(r?.hodnota) || 0;
 }
 export async function pripisZapisy(db, den, n) {
   if (!n) return;
-  await db.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES (?, ?, ?)
-    ON CONFLICT(klic) DO UPDATE SET hodnota = CAST(CAST(nastaveni.hodnota AS INTEGER) + ? AS TEXT)`).bind(`zapisy_${den}`, String(n + 1), Date.now() + 3 * 86400e3, n + 1).run().catch(() => {});
+  try {
+    await db.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES (?, ?, ?)
+      ON CONFLICT(klic) DO UPDATE SET hodnota = CAST(CAST(nastaveni.hodnota AS INTEGER) + ? AS TEXT)`).bind(`zapisy_${den}`, String(n + 1), Date.now() + 3 * 86400e3, n + 1).run();
+    return true;
+  } catch (e) {
+    console.warn("nelze připsat denní zápisy D1:", String(e?.message || e));
+    return false;
+  }
 }
 
 // Rytmus zápisů sběru streamerů (Cron :05, :20, :35, :50). Stahuje se každých 15 min, ale do D1 se zapisuje méně:

@@ -1,6 +1,6 @@
 # API (`/api/…`)
 
-Veřejné API je jen pro čtení (GET), odpovědi JSON, krátce cachované. Výjimky: `/api/push/*` (POST) a `/api/admin/*`.
+Veřejné API používá převážně GET a vrací krátce cachované JSON. Výjimka: `GET /api/wishlist` načítá veřejná data ze Steamu a přidává herní ID/názvy do společného katalogu a sledovaných aktualizací. Další zápisy jsou v `/api/push/*` (POST) a `/api/admin/*`.
 
 ## Novinky
 | Metoda a cesta | Popis |
@@ -11,7 +11,7 @@ Veřejné API je jen pro čtení (GET), odpovědi JSON, krátce cachované. Výj
 ## Streameři a hry
 | Metoda a cesta | Popis |
 |---|---|
-| `GET /api/zive` | `{ streamy, hry, cas }` – kdo je právě živě (posledních 25 min) |
+| `GET /api/zive` | `{ streamy, hry, cas, primo, stav, zdroje }` při přímém načtení; D1 nouzová záloha vrací také `zaloha: true`, `zastarale: true`. Platnost D1 zálohy je nejvýše 40 min |
 | `GET /api/streameri?razeni=sledujici\|divaci\|hodiny\|rust&platforma=twitch\|kick&q=&hra=` | Žebříček (max 300), živí nahoře |
 | `GET /api/streamer/:platforma/:login` | Profil: statistiky, `snimky` (90 dní), `hry`, `odkazy` |
 | `GET /api/streamer-extra/twitch/:login` | `{ rozvrh, klipy }` z Twitche (cache 1 h) |
@@ -64,7 +64,23 @@ Navíc `info {steam, gog, epic, cas}` z obchodů, `statistiky {hodin7, spicka7, 
 Hry ze Steamu s češtinou (`cestina`: 0 bez, 1 titulky, 2 dabing, null neověřeno), cenou a `min90`. S `q` hledá v databázi a případně na Steamu (max. 4 požadavky). Cache 1 h (hledání) / 15 min.
 
 ## `GET /api/steam-hry?ids=1,2,3`
-Aktuální údaje hlídaných her (max. 50).
+Aktuální údaje her podle Steam ID (max. 300).
 
 ## `POST /api/push/hlidat` / `POST /api/push/nehlidat`
 Tělo `{endpoint, steam_id, nazev, cil}` (cil = cílová cena v Kč, null = jakákoliv sleva). Odběr musí být platná push adresa.
+
+
+## Další veřejné endpointy (aktuální stav)
+| Metoda a cesta | Popis |
+|---|---|
+| `GET /api/servery` | Stavové informace herních služeb a platforem. |
+| `GET /api/studia`, `GET /api/studio/:slug` | Česká studia a detail studia. |
+| `GET /api/akce`, `GET /api/oficialni`, `GET /api/youtube-zive` | Herní akce, oficiální Twitch kanály a živá YouTube videa. |
+| `GET /api/vydani`, `GET /api/ranni`, `GET /api/aktualizace`, `GET /api/vyroci` | Vydání, ranní přehled, aktualizace her a výročí. |
+| `GET /api/wishlist?steam=…` | Načte veřejný seznam přání ze Steamu; `druh=knihovna` načte knihovnu (vyžaduje Secret `STEAM_API_KEY`). SteamID se neukládá, herní ID a názvy se přidávají do společného katalogu. |
+| `GET /api/databaze`, `GET /api/databaze-filtry`, `GET /api/databaze/:slug` | Hledání, filtry a detail databáze her. |
+| `GET /api/radar`, `GET /api/trendy`, `GET /api/cenovy-radar`, `GET /api/analytika` | Herní radar, trendy, cenový radar a analytika. |
+| `GET /api/ceska-scena`, `GET /api/stav-systemu`, `GET /api/moje-hry` | Česká scéna, deník/stav systému a přehled lokálně sledovaných her. |
+| `GET /api/ceny-obchodu/:steamAppId`, `GET /api/hra-steam/:steamAppId` | Ceny v dalších obchodech a detail hry podle Steam ID. |
+
+`/api/streameri` vrací nejvýše 300 položek; řazení živých kanálů je vždy před zvoleným kritériem. `peak_in_game` ve Steam API je klouzavá špička za 24 hodin, nikoli kalendářní maximum.

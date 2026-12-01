@@ -276,16 +276,17 @@ export async function sberTwitch(env) {
 
 // Záloha pro /api/zive bez zápisu do D1: živé české streamy přímo z Twitche (max 300). Token jen čte z D1.
 export async function ziveTwitchPrimo(env) {
-  if (!env.TWITCH_CLIENT_ID) return [];
-  const t = await env.DB.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'twitch_token'").first().catch(() => null);
-  if (!t?.hodnota) return [];
+  if (!env.TWITCH_CLIENT_ID) throw new Error("Twitch není nastavený");
+  const t = await env.DB.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'twitch_token'").first();
+  if (!t?.hodnota) throw new Error("Chybí Twitch token");
   const out = [];
   let kurzor = "";
   for (let i = 0; i < 3; i++) {
     const d = await helix(env, `/streams?language=${JAZYK}&type=live&first=100${kurzor ? "&after=" + encodeURIComponent(kurzor) : ""}`, t.hodnota);
-    out.push(...(d.data || []));
+    if (!Array.isArray(d?.data)) throw new Error("Twitch vrátil neplatnou odpověď pro živé streamy");
+    out.push(...d.data);
     kurzor = d.pagination?.cursor;
-    if (!kurzor || (d.data || []).length < 100) break;
+    if (!kurzor || d.data.length < 100) break;
   }
   return out.map((s) => ({ id: s.user_id, platforma: "twitch", login: s.user_login, jmeno: s.user_name, profilovka: null,
     zive_divaci: s.viewer_count || 0, zive_hra: s.game_name || "", zive_titulek: String(s.title || "").slice(0, 300), zive_zacatek: s.started_at || null,
