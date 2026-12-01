@@ -2,7 +2,6 @@
 //  1) bezpečnostní hlavičky i pro HTML, které vytváří Worker (soubor public/_headers se na odpovědi Workeru nepoužije),
 //  2) limit požadavků na jednu IP adresu (při chybě nebo chybějícím bindingu se chráněná operace odmítne),
 //  3) pojistka denního limitu zápisů D1: nad hranicí veřejné adresy přestanou zapisovat, aby zbylo na sběr streamerů.
-import { zapisyDnes, pripisZapisy } from "./prehled.js";
 import { denPraha } from "./psani.js";
 
 // Stejné hlavičky jako v public/_headers – při změně uprav obě místa.
