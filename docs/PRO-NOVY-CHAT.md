@@ -6,10 +6,11 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
 ## Stav oprav auditu (2026-12-01)
 - Opraven SQL žebříčku `/api/streameri`: obě větve mají správné bind parametry, řazení a limit 300.
 - `/api/zive` rozlišuje čerstvou prázdnou odpověď, částečný výpadek Twitch/Kick a D1 nouzovou zálohu; záloha nese `zaloha: true` a `zastarale: true`.
-- Veřejná pojistka D1 je fail-closed při chybě počítadla; wishlist/knihovna při úsporném režimu nezapisují. Wishlist si rezervuje konzervativní rozpočet 1 000 jednotek a opakovaný import nedělá zbytečné UPDATE.
-- Steam trendy ukládají nejvyšší pozorovanou rolling-24h špičku za kalendářní den a sběr top 10 her odpovídá dokumentaci.
-- Opraveno routování `/servery/`; aktualizovány zásady soukromí a dokumentace API, architektury, databáze a provozu.
-- Zbývající rizika z auditu: souběžné DDL migrace nejsou sjednocené do verzovaného systému; sdílená mezipaměť může po delším než čekacím intervalu stále spustit duplicitní výpočet. Browser/produkční D1 test vyžaduje samostatné ověření v Cloudflare.
+- Veřejný rozpočet D1 používá atomickou rezervaci před zápisem; počítadlo veřejných rezervací je oddělené od počítadla skutečných zápisů sběru. Při limitu nebo chybě rezervace se handler nespustí.
+- Wishlist rezervuje až 1 000 jednotek, knihovna 250; POST ankety, všechny POST trasy Push a první GET VAPID klíče mají vlastní rezervaci.
+- Sdílená mezipaměť má single-flight i na úrovni isolate; napříč datacentry se cold-cache výpočet spustí pouze držiteli D1 zámku. Při platném cizím zámku se vrátí stale data, nebo 503 při cold cache – druhý výpočet se nespouští.
+- Steam trendy ukládají nejvyšší pozorovanou rolling-24h špičku za kalendářní den a sběr top 10 her odpovídá dokumentaci. Opraveno routování `/servery/`; aktualizovány zásady soukromí a dokumentace.
+- Zbývající rizika: souběžné DDL migrace nejsou sjednocené do verzovaného systému. Browser/produkční D1 test vyžaduje samostatné ověření v Cloudflare.
 
 ## Kdo, co, kde
 - **Majitel:** Michal, Česko. Píše česky, pracuje hlavně z **mobilu**. GitHub: `HrajemeSpolu11-star`.
