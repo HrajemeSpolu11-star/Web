@@ -2,7 +2,6 @@
 //  1) bezpečnostní hlavičky i pro HTML, které vytváří Worker (soubor public/_headers se na odpovědi Workeru nepoužije),
 //  2) limit požadavků na jednu IP adresu (při chybě nebo chybějícím bindingu se chráněná operace odmítne),
 //  3) pojistka denního limitu zápisů D1: nad hranicí veřejné adresy přestanou zapisovat, aby zbylo na sběr streamerů.
-import { zapisyDnes, pripisZapisy } from "./prehled.js";
 import { denPraha } from "./psani.js";
 
 // Stejné hlavičky jako v public/_headers – při změně uprav obě místa.
@@ -35,43 +34,36 @@ export async function smiIp(env, binding, request, druh) {
 }
 
 // ---------- Pojistka denního limitu zápisů D1 ----------
-// Nad VEREJNE_STOP jednotkami počítadla za den (skutečné řádky sběru + odhad veřejných operací; Free limit 100 000) veřejné adresy nezapisují: hlasování, nové odběry upozornění
-// a ukládání nově zobrazených her se odmítne nebo přeskočí. Sběr streamerů má vlastní úsporný režim (prehled.js).
+// Každý veřejný zápis si předem atomicky odečte odhad z denního rozpočtu.
+// Oddělený čítač zabrání dvojímu započítání poté, co sběr zapíše skutečné řádky do zapisy_<den>.
 export const VEREJNE_STOP = 85000;
-let stav = { den: "", n: 0, do: 0 };
-let neprepsano = 0, posledniZapis = 0;
+const klicVerejnych = (den) => `verejne_zapisy_${den}`;
 
-export async function verejneZapisyPovoleny(db, odhad = 1) {
+export async function rezervujVerejneZapisy(db, odhad = 1) {
   const den = denPraha(Date.now());
-  if (stav.den !== den || stav.do < Date.now()) {
-    try {
-      stav = { den, n: await zapisyDnes(db, den), do: Date.now() + 60e3 };
-    } catch (e) {
-      // Neznámý stav zápisů nesmí znamenat „povoleno“. Přepneme nepovinné zápisy do úsporného režimu.
-      console.warn("nelze ověřit denní rozpočet D1:", String(e?.message || e));
-      stav = { den, n: VEREJNE_STOP, do: Date.now() + 60e3 };
-      return false;
-    }
-  }
   const potreba = Math.max(1, Math.ceil(Number(odhad) || 1));
-  if (stav.n + neprepsano + potreba > VEREJNE_STOP) {
-    // Zbytek dne raději chráníme sběr streamerů; čtecí API může dál odpovídat.
-    stav.n = VEREJNE_STOP;
+  // +2 konzervativně pokrývá vlastní UPDATE čítače a jeho případnou denní inicializaci.
+  const jednotky = potreba + 2;
+  const klic = klicVerejnych(den);
+  const klicSkutecnych = `zapisy_${den}`;
+
+  try {
+    // Inicializace je bezpečná i při souběhu: INSERT OR IGNORE ponechá jediný čítač dne.
+    await db.prepare("INSERT OR IGNORE INTO nastaveni (klic, hodnota, plati_do) VALUES (?, '0', ?)")
+      .bind(klic, Date.now() + 3 * 86400e3).run();
+
+    // Jediný podmíněný UPDATE je atomická rezervace. D1 serializuje zápisy; souběžné požadavky
+    // proto nemohou oba spotřebovat stejný zbytek. Čítač sběru se kontroluje v téže SQL operaci.
+    const rezervace = await db.prepare(`UPDATE nastaveni
+      SET hodnota = CAST(CAST(hodnota AS INTEGER) + ? AS TEXT), plati_do = ?
+      WHERE klic = ?
+        AND CAST(hodnota AS INTEGER) + ? +
+          COALESCE((SELECT CAST(hodnota AS INTEGER) FROM nastaveni WHERE klic = ?), 0) <= ?
+      RETURNING hodnota`)
+      .bind(jednotky, Date.now() + 3 * 86400e3, klic, jednotky, klicSkutecnych, VEREJNE_STOP).first();
+    return !!rezervace;
+  } catch (e) {
+    console.warn("nelze rezervovat denní rozpočet D1:", String(e?.message || e));
     return false;
   }
-  return true;
-}
-// Synchronní dotaz pro místa, kde se jen přeskakuje nepovinný zápis (stav z posledního ověření, max. 1 min starý).
-export const usporaVerejnych = () => stav.den !== "" && stav.n + neprepsano >= VEREJNE_STOP;
-
-// Veřejné zápisy se sčítají v paměti a do D1 se připíšou hromadně (1 zápis za ~25 operací nebo za minutu).
-export function pripisVerejne(db, ctx, n = 1) {
-  neprepsano += n;
-  if (neprepsano < 25 && Date.now() - posledniZapis < 60e3) return;
-  const k = neprepsano; neprepsano = 0; posledniZapis = Date.now();
-  stav.n += k + 1; // +1 je konzervativní režie samotného zápisu počítadla.
-  const p = pripisZapisy(db, denPraha(Date.now()), k).then((ok) => {
-    if (!ok) { stav.n = VEREJNE_STOP; stav.do = Date.now() + 60e3; }
-  });
-  if (ctx?.waitUntil) ctx.waitUntil(p);
 }

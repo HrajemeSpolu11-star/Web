@@ -42,7 +42,8 @@ Logy: Cloudflare → Workers & Pages → web → **Logs** (observability je zapn
 
 
 ## Veřejný rozpočet zápisů D1 (aktualizováno 2026-12-01)
-- Hranice veřejných operací je `VEREJNE_STOP = 85 000` odhadovaných/jednotkových zápisů za pražský den; sběr streamerů má vlastní měření `meta.rows_written`. Veřejné počítadlo není přesný účet každého SQL řádku, ale konzervativní pojistka.
-- Při chybě čtení denního počítadla se ochrana uzavře (nepovinné zápisy se přeskočí), nikoli otevře. Čtecí API dál může odpovídat.
-- `/api/wishlist` rezervuje až 1 000 jednotek před načtením seznamu; při nedostatečném rozpočtu vrátí 503 a zápis neprovede. Knihovna má limit 100 her.
+- Hranice veřejných operací je `VEREJNE_STOP = 85 000` jednotek za pražský den. Skutečné zápisy sběru se ukládají do `nastaveni.zapisy_<den>`; veřejné rezervace zvlášť do `nastaveni.verejne_zapisy_<den>`. Při kontrole se oba čítače sčítají, takže se veřejné operace po následném zápisu sběru nezapočítají dvakrát.
+- Každá veřejná operace nejprve provede atomický podmíněný UPDATE čítače rezervací. Dva souběžné požadavky si nemohou rezervovat stejný zbytek. Chyba D1 nebo překročení limitu znamená odmítnutí 503; žádný chráněný handler se nespustí.
+- Rezervaci používá POST ankety, všechny POST trasy Push, první GET klíče VAPID a import wishlistu/knihovny. Wishlist rezervuje až 1 000 jednotek; knihovna až 250 (max. 100 her). Rezervace je konzervativní odhad, ne přesný počet skutečně změněných řádků.
+- Čtecí API bez vedlejších zápisů zůstává dostupné. Úklid push zpráv a zrušení odběru se také rozpočítávají, protože zapisují do D1.
 - Rate-limit bindingy `LIMIT_ZAPIS` a `LIMIT_DRAHE` při chybě nebo chybějící konfiguraci chráněnou operaci odmítnou (429).

@@ -221,8 +221,7 @@ Podrobně v `docs/ZATEZOVY-TEST.md`, skripty v `tools/zatez/` (spouštět jen ru
   admin). Stejné hlavičky (CSP, HSTS, X-Frame-Options…) proto nastavuje `pridejHlavicky()`. **Při změně CSP uprav obě místa.**
 - **Limit na IP** (Rate Limiting binding ve `wrangler.jsonc`): `LIMIT_ZAPIS` 20/min – POST anketa a upozornění, špatná hesla do adminu;
   `LIMIT_DRAHE` 30/min – necachované stránky her, databáze, srovnávač, seznam přání, co hrát, ceny obchodů. Při chybě nebo chybějícím bindingu se chráněná operace odmítne.
-- **Pojistka denních zápisů**: nad `VEREJNE_STOP` (85 000 řádků/den podle počítadla `nastaveni.zapisy_<den>`) veřejné formuláře
-  odpoví „zkus to zítra“ a stránky her se jen zobrazí bez ukládání. Veřejné zápisy se do počítadla připisují hromadně (~1 zápis za 25).
+- **Pojistka denních zápisů**: limit `VEREJNE_STOP = 85 000` jednotek/den kombinuje skutečné zápisy sběru (`nastaveni.zapisy_<den>`) a atomické veřejné rezervace (`nastaveni.verejne_zapisy_<den>`). Veřejný handler se spustí až po úspěšné podmíněné rezervaci; při vyčerpání nebo chybě D1 vrací 503. Veřejný čítač je oddělený, aby se odhady po pozdějším zapsání počítadla sběru nezdvojily.
 - **Upozornění**: opakované `/api/push/odber` beze změny oblíbených už nic nezapisuje.
 - **Anketa**: otisk IP s tajnou solí (`ANKETA_SUL` nebo vygenerovaná v `nastaveni.anketa_sul`), po skončení týdne se maže (Cron novinek).
 - **Admin**: bez Cloudflare Access jde otevřít heslem ze Secretu `ADMIN_HESLO` (HTTP Basic přes HTTPS, jméno `admin`).
