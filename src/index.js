@@ -44,7 +44,7 @@ import { apiHitparada, poziceStreamera, historieHryVHitparade } from "./hitparad
 import { apiZprava } from "./zprava.js";
 import { pondeli, isoTyden } from "./statistiky.js";
 import { apiWishlist } from "./wishlist.js";
-import { smiIp, verejneZapisyPovoleny, pripisVerejne, pridejHlavicky, usporaVerejnych } from "./ochrana.js";
+import { smiIp, verejneZapisyPovoleny, pridejHlavicky } from "./ochrana.js";
 
 const PLATFORMY = new Set(["PC", "PS5", "Xbox", "Switch"]);
 const ZDROJ_PODLE_ID = Object.fromEntries(ZDROJE.map((z) => [z.id, z]));
@@ -622,6 +622,9 @@ async function verejneApi(request, env, ctx, url) {
       console.warn(`chybí tabulka (${url.pathname}):`, t);
       return json({ chyba: "Data se právě připravují, zkus to za chvíli." }, 503, 0, { "Retry-After": "30" });
     }
+    if (e?.code === "MEZIPAMET_BUSY" || /MEZIPAMET_BUSY/.test(t)) {
+      return json({ chyba: "Data se právě přepočítávají. Zkus to za chvíli." }, 503, 0, { "Retry-After": "5" });
+    }
     // Výpadek externí služby (IGDB, Twitch, Steam…) nebo limit databáze = 503, ne „interní chyba“.
     if (/fetch|network|timeout|timed out|abort|IGDB|Twitch|token|ECONN|subrequest|D1_ERROR|too many/i.test(t)) {
       console.warn(`služba nedostupná (${url.pathname}):`, t);
@@ -667,12 +670,20 @@ export default {
       return new Response(r.body, { status: r.status, headers: h });
     }
 
-    if ((url.pathname === "/api/anketa" && request.method === "POST") || (url.pathname.startsWith("/api/push/") && request.method === "POST")) {
-      // Zápisy z veřejných formulářů: nejvýš 20 za minutu z jedné IP a nic, když se blíží denní limit D1 (audit 2026-11-29).
-      if (!await smiIp(env, "LIMIT_ZAPIS", request, "zapis")) return json({ chyba: "Moc požadavků najednou, zkus to za minutu." }, 429, 0, { "Retry-After": "60" });
-      const nutne = /^\/api\/push\/(zpravy|zrusit|nehlidat|nesledovat)$/.test(url.pathname); // úklid a vyzvednutí zpráv jdou vždy
-      if (!nutne && !await verejneZapisyPovoleny(env.DB)) return json({ chyba: "Dnes už toho bylo moc, zkus to zítra." }, 503, 0, { "Retry-After": "3600" });
-      pripisVerejne(env.DB, ctx);
+    const zapisAnkety = url.pathname === "/api/anketa" && request.method === "POST";
+    const zapisPush = url.pathname.startsWith("/api/push/") && request.method === "POST";
+    const prvniKlicPush = url.pathname === "/api/push/klic" && request.method === "GET";
+    if (zapisAnkety || zapisPush || prvniKlicPush) {
+      // Každá veřejná operace, která může změnit D1, musí nejdřív atomicky rezervovat denní rozpočet.
+      if ((zapisAnkety || zapisPush) && !await smiIp(env, "LIMIT_ZAPIS", request, "zapis")) {
+        return json({ chyba: "Moc požadavků najednou, zkus to za minutu." }, 429, 0, { "Retry-After": "60" });
+      }
+      const cesta = url.pathname.slice("/api/push/".length);
+      const odhad = zapisAnkety ? 2 : cesta === "odber" ? 3 :
+        ["hlidat", "sledovat", "zrusit", "zpravy"].includes(cesta) ? 5 : 2;
+      if (!await verejneZapisyPovoleny(env.DB, odhad)) {
+        return json({ chyba: "Denní rozpočet databáze je vyčerpaný. Zkus to zítra." }, 503, 0, { "Retry-After": "3600" });
+      }
     }
     if (url.pathname === "/api/anketa" && request.method === "POST") {
       try { const r = await hlasujAnketa(request, env); return json(r.chyba ? { chyba: r.chyba } : r, r.status || 200); }
