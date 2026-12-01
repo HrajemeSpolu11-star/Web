@@ -46,22 +46,23 @@ export async function verejneZapisyPovoleny(db, odhad = 1) {
   const klic = klicVerejnych(den);
   const klicSkutecnych = `zapisy_${den}`;
 
-  // Inicializace je bezpečná i při souběhu: INSERT OR IGNORE ponechá jediný čítač dne.
-  await db.prepare("INSERT OR IGNORE INTO nastaveni (klic, hodnota, plati_do) VALUES (?, '0', ?)")
-    .bind(klic, Date.now() + 3 * 86400e3).run();
+  try {
+    // Inicializace je bezpečná i při souběhu: INSERT OR IGNORE ponechá jediný čítač dne.
+    await db.prepare("INSERT OR IGNORE INTO nastaveni (klic, hodnota, plati_do) VALUES (?, '0', ?)")
+      .bind(klic, Date.now() + 3 * 86400e3).run();
 
-  // Jediný podmíněný UPDATE je atomická rezervace. D1 serializuje zápisy; souběžné požadavky
-  // proto nemohou oba spotřebovat stejný zbytek. Při chybě SQL se výjimka propaguje (fail-closed).
-  const rezervace = await db.prepare(`UPDATE nastaveni
-    SET hodnota = CAST(CAST(hodnota AS INTEGER) + ? AS TEXT), plati_do = ?
-    WHERE klic = ?
-      AND CAST(hodnota AS INTEGER) + ? +
-        COALESCE((SELECT CAST(hodnota AS INTEGER) FROM nastaveni WHERE klic = ?), 0) <= ?
-    RETURNING hodnota`)
-    .bind(potreba, Date.now() + 3 * 86400e3, klic, potreba, klicSkutecnych, VEREJNE_STOP).first();
-
-  return !!rezervace;
+    // Jediný podmíněný UPDATE je atomická rezervace. D1 serializuje zápisy; souběžné požadavky
+    // proto nemohou oba spotřebovat stejný zbytek. Čítač sběru se kontroluje v téže SQL operaci.
+    const rezervace = await db.prepare(`UPDATE nastaveni
+      SET hodnota = CAST(CAST(hodnota AS INTEGER) + ? AS TEXT), plati_do = ?
+      WHERE klic = ?
+        AND CAST(hodnota AS INTEGER) + ? +
+          COALESCE((SELECT CAST(hodnota AS INTEGER) FROM nastaveni WHERE klic = ?), 0) <= ?
+      RETURNING hodnota`)
+      .bind(potreba, Date.now() + 3 * 86400e3, klic, potreba, klicSkutecnych, VEREJNE_STOP).first();
+    return !!rezervace;
+  } catch (e) {
+    console.warn("nelze rezervovat denní rozpočet D1:", String(e?.message || e));
+    return false;
+  }
 }
-
-// Stavová pojistka pro starší volající; nové zápisy musí vždy použít výše uvedenou atomickou rezervaci.
-export const usporaVerejnych = () => false;
