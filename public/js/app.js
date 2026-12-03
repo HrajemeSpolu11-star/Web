@@ -2563,7 +2563,8 @@
          <div class="bar"><i data-w="${Math.round((h.minut / maxHra) * 100)}"></i></div></a>`).join("")}</div>` : ""}
       <p class="source-note">Údaje z oficiálního API ${s.platforma === "kick" ? "Kicku" : "Twitche"}. Na Herním pulsu sledujeme od ${esc(datumCz(s.prvni_videno))} ·
         profil aktualizován ${esc(datumCz(s.aktualizovano?.profil))}${s.platforma === "kick" ? "" : ` · sledující ${esc(datumCz(s.aktualizovano?.sledujici))}`}.
-        Odvysílané hodiny a hry počítáme jen od chvíle, kdy kanál sledujeme.</p>
+        Odvysílané hodiny a hry počítáme jen od chvíle, kdy kanál sledujeme.
+        <a href="/soukromi#streameri">Jsi to ty? Úprava nebo odstranění profilu</a></p>
     </div>`;
     const g = document.getElementById("graf");
     if (g) graf(g, body);

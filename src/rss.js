@@ -57,3 +57,14 @@ export function parsujFeed(xml, maxPolozek = 30) {
     };
   });
 }
+
+// Krátký úryvek z cizího článku pro zobrazení na webu (audit 2026-12-03, autorský zákon § 87b: bez licence jen
+// „velmi krátké úryvky“). Celý perex zůstává v D1 (vyhledávání, AI psaní, ranní přehled), ven jde jen 1. věta, max. ~160 znaků.
+export function kratkyUryvek(text, max = 160) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (!t) return "";
+  const veta = t.match(/^.{20,}?[.!?…](?=\s|$)/u)?.[0] || t;
+  if (veta.length <= max) return veta;
+  const rez = veta.slice(0, max);
+  return rez.slice(0, Math.max(rez.lastIndexOf(" "), max - 20)).replace(/[\s,;:–-]+$/u, "") + "…";
+}

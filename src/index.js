@@ -46,6 +46,7 @@ import { pondeli, isoTyden } from "./statistiky.js";
 import { apiWishlist } from "./wishlist.js";
 import { smiIp, rezervujVerejneZapisy, verejneZapisyPovoleny, usporaVerejnych, pridejHlavicky, CRONY_STOP } from "./ochrana.js";
 import { meranaDB, ulozMereni, zapisyCelkem } from "./mereni.js";
+import { kratkyUryvek } from "./rss.js";
 
 const PLATFORMY = new Set(["PC", "PS5", "Xbox", "Switch"]);
 const ZDROJ_PODLE_ID = Object.fromEntries(ZDROJE.map((z) => [z.id, z]));
@@ -93,7 +94,7 @@ const parse = (s, z) => { try { return JSON.parse(s || ""); } catch { return z; 
 function naClanek(r) {
   const z = ZDROJ_PODLE_ID[r.zdroj_id] || { nazev: r.zdroj_id };
   return {
-    id: r.id, nadpis: r.nadpis, perex: r.perex || "", obrazek: r.obrazek || "",
+    id: r.id, nadpis: r.nadpis, perex: kratkyUryvek(r.perex), obrazek: r.obrazek || "",
     url: r.url, datum: new Date(r.datum).toISOString(), platformy: parse(r.platformy, []), typ: r.typ || "Zpráva",
     jazyk: r.jazyk, zdroje: [{ nazev: z.nazev, url: r.url }], barva: barvaPodle(r.zdroj_id), ai: false, vlastni: false,
   };
@@ -357,7 +358,9 @@ async function scenaHry(env, h, ted) {
     zive: zive.results.map((r) => naStreamera(r, ted)),
     nejvic: nejvic.results.map((r) => ({ ...naStreamera(r, ted), hodin: Math.round((r.minut_hra || 0) / 60) })),
     // LIKE najde i „Hra 2“ u „Hra“ nebo název uprostřed slova – necháme jen články, kde je název hry celé slovo/fráze.
-    clanky: [...vl.results.map(naPrispevek), ...rss.results.map(naClanek)].filter((c) => celyNazev(h.nazev).test(`${c.nadpis} ${c.perex || ""}`))
+    // Shoda se hledá v celém uloženém perexu (ven jde jen krátký úryvek – naClanek).
+    clanky: [...vl.results, ...rss.results].filter((r) => celyNazev(h.nazev).test(`${r.nadpis} ${r.perex || ""}`))
+      .map((r) => (r.zdroj_id ? naClanek(r) : naPrispevek(r)))
       .sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 12),
   };
 }

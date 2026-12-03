@@ -2,6 +2,7 @@
 // Cron "40 * * * *". Jeden běh: max 4 dohledání ID kanálu + 8 YouTube RSS + 8× Twitch /clips (+1 token) ≈ 19 požadavků
 // + hlídač cen a čeština (src/hlidac.js): 3 požadavky na ceny + 12 na jazyky → celkem ≈ 34 z 50.
 // Zápisy: jen nová videa (INSERT OR IGNORE), klipy (max 40) a značky času obnovy (16) → ~1 500 řádků denně.
+import { kratkyUryvek } from "./rss.js";
 import { token, helix, zajistiSchemaTwitch } from "./twitch.js";
 import { ZDROJE } from "./zdroje.js";
 import { sberHlidace } from "./hlidac.js";
@@ -178,7 +179,7 @@ export async function apiObsah(env) {
       nazev: r.nazev, cas: new Date(r.cas).toISOString(), streamer: streamer(r) })),
     klipy: k.results.map((r) => ({ url: r.url, nazev: r.nazev, nahled: r.nahled, zhlednuti: r.zhlednuti, delka: r.delka,
       cas: new Date(r.cas).toISOString(), streamer: streamer(r) })),
-    recenze: rec.results.map((r) => ({ id: r.id, url: https(r.url), nadpis: r.nadpis, perex: String(r.perex || "").slice(0, 200),
+    recenze: rec.results.map((r) => ({ id: r.id, url: https(r.url), nadpis: r.nadpis, perex: kratkyUryvek(r.perex),
       obrazek: https(r.obrazek), jazyk: r.jazyk, zdroj: NAZEV_ZDROJE[r.zdroj_id] || r.zdroj_id || "", datum: new Date(r.datum).toISOString() })),
   };
 }

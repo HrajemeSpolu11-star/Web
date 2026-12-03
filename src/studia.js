@@ -4,6 +4,7 @@
 //  • Blog: oficiální RSS (PlayStation Blog, Xbox Wire, blog SCS Software).
 //  • Steam: oficiální oznámení vývojářů k jejich hrám (Steam Web API ISteamNews/GetNewsForApp).
 // Sběr: v RSS Cronu (*/15) vždy 2 studia, nejdéle neobnovená první → každé studio zhruba jednou za 3 h. Max ~12 požadavků.
+import { kratkyUryvek } from "./rss.js";
 import { idKanalu, parsujYoutube } from "./obsah.js";
 import { parsujFeed, textBezHtml } from "./rss.js";
 import { obnovNahledy, nactiNahledy } from "./nahled.js";
@@ -117,7 +118,7 @@ export async function sberStudii(env) {
     const ukoly = [];
     if (st.yt) ukoly.push(youtubeStudia(db, st, stavy[st.slug]));
     if (st.rss) ukoly.push(stahni(st.rss, "text").then((xml) => ({ polozky: parsujFeed(xml, 10).map((p) => ({ id: `rss:${p.url}`.slice(0, 300), druh: "clanek",
-      nazev: p.nadpis, url: https(p.url), nahled: https(p.obrazek), text: String(p.perex || "").slice(0, 220), cas: p.datum })) })));
+      nazev: p.nadpis, url: https(p.url), nahled: https(p.obrazek), text: kratkyUryvek(p.perex), cas: p.datum })) })));
     for (const [id, hra] of st.steam || []) ukoly.push(steamOznameni(id, hra).then((polozky) => ({ polozky })));
     const vysl = await Promise.allSettled(ukoly);
     let kanal = stavy[st.slug]?.data || "";

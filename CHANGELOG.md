@@ -9,6 +9,21 @@
 ---
 
 
+
+## 2026-12-03 (2) – Právní náležitosti: správce a kontakt, GDPR, streameři, kratší úryvky
+- `/soukromi`: nové části **Kdo web provozuje** (Michal, soukromá osoba, kontakt moonarch@seznam.cz), **Proč smíme údaje
+  zpracovávat** (právní základ podle čl. 6 GDPR), **Kdo k údajům má přístup** (Cloudflare jako zpracovatel, přenos do USA
+  v rámci DPF / standardních doložek, push služby prohlížečů), **Tvoje práva** (přístup, oprava, výmaz, omezení, námitka,
+  odvolání souhlasu, stížnost u ÚOOÚ).
+- Streameři: popsaný postup úpravy/odstranění profilu (e-mail nebo GitHub, ověření kanálu, skrytí ve všech přehledech,
+  do 1 měsíce) a právní základ; na profilu streamera nový odkaz „Jsi to ty? Úprava nebo odstranění profilu“.
+  Původní odkaz na GitHub zůstal.
+- `/o-webu`: kontaktní e-mail a provozovatel (odkaz na GitHub zůstal).
+- Úryvky z cizích webů (karty novinek, článek z RSS, recenze, zprávy studií) se zobrazují zkrácené na první větu,
+  max. ~160 znaků (`kratkyUryvek` v `src/rss.js`) – kvůli právu vydavatelů tiskových publikací (§ 87b autorského zákona:
+  bez licence jen „velmi krátké úryvky“). Celý text zůstává uložený v D1 a dál slouží vyhledávání a AI psaní – nic se nesmazalo.
+- Fotky ze zdrojových článků zatím beze změny (doporučeno nahradit obrázky her / vlastní grafikou – čeká na rozhodnutí).
+
 ## 2026-12-03 – Oprava nefunkčního nasazení po změnách z jiného AI nástroje + měření všech zápisů D1
 **Co se stalo:** pushe z 1. 12. (2 commity z jiného AI nástroje) nešly sestavit: `src/hra-data.js` a `src/index.js` volaly
 funkce `usporaVerejnych`, `verejneZapisyPovoleny`, `pripisVerejne`, které z `src/ochrana.js` zmizely. Cloudflare build skončil
