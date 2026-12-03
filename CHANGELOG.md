@@ -10,6 +10,13 @@
 
 
 
+
+## 2026-12-03 (3) – AI psaní: čistší text ze zdrojů
+- Při stahování textu cizího článku se přeskakují menu, patičky, boxy newsletteru, komentáře, sdílení, „související“
+  a reklamy (`SKRYT_CASTI` v `src/psani.js`) a vyřadí se odstavce s výzvami („přihlas se k odběru“, „sleduj nás na Googlu“,
+  „více najdeš zde“, cookies, copyright…) a úplně krátké řádky (`cistyText`). AI je dřív opisovala do článků a kontrola
+  je pak zastavila jako reklamu / výzvu k akci. Ověřeno v prostředí Workeru (HTMLRewriter).
+
 ## 2026-12-03 (2) – Právní náležitosti: správce a kontakt, GDPR, streameři, kratší úryvky
 - `/soukromi`: nové části **Kdo web provozuje** (Michal, soukromá osoba, kontakt moonarch@seznam.cz), **Proč smíme údaje
   zpracovávat** (právní základ podle čl. 6 GDPR), **Kdo k údajům má přístup** (Cloudflare jako zpracovatel, přenos do USA

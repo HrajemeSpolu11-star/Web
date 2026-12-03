@@ -67,6 +67,15 @@ function povolenaAdresa(url, zdrojId) {
     return domena(u.hostname) === domena(new URL(z.url).hostname);
   } catch { return false; }
 }
+const SKRYT_CASTI = 'nav, footer, aside, form, header, [class*="newsletter"], [class*="comment"], [id*="comment"], [class*="diskuz"], ' +
+  '[class*="related"], [class*="share"], [class*="promo"], [class*="subscribe"], [class*="cookie"], [class*="author-box"], [class*="advert"], [class*="banner"]';
+// Odstavce, které nejsou zprávou: výzvy k odběru, přihlášení, sdílení, odkazy „více zde“, reklama, autorská práva.
+const NE_ZPRAVA = /newsletter|odběr|přihlas|registr|komentář|diskuz|sdílej|sdílet|sleduj(te)? nás|google news|na googlu|jediné kliknutí|více (informací )?(najdeš|naleznete|zde)|čtěte také|přečtěte si také|mohlo by vás zajímat|reklama|inzerce|všechna práva|copyright|cookies?|subscribe|sign up|log in|newsletter|follow us|read more|related:|advertisement|affiliate|we may earn|all rights reserved/i;
+function cistyText(text) {
+  return String(text).replace(/&nbsp;/g, " ").replace(/[ \t]+/g, " ").split("\n").map((r) => r.trim())
+    .filter((r) => r.length >= 40 && !NE_ZPRAVA.test(r)).join("\n");
+}
+export const _test = { cistyText };
 async function textStranky(url, zdrojId) {
   try {
     let r, adresa = url;
@@ -78,14 +87,17 @@ async function textStranky(url, zdrojId) {
       r = null;
     }
     if (!r || !r.ok || !(r.headers.get("content-type") || "").includes("html")) return "";
-    let vClanku = "", vsude = "";
+    // Menu, patičky, newslettery, komentáře, sdílení a reklamy se přeskakují (audit 2026-12-03: AI je opisovala do článků
+    // a kontrola pak článek zastavila jako „výzvu k akci / reklamu“).
+    let vClanku = "", vsude = "", skryte = 0;
     const rw = new HTMLRewriter()
-      .on("article p", { text(t) { if (vClanku.length < 6000) vClanku += t.text + (t.lastInTextNode ? "\n" : ""); } })
-      .on("p", { text(t) { if (vsude.length < 6000) vsude += t.text + (t.lastInTextNode ? "\n" : ""); } });
+      .on(SKRYT_CASTI, { element(e) { skryte++; try { e.onEndTag(() => { skryte--; }); } catch { skryte--; } } })
+      .on("article p", { text(t) { if (!skryte && vClanku.length < 8000) vClanku += t.text + (t.lastInTextNode ? "\n" : ""); } })
+      .on("p", { text(t) { if (!skryte && vsude.length < 8000) vsude += t.text + (t.lastInTextNode ? "\n" : ""); } });
     if (Number(r.headers.get("content-length") || 0) > 3_000_000) return "";
     await rw.transform(odpovedOmezena(r, 1_500_000)).arrayBuffer(); // obří stránky jen začátek
     const text = (vClanku.trim().length > 300 ? vClanku : vsude);
-    return text.replace(/&nbsp;/g, " ").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim().slice(0, 6000);
+    return cistyText(text).slice(0, 6000);
   } catch { return ""; }
 }
 
