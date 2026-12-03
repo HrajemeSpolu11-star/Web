@@ -3,6 +3,10 @@
 Tento dokument vlož (nebo odkaž) na začátek nového chatu s AI. Obsahuje vše podstatné, aby se dalo
 navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo rozhodnutí.**
 
+
+> **Stav 3. 12. 2026:** pushe od 1. 12. (z jiného AI nástroje) nešly sestavit – chyběly exporty v `src/ochrana.js`.
+> Opraveno, přidán `tools/kontrola.sh` (spouštět před každým pushem). Zápisy do D1 se nově měří všechny (`src/mereni.js`).
+
 ## Stav oprav auditu (2026-12-01)
 - Opraven SQL žebříčku `/api/streameri`: obě větve mají správné bind parametry, řazení a limit 300.
 - `/api/zive` rozlišuje čerstvou prázdnou odpověď, částečný výpadek Twitch/Kick a D1 nouzovou zálohu; záloha nese `zaloha: true` a `zastarale: true`.

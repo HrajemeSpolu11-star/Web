@@ -18,6 +18,8 @@ Majitel: Michal (GitHub `HrajemeSpolu11-star`). Komunikace **vždy česky**.
 4. **Bezpečnost**: veškerý text z databáze/API se do HTML vkládá přes `esc()`, odkazy přes `bezpecnaUrl()`/`https()`,
    SQL jen přes `.bind()`. Žádné inline skripty ani styly (CSP je přísná – viz `public/_headers`); barvy a šířky se nastavují přes JS (CSSOM).
 5. **Limity Cloudflare Free**: 50 podrequestů a 10 ms CPU na běh, D1 ~100 tis. zápisů řádků denně, 5 Cron Triggerů.
+   Všechny zápisy do D1 se měří (`src/mereni.js` obaluje `env.DB`, součet dne je v `nastaveni.d1_zapisy_<UTC den>`);
+   pojistky v `src/ochrana.js`: 80 000 = stop veřejným zápisům, 90 000 = stop vedlejším Cronům, 70 000 = úsporný sběr streamerů.
    Při každé změně sběru spočítej požadavky a zápisy (viz `docs/ARCHITEKTURA.md`).
    **Nikdy automaticky nezakládej index nad velkou existující tabulkou** (snimky, hry_den, ceny_historie, scena, hry_streamera…):
    D1 počítá založení indexu jako zápis za každý řádek a vyčerpá denní limit (stalo se 2026-11-27 – sběr streamerů přestal fungovat).
@@ -25,6 +27,8 @@ Majitel: Michal (GitHub `HrajemeSpolu11-star`). Komunikace **vždy česky**.
 6. **Přesnost dat o streamerech**: čísla jen z oficiálních API, nic nedomýšlet; u lidí jen veřejné profesní informace.
 7. **Web se otevřeně hlásí jako AI web** (uvítací karta, štítek, `/o-webu`). Nic nepřikrašluj, AI články vždy označuj.
 8. Nasazení: push do `main` → Cloudflare Workers Builds nasadí samo (bez build kroku). Commity piš česky.
+   **Před KAŽDÝM pushem spusť `bash tools/kontrola.sh`** (syntaxe + sestavení Workeru nanečisto). 1. 12. 2026 se pushnul kód
+   s chybějícím exportem, Cloudflare ho nedokázal sestavit a web 2 dny běžel na staré verzi, aniž by si toho kdo všiml.
    Po změně `wrangler.jsonc` (nebo nových souborů v `src/`) před pushem ověř `npx wrangler deploy --dry-run --outdir /tmp/wr`
    – odhalí chyby, kvůli kterým by Cloudflare build selhal (např. v `run_worker_first` nesmí být `/x/` vedle `/x/*`).
 9. Uživatel pracuje z mobilu – návody piš krok za krokem, krátce, s přesnými názvy tlačítek.

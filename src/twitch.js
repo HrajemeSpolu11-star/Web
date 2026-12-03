@@ -1,5 +1,7 @@
 // Sběr českých streamerů z oficiálního Twitch API (Helix).
 // Všechna čísla pocházejí přímo z Twitche – nic se neodhaduje ani negeneruje.
+import { zapisyCelkem } from "./mereni.js";
+import { USPORA_CELKEM } from "./prehled.js";
 import { denPraha } from "./psani.js";
 import { rytmusZapisu, zapsanoVDavce, zapisyDnes, pripisZapisy, USPORA_OD, SCHEMA_PREHLED, prikazScena, prikazMilnik, vyhodnotZmeny, nactiPredchozi, prikazyHryDen, rezervujMinuty, vratMinuty } from "./prehled.js";
 import { SCHEMA_PUSH, zaradUpozorneni, odesliFrontu } from "./push.js";
@@ -159,7 +161,7 @@ export async function sberTwitch(env) {
     // Skutečně uplynulé minuty od minulého započteného běhu (0 = souběžný běh, statistiky nenavyšuje).
     const rytmus = rytmusZapisu(ted);
     const minut = rytmus.statistiky ? await rezervujMinuty(db, "twitch", ted, 60) : 0;
-    const dnes = await zapisyDnes(db, den), uspora = dnes > USPORA_OD;
+    const dnes = await zapisyDnes(db, den).catch(() => 0), celkem = await zapisyCelkem(db).catch(() => 0), uspora = dnes > USPORA_OD || celkem > USPORA_CELKEM;
     const prikazy = [...zmeny.prikazy, prikazScena(db, ted, "twitch", streamy), ...prikazyHryDen(db, ted, "twitch", streamy, (s) => s.game_name, minut)];
     const nove = new Set(zmeny.noveZive.map((z) => z.klic));
     const upsert = db.prepare(`
@@ -267,7 +269,7 @@ export async function sberTwitch(env) {
     try { await odesliFrontu(env, PUSH_NA_BEH); } catch (e) { console.warn("push fronta:", e); }
 
     await zaznamenejStav(db, { ok: true, zivych: streamy.length, profilu: kProfilu.length, sledujicich: sledPrikazy.length / 2, chyba_sledujici: sledujiciChyba,
-      zapsano, zapisy_dnes: dnes + zapsano, uspora, plny: rytmus.plny, statistiky: rytmus.statistiky });
+      zapsano, zapisy_dnes: dnes + zapsano, zapisy_celkem: celkem + zapsano, uspora, plny: rytmus.plny, statistiky: rytmus.statistiky });
   } catch (e) {
     console.error("twitch:", e);
     await zaznamenejStav(db, { ok: false, chyba: String(e.message || e).slice(0, 200) });

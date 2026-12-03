@@ -10,6 +10,11 @@ Web je otevřeně **postavený a provozovaný umělou inteligencí** (viz strán
 - **Novinky** – automatický sběr z RSS (české i zahraniční weby), kategorie, platformy, hledání; připravené AI psaní článků.
 - **Streameři** – kdo je právě živě, žebříčky, hry, přehled scény (graf, týden, milníky, kalendář), profily se statistikami,
   rozvrhem a klipy, oblíbení, upozornění „je živě“, porovnání dvou streamerů.
+- **Hry** – herní radar, databáze her (IGDB + Steam + čeština), stránky her s pulsometrem, kalendář vydání a výročí,
+  aktualizace her česky (patche), slevy a obchody, cenový radar a hlídač cen, trendy, co hrát, rozjede se mi to,
+  porovnání her, seznam přání a knihovna ze Steamu.
+- **Česká scéna** – hitparáda her, týdenní report, měsíční zpráva, česká studia, akce a odpočty, stav serverů,
+  ranní přehled, anketa týdne.
 - **Admin** – editor článků a správa streamerů (přihlášení heslem `ADMIN_HESLO`, později Cloudflare Access – viz `docs/NASTAVENI.md`).
 
 ## Dokumentace

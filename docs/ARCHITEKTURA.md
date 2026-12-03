@@ -239,3 +239,15 @@ Když se tam objeví, rozložit úlohy Cronu `7` podle sudé/liché hodiny.
 - Veřejná ochrana D1 při chybě čtení počítadla přechází do úsporného režimu (fail-closed). Import Steam wishlistu/knihovny rezervuje konzervativní rozpočet až 1 000 zápisových jednotek; opakovaný import již sledovaných her nepřepisuje beze změny.
 - Denní historie Steamu uchovává nejvyšší pozorovanou hodnotu `peak_in_game` během dne (Steam API poskytuje klouzavou 24hodinovou špičku, nikoli přesné kalendářní maximum); sběr zůstává na top 10 her kvůli limitu 50 subrequestů na běh Workeru.
 - `/servery/` je výslovně směrováno přes Worker stejně jako `/servery`.
+
+## Měření zápisů do D1 (audit 2026-12-03) – `src/mereni.js`
+- Vstup Workeru (`export default` na konci `src/index.js`) obalí `env.DB` funkcí `meranaDB()`. Každý `run()`, `all()`, `batch()`
+  (a `first()` u příkazů s `RETURNING`) přičte `meta.rows_written` – to je přesně to, co D1 účtuje, včetně zápisů do indexů.
+- Součet se drží v paměti instance a ukládá do `nastaveni.d1_zapisy_<YYYY-MM-DD>` (UTC den = den limitu D1) nejvýš
+  jednou za 30 s, po Cronu vždy (1 řádek za uložení).
+- Pojistky (`src/ochrana.js`): **70 000** úsporný sběr streamerů, **80 000** stop veřejným zápisům (formuláře 503,
+  stránky her bez ukládání), **90 000** vedlejší Crony (obchody, RSS, patche, psaní…) se přeskočí – běží jen sběr streamerů.
+- Deník na `/stav` u Twitche/Kicku ukazuje „celkem X ze 100 000 (z toho sběr streamerů Y)“.
+- Proč: 29. 11. 2026 přetekl denní limit, i když stará pojistka počítala jen zápisy sběru streamerů a veřejných formulářů.
+- Lokálně ověřeno: 2 000 veřejných požadavků + 47 fuzz vstupů zapsalo do D1 jen ~200 řádků (hlavně zakládání tabulek) –
+  běžné prohlížení webu limit nevyčerpá; hlavní zapisovači jsou Crony.

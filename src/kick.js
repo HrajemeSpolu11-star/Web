@@ -1,5 +1,7 @@
 // Sběr českých streamerů z oficiálního Kick Public API (api.kick.com/public/v1).
 // Zapne se sám, jakmile je nastaven KICK_CLIENT_ID (wrangler.jsonc) a Secret KICK_CLIENT_SECRET.
+import { zapisyCelkem } from "./mereni.js";
+import { USPORA_CELKEM } from "./prehled.js";
 import { denPraha } from "./psani.js";
 import { zajistiSchemaTwitch, slugHry } from "./twitch.js";
 import { prikazScena, vyhodnotZmeny, nactiPredchozi, prikazyHryDen, rezervujMinuty, vratMinuty, zapsanoVDavce, zapisyDnes, pripisZapisy, USPORA_OD, rytmusZapisu, ZIVE_PLATNOST_DB } from "./prehled.js";
@@ -132,7 +134,7 @@ export async function sberKick(env) {
     const zmeny = vyhodnotZmeny(db, ted, predchozi, streamy, (s) => "k" + s.broadcaster_user_id, "kick");
     const rytmus = rytmusZapisu(ted);
     const minut = rytmus.statistiky ? await rezervujMinuty(db, "kick", ted, 60) : 0;
-    const dnes = await zapisyDnes(db, den), uspora = dnes > USPORA_OD;
+    const dnes = await zapisyDnes(db, den).catch(() => 0), celkem = await zapisyCelkem(db).catch(() => 0), uspora = dnes > USPORA_OD || celkem > USPORA_CELKEM;
     const prikazy = [...zmeny.prikazy, prikazScena(db, ted, "kick", streamy), ...prikazyHryDen(db, ted, "kick", streamy, (s) => s.category?.name, minut)];
     const videneHry = new Set(), nove = new Set(zmeny.noveZive.map((z) => z.klic));
     for (const s of streamy) {
@@ -173,7 +175,7 @@ export async function sberKick(env) {
         profilu = (c.data || []).length;
       } catch (e) { console.warn("kick profily:", e); }
     }
-    await ulozStav({ ok: true, zivych: streamy.length, profilu, api: zdrojApi, uplne, zapsano, zapisy_dnes: dnes + zapsano, uspora });
+    await ulozStav({ ok: true, zivych: streamy.length, profilu, api: zdrojApi, uplne, zapsano, zapisy_dnes: dnes + zapsano, zapisy_celkem: celkem + zapsano, uspora });
   } catch (e) {
     console.error("kick:", e);
     await ulozStav({ ok: false, chyba: String(e.message || e).slice(0, 200) });

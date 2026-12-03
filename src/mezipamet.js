@@ -10,7 +10,9 @@ async function zajisti(db) {
   if (hotovo) return;
   await db.prepare(SCHEMA).run();
   const { results } = await db.prepare("PRAGMA table_info(mezipamet)").all();
-  if (!results.some((c) => c.name === "zamek")) await db.prepare("ALTER TABLE mezipamet ADD COLUMN zamek INTEGER").run();
+  // Souběžný první běh může sloupec přidat dřív – „duplicate column“ je pak v pořádku, jiná chyba se nahlásí.
+  if (!results.some((c) => c.name === "zamek")) await db.prepare("ALTER TABLE mezipamet ADD COLUMN zamek INTEGER").run()
+    .catch((e) => { if (!/duplicate column/i.test(String(e?.message || e))) throw e; });
   hotovo = true;
 }
 
@@ -86,7 +88,9 @@ export function zMezipameti(db, klic, maxMs, vypocet) {
     // Neexistující řádek nejprve založíme se zámkem. Při souběhu vyhraje právě jeden INSERT.
     if (!r) {
       const vlozeni = await db.prepare("INSERT OR IGNORE INTO mezipamet (klic, data, cas, zamek) VALUES (?, 'null', 0, ?)")
-        .bind(klic, ted).run().catch(() => null);
+        .bind(klic, ted).run().catch((e) => ({ chyba: e }));
+      // Zápis do D1 nejde (např. vyčerpaný denní limit zápisů) → spočítat bez mezipaměti, ne vracet 503 (audit 2026-12-03).
+      if (vlozeni?.chyba) { console.warn("mezipaměť bez zápisu:", String(vlozeni.chyba?.message || vlozeni.chyba)); return vypocet(); }
       if (vlozeni?.meta?.changes) return vypocitej(db, klic, vypocet, ted, null);
       r = await nacti(db, klic).catch(() => null);
       stara = parsuj(r);
@@ -103,7 +107,12 @@ export function zMezipameti(db, klic, maxMs, vypocet) {
     // Atomické převzetí uvolněného nebo vypršelého zámku (platí i pro prázdný cold-cache řádek).
     const token = Date.now();
     const z = await db.prepare("UPDATE mezipamet SET zamek = ? WHERE klic = ? AND (zamek IS NULL OR zamek < ?)")
-      .bind(token, klic, token - ZAMEK_MS).run().catch(() => null);
+      .bind(token, klic, token - ZAMEK_MS).run().catch((e) => ({ chyba: e }));
+    if (z?.chyba) {
+      // Zámek nejde zapsat (limit zápisů D1): stará data jsou lepší než nic, jinak výpočet bez ukládání.
+      console.warn("mezipaměť bez zápisu:", String(z.chyba?.message || z.chyba));
+      return stara !== null ? stara : vypocet();
+    }
     if (!z?.meta?.changes) {
       const aktualni = await nacti(db, klic).catch(() => null);
       const data = parsuj(aktualni);

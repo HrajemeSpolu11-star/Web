@@ -44,7 +44,8 @@ import { apiHitparada, poziceStreamera, historieHryVHitparade } from "./hitparad
 import { apiZprava } from "./zprava.js";
 import { pondeli, isoTyden } from "./statistiky.js";
 import { apiWishlist } from "./wishlist.js";
-import { smiIp, rezervujVerejneZapisy, pridejHlavicky } from "./ochrana.js";
+import { smiIp, rezervujVerejneZapisy, verejneZapisyPovoleny, usporaVerejnych, pridejHlavicky, CRONY_STOP } from "./ochrana.js";
+import { meranaDB, ulozMereni, zapisyCelkem } from "./mereni.js";
 
 const PLATFORMY = new Set(["PC", "PS5", "Xbox", "Switch"]);
 const ZDROJ_PODLE_ID = Object.fromEntries(ZDROJE.map((z) => [z.id, z]));
@@ -491,11 +492,10 @@ async function verejneApi(request, env, ctx, url) {
   // Drahé adresy (stahují ze Steamu/IGDB a ukládají do D1): nejvýš 30 nových (necachovaných) požadavků za minutu z jedné IP.
   // Libovolná čísla her (/api/hra-steam/123…) by jinak obešla mezipaměť a vyčerpala denní limit zápisů (audit 2026-11-29).
   if (/^\/api\/(hra-steam\/|hra\/|databaze|srovnani|wishlist|co-hrat|ceny-obchodu\/|steam-hry|moje-hry|cestina|streamer-extra\/)/.test(url.pathname)) {
-    if (!await smiIp(env, "LIMIT_DRAHE", request, "drahe")) return json({ chyba: "Moc požadavků najednou, zkus to za minutu." }, 429, 0, { "Retry-After": "60" });
-    // Wishlist může přidat až 500 řádků do steam_hry a dalších 500 do sledovane.
-    const odhadZapisu = url.pathname === "/api/wishlist" ? 1000 : 1;
-    const zapisovyRozpocet = await verejneZapisyPovoleny(env.DB, odhadZapisu).catch(() => false);
-    if (zapisovyRozpocet) pripisVerejne(env.DB, ctx, odhadZapisu);
+    if (!await smiIp(env, "LIMIT_DRAHE", request, "drahe", true)) return json({ chyba: "Moc požadavků najednou, zkus to za minutu." }, 429, 0, { "Retry-After": "60" });
+    // Obnoví stav pojistky (změřené zápisy dne); při vyčerpání se nepovinné ukládání přeskočí (usporaVerejnych).
+    // Seznam přání si rozpočet hlídá sám (až 1 000 řádků) – tady se nic nerezervuje dvakrát.
+    await verejneZapisyPovoleny(env.DB, 1).catch(() => true);
   }
 
   // Když jsou data o streamerech starší než 10 min, stáhnou se hned z Twitche (na pozadí).
@@ -647,7 +647,7 @@ function zamceno(duvod) {
   });
 }
 
-export default {
+const aplikace = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
@@ -738,13 +738,13 @@ export default {
         behUlohy(env, "twitch", async () => { await sberTwitch(env); return stav("twitch_stav"); }, (s) => {
           if (s.ok === false) throw new Error(s.chyba || "neznámá chyba");
           return `Na Twitchi našla ${pl(s.zivych || 0, "živý český stream", "živé české streamy", "živých českých streamů")}, obnovila ${pl(s.profilu || 0, "profil", "profily", "profilů")}.` +
-            (s.zapisy_dnes ? ` Zápisy do databáze dnes: ${Number(s.zapisy_dnes).toLocaleString("cs-CZ")} ze 100 000${s.uspora ? " – úsporný režim" : ""}.` : "");
+            (s.zapisy_dnes || s.zapisy_celkem ? ` Zápisy do databáze dnes: celkem ${Number(s.zapisy_celkem || s.zapisy_dnes).toLocaleString("cs-CZ")} ze 100 000 (z toho sběr streamerů ${Number(s.zapisy_dnes || 0).toLocaleString("cs-CZ")})${s.uspora ? " – úsporný režim" : ""}.` : "");
         }),
         behUlohy(env, "kick", async () => { await sberKick(env); return stav("kick_stav"); }, (s) => {
           if (s.ok === false) throw new Error(s.chyba || "neznámá chyba");
           return `Na Kicku našla ${pl(s.zivych || 0, "živý český stream", "živé české streamy", "živých českých streamů")}` +
             `${s.api ? ` (API ${s.api}${s.uplne === false ? ", možná ne všechny – API víc nevrátí" : ""})` : ""}.` +
-            (s.zapisy_dnes ? ` Zápisy do databáze dnes: ${Number(s.zapisy_dnes).toLocaleString("cs-CZ")} ze 100 000${s.uspora ? " – úsporný režim" : ""}.` : "");
+            (s.zapisy_dnes || s.zapisy_celkem ? ` Zápisy do databáze dnes: celkem ${Number(s.zapisy_celkem || s.zapisy_dnes).toLocaleString("cs-CZ")} ze 100 000 (z toho sběr streamerů ${Number(s.zapisy_dnes || 0).toLocaleString("cs-CZ")})${s.uspora ? " – úsporný režim" : ""}.` : "");
         }),
       ]));
     } else if (event.cron === CRON_PSANI) {
@@ -813,5 +813,29 @@ export default {
         `Prošla ${pl(v.zdroju.length, "herní web", "herní weby", "herních webů")} (${v.zdroju.join(", ")}), našla ${pl(v.cerstvych, "čerstvou zprávu", "čerstvé zprávy", "čerstvých zpráv")}.` +
         `${v.chybne.length ? ` Nedostupné: ${v.chybne.join(", ")}.` : ""}`));
     }
+  },
+};
+
+// ---------- Vstup Workeru: měření všech zápisů do D1 (src/mereni.js, audit 2026-12-03) ----------
+// env.DB se obalí měřením a sliby z ctx.waitUntil se posbírají, aby se změřené zápisy uložily až po doběhnutí všech úloh.
+function obalKontext(ctx) {
+  const sliby = [];
+  return { sliby, ctx: { waitUntil: (p) => { sliby.push(p); ctx.waitUntil(p); }, passThroughOnException: () => ctx.passThroughOnException?.(), props: ctx.props } };
+}
+export default {
+  async fetch(request, env, ctx) {
+    const e = { ...env, DB: meranaDB(env.DB) }, k = obalKontext(ctx);
+    try { return await aplikace.fetch(request, e, k.ctx); }
+    finally { ctx.waitUntil(Promise.allSettled(k.sliby).then(() => ulozMereni(e.DB))); }
+  },
+  async scheduled(event, env, ctx) {
+    const e = { ...env, DB: meranaDB(env.DB) }, k = obalKontext(ctx);
+    // Blízko denního limitu zápisů běží jen sběr streamerů (ten má vlastní úsporný režim); ostatní Crony počkají na nový den.
+    if (event.cron !== CRON_TWITCH && await zapisyCelkem(e.DB).catch(() => 0) >= CRONY_STOP) {
+      console.warn(`Cron ${event.cron} přeskočen – dnes už ${CRONY_STOP}+ zápisů do D1`);
+      return;
+    }
+    try { await aplikace.scheduled(event, e, k.ctx); }
+    finally { ctx.waitUntil(Promise.allSettled(k.sliby).then(() => ulozMereni(e.DB, true))); }
   },
 };

@@ -8,6 +8,32 @@
 
 ---
 
+
+## 2026-12-03 – Oprava nefunkčního nasazení po změnách z jiného AI nástroje + měření všech zápisů D1
+**Co se stalo:** pushe z 1. 12. (2 commity z jiného AI nástroje) nešly sestavit: `src/hra-data.js` a `src/index.js` volaly
+funkce `usporaVerejnych`, `verejneZapisyPovoleny`, `pripisVerejne`, které z `src/ochrana.js` zmizely. Cloudflare build skončil
+chybou „No matching export“, takže **web od 1. 12. běžel dál na verzi z 29. 11.** – nic nespadlo, ale nic nového se nenasadilo.
+
+**Opravy:**
+- Build znovu prochází (ověřeno `wrangler deploy --dry-run`); funkce pojistky vráceny a sjednoceny s novou `rezervujVerejneZapisy`.
+- Seznam přání už nerezervuje rozpočet dvakrát.
+- **Nové `src/mereni.js`: měří VŠECHNY zápisy do D1** (každý dotaz, včetně Cronů a indexů – `meta.rows_written`).
+  Dřív se počítaly jen zápisy sběru streamerů, a proto 29. 11. denní limit 100 000 přetekl bez varování.
+  Pojistky podle skutečného součtu: 70 000 úsporný sběr streamerů, 80 000 stop veřejným zápisům,
+  90 000 pozastavení vedlejších Cronů (běží jen sběr streamerů). Deník na `/stav` ukazuje celkový počet.
+- Mezipaměť: při vyčerpaném limitu zápisů vrátí stará data nebo spočítá výsledek bez ukládání (předtím by stránky
+  vracely 503 „přepočítává se“). Souběžné přidání sloupce `zamek` už nehází chybu.
+- Limit na IP: když limit nejde ověřit, stránky her a hledání se dál zobrazují (dřív by se zablokovaly);
+  u zápisů a hesel do adminu zůstává „radši odmítnout“.
+- AI psaní článků: podklady z cizích webů jsou výslovně označené jako nedůvěryhodná data (ochrana proti vloženým
+  pokynům v textu článku); kontrola faktů hlásí i reklamu a vložené příkazy.
+- Nový `tools/kontrola.sh` – kontrola syntaxe a sestavení Workeru před pushem (pravidlo v `CLAUDE.md`).
+- README doplněné o všechny současné části webu.
+
+**Ponecháno ze změn z 1. 12. (ověřeno jako správné):** atomická rezervace pro formuláře, živý seznam rozlišuje výpadek
+API od prázdné scény, oprava SQL u řazení streamerů (chyběl parametr), Steam trendy uchovávají nejvyšší denní špičku,
+zpřesněná stránka `/soukromi`, dokumentace.
+
 ## 2026-12-01 – Druhá fáze stabilizace: atomický rozpočet D1 a zámky mezipaměti
 - **D1 rozpočet je skutečná brána**: veřejné zápisy už pouze nezapočítávají operaci; před spuštěním handleru si atomicky rezervují rozpočet v D1. Při limitu nebo chybě databáze se handler nespustí a API vrátí 503.
 - Veřejné rezervace mají samostatný denní čítač vedle skutečných zápisů sběru, aby se odhady po pozdějším zapsání počítadla sběru nezdvojily. Rezervace pokrývá anketu, POST trasy Push, první vytvoření VAPID klíče a wishlist/knihovnu.

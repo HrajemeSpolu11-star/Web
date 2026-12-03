@@ -165,6 +165,8 @@ export async function apiPrehled(env, naStreamera) {
 // a připíše je k dennímu součtu. Nad hranicí ÚSPORA se přepne do úsporného režimu: statistiky (snímky, hodiny u her) jen
 // u streamů se 3+ diváky – živý seznam streamerů se zapisuje dál. Zapsané řádky jsou vidět v deníku na /stav.
 export const USPORA_OD = 55000;
+// Úsporný režim i podle CELKOVÉHO změřeného součtu zápisů dne (src/mereni.js – všechny úlohy dohromady).
+export const USPORA_CELKEM = 70000;
 export const zapsanoVDavce = (vysledky) => (Array.isArray(vysledky) ? vysledky : []).reduce((a, r) => a + (Number(r?.meta?.rows_written) || 0), 0);
 export async function zapisyDnes(db, den) {
   const r = await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = ?").bind(`zapisy_${den}`).first();

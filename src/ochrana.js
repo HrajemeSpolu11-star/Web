@@ -23,47 +23,31 @@ export function pridejHlavicky(h) {
 // ---------- Limit na IP adresu ----------
 // env.LIMIT_ZAPIS (POST: upozornění, anketa, přihlášení do adminu) a env.LIMIT_DRAHE (stránky her a hledání, které stahují
 // data ze Steamu/IGDB a zapisují do D1). Počítá se jen to, co nešlo z mezipaměti.
-export async function smiIp(env, binding, request, druh) {
+// pokudChybi: co vrátit, když limit nejde ověřit. Zápisy a hesla = false (radši odmítnout), čtení stránek her = true
+// (výpadek limitu nesmí zablokovat celý web – audit 2026-12-03).
+export async function smiIp(env, binding, request, druh, pokudChybi = false) {
   const rl = env[binding];
-  if (!rl?.limit) return false;
+  if (!rl?.limit) return pokudChybi;
   const ip = request.headers.get("CF-Connecting-IP") || "?";
   try { return (await rl.limit({ key: `${druh}:${ip}` })).success !== false; } catch (e) {
     console.warn(`rate limit ${binding} nedostupný:`, String(e?.message || e));
-    return false;
+    return pokudChybi;
   }
 }
 
 // ---------- Pojistka denního limitu zápisů D1 ----------
-// Každý veřejný zápis si předem atomicky odečte odhad z denního rozpočtu.
-// Oddělený čítač zabrání dvojímu započítání poté, co sběr zapíše skutečné řádky do zapisy_<den>.
-export const VEREJNE_STOP = 85000;
-const klicVerejnych = (den) => `verejne_zapisy_${den}`;
+// Počítá se SKUTEČNÝ součet všech zápisů dne (src/mereni.js – každý dotaz přes env.DB se měří, včetně Cronů).
+// Nad VEREJNE_STOP veřejné adresy nezapisují: formuláře (anketa, upozornění, seznam přání) odpoví „zkus to zítra“
+// a stránky her se jen zobrazí bez ukládání. Nad CRONY_STOP se pozastaví i vedlejší Crony (obchody, RSS, patche…),
+// aby zbylo na sběr streamerů. (Audit 2026-12-03: předchozí verze počítala jen zápisy sběru streamerů.)
+import { zapisyCelkem, zapisyCelkemOdhad } from "./mereni.js";
+export const VEREJNE_STOP = 80000;
+export const CRONY_STOP = 90000;
 
-export async function rezervujVerejneZapisy(db, odhad = 1) {
-  const den = denPraha(Date.now());
-  const potreba = Math.max(1, Math.ceil(Number(odhad) || 1));
-  // +2 konzervativně pokrývá vlastní UPDATE čítače a jeho případnou denní inicializaci.
-  const jednotky = potreba + 2;
-  const klic = klicVerejnych(den);
-  const klicSkutecnych = `zapisy_${den}`;
-
-  try {
-    // Inicializace je bezpečná i při souběhu: INSERT OR IGNORE ponechá jediný čítač dne.
-    await db.prepare("INSERT OR IGNORE INTO nastaveni (klic, hodnota, plati_do) VALUES (?, '0', ?)")
-      .bind(klic, Date.now() + 3 * 86400e3).run();
-
-    // Jediný podmíněný UPDATE je atomická rezervace. D1 serializuje zápisy; souběžné požadavky
-    // proto nemohou oba spotřebovat stejný zbytek. Čítač sběru se kontroluje v téže SQL operaci.
-    const rezervace = await db.prepare(`UPDATE nastaveni
-      SET hodnota = CAST(CAST(hodnota AS INTEGER) + ? AS TEXT), plati_do = ?
-      WHERE klic = ?
-        AND CAST(hodnota AS INTEGER) + ? +
-          COALESCE((SELECT CAST(hodnota AS INTEGER) FROM nastaveni WHERE klic = ?), 0) <= ?
-      RETURNING hodnota`)
-      .bind(jednotky, Date.now() + 3 * 86400e3, klic, jednotky, klicSkutecnych, VEREJNE_STOP).first();
-    return !!rezervace;
-  } catch (e) {
-    console.warn("nelze rezervovat denní rozpočet D1:", String(e?.message || e));
-    return false;
-  }
+export async function verejneZapisyPovoleny(db, odhad = 1) {
+  return (await zapisyCelkem(db).catch(() => 0)) + Math.max(1, Number(odhad) || 1) <= VEREJNE_STOP;
 }
+// Kompatibilní název (používá wishlist a POST formuláře).
+export const rezervujVerejneZapisy = verejneZapisyPovoleny;
+// Synchronní dotaz pro nepovinné zápisy (stav z posledního čtení, nejvýš 30 s starý).
+export const usporaVerejnych = () => zapisyCelkemOdhad() >= VEREJNE_STOP;
