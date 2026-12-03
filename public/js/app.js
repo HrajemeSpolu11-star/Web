@@ -1279,6 +1279,7 @@
     if (gc) graf(gc, hist.map((x) => ({ v: x.cena, d: new Date(x.den + "T12:00:00").toLocaleDateString(LOC, { day: "numeric", month: "numeric" }) })), "Vývoj ceny na Steamu");
     const poz = app.querySelector(".hra-pozadi img");
     if (poz) poz.addEventListener("error", () => poz.parentElement.remove(), { once: true });
+    barvyHry();
     const hwEl = document.getElementById("hw-hra"), pc = mujPc();
     if (hwEl && st?.pozadavky && (pc.gpu || pc.cpu || pc.ram)) nactiHw().then((H) => {
       if (document.getElementById("hw-hra") !== hwEl) return;
@@ -3005,6 +3006,7 @@
     doplnCenyObchodu(app);
     const poz = app.querySelector(".hra-pozadi img");
     if (poz) poz.addEventListener("error", () => poz.parentElement.remove(), { once: true });
+    barvyHry();
     app.querySelectorAll("[data-barva]").forEach((el) => el.style.setProperty("--sk", barva(el.dataset.barva, "#ffc04d")));
     // Rozjede se mi to? – když má návštěvník uložený počítač, výsledek se ukáže rovnou.
     const hwEl = document.getElementById("hw-hra"), pc = mujPc();
@@ -3692,9 +3694,129 @@
   });
   addEventListener("popstate", route);
 
+  // ---------- Pruh „Právě teď“ (2026-12-03) ----------
+  // Tenký běžící pruh pod hlavičkou na každé stránce: kdo je teď živě a co se děje ve hrách (z herního radaru).
+  // Nic nevymýšlí – bere jen data, která web už má (/api/zive a /api/radar). Bez zápisů do databáze.
+  // Pruh jde zastavit (WCAG 2.2.2), při najetí myší nebo fokusu stojí a při „omezit pohyb“ se neposouvá vůbec.
+  let pruhKlic = "", pruhRadarPokus = 0;
+  async function pruhRadar() {
+    if (state.radar && Date.now() - (state.radarCas || 0) < 6e5) return;
+    if (Date.now() - pruhRadarPokus < 6e5) return; // po chybě to znovu zkusíme až za 10 min
+    pruhRadarPokus = Date.now();
+    try {
+      // Bez „no-store“: prohlížeč smí použít svou 10min mezipaměť, takže pruh na každé stránce nezatěžuje Worker.
+      const r = await fetch(`${C.api || "/api"}/radar`, { signal: AbortSignal.timeout ? AbortSignal.timeout(LIMIT_API_MS) : undefined });
+      if (r.ok) { const d = await r.json(); if (Array.isArray(d?.udalosti)) { state.radar = d; state.radarCas = Date.now(); } }
+    } catch {}
+  }
+  const IKONA_PRUHU = { rekord: "🏆", zdarma: "🎁", cena: "💸", vydani: "🚀", trend: "🔥", aktualizace: "🛠️", vyroci: "🎂" };
+  function polozkyPruhu() {
+    const ted = Date.now(), zive = (state.zive?.streamy || []).filter((s) => s.hra);
+    const nove = zive.filter((s) => s.zacatek && ted - Date.parse(s.zacatek) < 20 * 60e3).slice(0, 3);
+    const live = [
+      ...nove.map((s) => ({ ikona: "🔴", stitek: "Nově živě", jmeno: s.jmeno, text: `hraje ${s.hra} · ${num(s.divaci)} diváků`, odkaz: profilUrl(s), zivy: true })),
+      ...zive.filter((s) => !nove.includes(s)).slice(0, 4).map((s) => ({ ikona: "📺", jmeno: s.jmeno, text: `hraje ${s.hra} · ${num(s.divaci)} diváků`, odkaz: profilUrl(s) })),
+    ];
+    const n = {};
+    const radar = (state.radar?.udalosti || []).filter((u) => IKONA_PRUHU[u.typ] && ted - Date.parse(u.cas) < 48 * 3600e3
+      && (n[u.typ] = (n[u.typ] || 0) + 1) <= (u.typ === "aktualizace" ? 2 : 3)).slice(0, 7).map((u) => {
+      const venku = /^https?:/i.test(u.odkaz || "");
+      return { ikona: IKONA_PRUHU[u.typ], text: textRadaru(u)[0], odkaz: venku ? bezpecnaUrl(u.odkaz) : vnitrni(u.odkaz, "/radar"), venku };
+    });
+    // Střídavě živé streamy a dění ve hrách, ať pruh není jednotvárný.
+    const vse = [];
+    for (let i = 0; i < Math.max(live.length, radar.length); i++) { if (live[i]) vse.push(live[i]); if (radar[i]) vse.push(radar[i]); }
+    return vse.slice(0, 14);
+  }
+  function vykresliPruh() {
+    const el = document.getElementById("pruh");
+    if (!el) return;
+    const pol = polozkyPruhu(), klic = pol.map((p) => p.text + p.jmeno).join("|");
+    if (klic === pruhKlic) return; // stejný obsah → animace běží dál bez trhnutí
+    pruhKlic = klic;
+    if (pol.length < 2) { el.hidden = true; el.textContent = ""; return; }
+    const html = (kopie) => pol.map((p) => `<a class="pruh-p${p.zivy ? " pruh-novy" : ""}" href="${esc(p.odkaz)}"${p.venku ? ` target="_blank" rel="noopener noreferrer"` : ""}${kopie ? ` tabindex="-1"` : ""}>
+      <span class="pruh-ik" aria-hidden="true">${p.ikona}</span>${p.stitek ? `<span class="pruh-st">${esc(p.stitek)}</span>` : ""}${p.jmeno ? `<b>${esc(p.jmeno)}</b>` : ""}<span>${esc(p.text)}</span></a>`).join("");
+    let stoji = false;
+    try { stoji = localStorage.getItem("hp_pruh_stop") === "1"; } catch {}
+    el.innerHTML = `<span class="pruh-stitek"><span class="zivy-bod" aria-hidden="true"></span><span class="pruh-stitek-t">Právě teď</span></span>
+      <div class="pruh-okno"><div class="pruh-pas">${html(false)}<span class="pruh-kopie" aria-hidden="true">${html(true)}</span></div></div>
+      <button type="button" class="pruh-stop" aria-pressed="${stoji}" aria-label="${stoji ? "Spustit pruh" : "Zastavit pruh"}" title="${stoji ? "Spustit pruh" : "Zastavit pruh"}">${stoji ? "▶" : "❚❚"}</button>`;
+    el.classList.toggle("stoji", stoji);
+    el.hidden = false;
+    // Rychlost ~45 px/s bez ohledu na délku obsahu (CSSOM – CSP nepovoluje inline styly v HTML).
+    const pas = el.querySelector(".pruh-pas");
+    requestAnimationFrame(() => { pas.style.animationDuration = `${Math.max(20, Math.round(pas.scrollWidth / 2 / 45))}s`; });
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".pruh-stop");
+    if (!b) return;
+    const el = document.getElementById("pruh"), stoji = !el.classList.contains("stoji");
+    el.classList.toggle("stoji", stoji);
+    b.setAttribute("aria-pressed", String(stoji));
+    b.setAttribute("aria-label", stoji ? "Spustit pruh" : "Zastavit pruh");
+    b.title = stoji ? "Spustit pruh" : "Zastavit pruh";
+    b.textContent = stoji ? "▶" : "❚❚";
+    try { localStorage.setItem("hp_pruh_stop", stoji ? "1" : "0"); } catch {}
+  });
+
+  // ---------- Barvy podle hry (2026-12-03) ----------
+  // Stránka hry si vezme barvu z obrázku hry (zvýraznění, tlačítka, nadpisy) a pozadí se pomalu pohybuje.
+  // Hra bez oficiálního pozadí dostane rozmazaný obrázek hry; když obrázek barvu nedá (CORS), použije se barva hry z názvu.
+  function barvyHry() {
+    const str = app.querySelector(".hra-stranka");
+    if (!str) return;
+    let poz = app.querySelector(".hra-pozadi");
+    const zaloha = app.querySelector(".hra-hero-img, img.db-obal");
+    if (!poz && https(zaloha?.getAttribute("src"))) {
+      poz = document.createElement("div");
+      poz.className = "hra-pozadi hra-pozadi-obal"; poz.setAttribute("aria-hidden", "true");
+      const i = document.createElement("img"); i.alt = ""; i.referrerPolicy = "no-referrer"; i.src = zaloha.getAttribute("src");
+      poz.append(i); app.prepend(poz);
+    }
+    poz?.classList.add("hra-pozadi-pohyb");
+    const nastav = (r, g, b) => {
+      // Převod do HSL a úprava, aby barva byla dost sytá a světlá na tmavém pozadí (čitelnost).
+      const [h, s0] = (() => { const x = r / 255, y = g / 255, z = b / 255, mx = Math.max(x, y, z), mn = Math.min(x, y, z), d = mx - mn;
+        if (!d) return [0, 0]; const h = mx === x ? ((y - z) / d) % 6 : mx === y ? (z - x) / d + 2 : (x - y) / d + 4;
+        return [Math.round((h * 60 + 360) % 360), d / (1 - Math.abs(mx + mn - 1))]; })();
+      if (s0 < 0.12) return false; // šedivý obrázek – barvu radši nebrat
+      const s = Math.round(Math.min(90, Math.max(60, s0 * 100)));
+      str.style.setProperty("--accent", `hsl(${h} ${s}% 66%)`);
+      str.style.setProperty("--accent-ink", `hsl(${h} 60% 12%)`);
+      str.style.setProperty("--accent2", `hsl(${h} ${s}% 58%)`);
+      str.classList.add("hra-barvy");
+      return true;
+    };
+    const zNazvu = () => { const a = app.querySelector(".hra-hero[data-a], .hra-ikona[data-a]")?.dataset.a; const m = /^#([0-9a-f]{6})$/i.exec(a || "");
+      if (m) { const n = parseInt(m[1], 16); nastav(n >> 16, (n >> 8) & 255, n & 255); } };
+    const src = poz?.querySelector("img")?.getAttribute("src");
+    if (!https(src)) { zNazvu(); return; }
+    const img = new Image();
+    img.crossOrigin = "anonymous"; img.referrerPolicy = "no-referrer";
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas"); c.width = c.height = 24;
+        const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, 24, 24);
+        const d = x.getImageData(0, 0, 24, 24).data;
+        // Průměr nejsytějších pixelů (ne celkový průměr – ten bývá hnědošedý).
+        const px = [];
+        for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx > 40) px.push([mx - mn, r, g, b]); }
+        px.sort((a, b) => b[0] - a[0]);
+        const top = px.slice(0, Math.max(8, px.length / 6 | 0));
+        if (!top.length) return zNazvu();
+        const sum = top.reduce((a, p) => [a[0] + p[1], a[1] + p[2], a[2] + p[3]], [0, 0, 0]);
+        if (!nastav(...sum.map((v) => v / top.length))) zNazvu();
+      } catch { zNazvu(); } // obrázek bez CORS nejde přečíst
+    };
+    img.onerror = zNazvu;
+    img.src = src;
+  }
+
   async function nactiZive() {
     try { const z = await nacti("zive"); if (z && Array.isArray(z.streamy)) { state.zive = z; state.zive.nacteno = true; doplnStreamery(app, true); } } catch {}
     document.getElementById("live-count").textContent = state.zive.streamy.length || "";
+    vykresliPruh();
   }
 
   // Uvítání při první návštěvě: web otevřeně říká, že ho dělá AI.
@@ -3740,6 +3862,9 @@
     const vcas = await Promise.race([uvodni, new Promise((ok) => setTimeout(() => ok(null), 6000))]);
     if (vcas?.[0]?.status === "fulfilled" && Array.isArray(vcas[0].value)) state.clanky = vcas[0].value;
     route();
+    // Pruh „Právě teď“: radar se dotáhne až po vykreslení stránky, ať nezdržuje start.
+    setTimeout(async () => { await pruhRadar(); vykresliPruh(); }, 2500);
+    setInterval(async () => { if (document.hidden) return; await pruhRadar(); vykresliPruh(); }, 6e5);
     if (!vcas) uvodni.then(([c]) => {
       if (c.status === "fulfilled" && Array.isArray(c.value) && !state.clanky.length) { state.clanky = c.value; route(); }
     });

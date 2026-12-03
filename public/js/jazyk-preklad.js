@@ -181,7 +181,7 @@
     "Upozornit, až začne vysílat": ["Upozorniť, keď začne vysielať", "Notify me when live"], "Upozornění zapnutá": ["Upozornenia zapnuté", "Notifications on"],
     "Právě vysílá": ["Práve vysiela", "Live now"], "odvysíláno za 30 dní": ["odvysielané za 30 dní", "streamed in 30 days"], "rekord diváků": ["rekord divákov", "peak viewers"],
     "Vývoj sledujících": ["Vývoj sledujúcich", "Follower growth"], "Nejčastěji hrané hry": ["Najčastejšie hrané hry", "Most played games"], "Rozvrh streamů": ["Rozvrh streamov", "Stream schedule"],
-    "Nejlepší klipy za 30 dní": ["Najlepšie klipy za 30 dní", "Top clips (30 days)"], "Tvoji oblíbení": ["Tvoji obľúbení", "Your favourites"], "Teď se děje": ["Teraz sa deje", "Happening now"],
+    "Nejlepší klipy za 30 dní": ["Najlepšie klipy za 30 dní", "Top clips (30 days)"], "Tvoji oblíbení": ["Tvoji obľúbení", "Your favourites"], "Teď se děje": ["Teraz sa deje", "Happening now"], "Právě teď": ["Práve teraz", "Right now"], "Nově živě": ["Novo naživo", "Just live"], "Zastavit pruh": ["Zastaviť pruh", "Pause ticker"], "Spustit pruh": ["Spustiť pruh", "Play ticker"],
     "Streamer nenalezen.": ["Streamer sa nenašiel.", "Streamer not found."], "Zpět na seznam": ["Späť na zoznam", "Back to the list"],
     "Odebráno z oblíbených.": ["Odobraté z obľúbených.", "Removed from favourites."], "Nový oblíbený streamer": ["Nový obľúbený streamer", "New favourite streamer"],
     "Achievement: První oblíbený!": ["Achievement: Prvý obľúbený!", "Achievement: First favourite!"],

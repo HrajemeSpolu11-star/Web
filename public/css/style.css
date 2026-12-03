@@ -1728,3 +1728,38 @@ h1,h2,h3,.section-title{overflow-wrap:anywhere}
 /* Jednotný okraj karet: všechny karty mají stejný tenký rámeček jako slevy, servery, akce a panely
    (dřív ho některé měly a jiné ne). :where = barvy zvýraznění (např. důležitá zpráva) mají přednost. */
 :where(.card,.live-card,.milnik,.radar-r,.stat,.termin){border:1px solid var(--line)}
+
+/* ---------- Pruh „Právě teď“ (2026-12-03) ---------- */
+.pruh{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px 0 14px;background:linear-gradient(90deg,rgba(255,61,127,.14),rgba(155,92,255,.10) 40%,rgba(14,11,36,.6));border-bottom:1px solid var(--line);font-size:13.5px;overflow:hidden;position:relative;z-index:5}
+.pruh[hidden]{display:none}
+.pruh-stitek{flex:none;display:inline-flex;align-items:center;gap:7px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:11.5px;color:#fff}
+.pruh-stitek .zivy-bod{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--live);animation:pruh-blik 1.6s ease-in-out infinite}
+.pruh-okno{flex:1;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.pruh-pas{display:flex;width:max-content;animation:pruh-jede 60s linear infinite;will-change:transform}
+.pruh-kopie{display:contents}
+.pruh:hover .pruh-pas,.pruh:focus-within .pruh-pas,.pruh.stoji .pruh-pas{animation-play-state:paused}
+@keyframes pruh-jede{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes pruh-blik{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(255,61,127,.5)}50%{opacity:.75;box-shadow:0 0 0 5px rgba(255,61,127,0)}}
+.pruh-p{display:inline-flex;align-items:center;gap:6px;padding:0 20px 0 0;white-space:nowrap;color:var(--muted);text-decoration:none;line-height:38px}
+.pruh-p b{color:var(--text);font-weight:600}
+.pruh-p:hover>span:last-child,.pruh-p:focus-visible>span:last-child{color:var(--text);text-decoration:underline}
+.pruh-p::after{content:"";width:4px;height:4px;border-radius:50%;background:var(--line);margin-left:14px}
+.pruh-ik{font-size:14px}
+.pruh-st{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#fff;background:var(--live);border-radius:6px;padding:1px 6px;line-height:16px}
+.pruh-novy .pruh-st{animation:pruh-blik 1.6s ease-in-out infinite}
+.pruh-stop{flex:none;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font-size:11px;cursor:pointer;display:grid;place-items:center;padding:0}
+.pruh-stop:hover,.pruh-stop:focus-visible{color:var(--text);border-color:var(--accent2)}
+@media(max-width:640px){.pruh{height:34px;padding:0 6px 0 10px;font-size:12.5px;gap:8px}.pruh-p{line-height:34px}.pruh-stitek .pruh-stitek-t{display:none}}
+@media(prefers-reduced-motion:reduce){.pruh-pas{animation:none}.pruh-okno{overflow-x:auto;scrollbar-width:none}.pruh-okno::-webkit-scrollbar{display:none}.pruh-kopie{display:none}.pruh-stop{display:none}.pruh-stitek .zivy-bod,.pruh-novy .pruh-st{animation:none}}
+
+/* ---------- Barvy podle hry (2026-12-03) ---------- */
+.hra-pozadi-obal img{filter:blur(28px) saturate(1.3) brightness(.4);transform:scale(1.2)}
+.hra-pozadi-pohyb img{animation:hra-dych 38s ease-in-out infinite alternate}
+.hra-pozadi-obal.hra-pozadi-pohyb img{animation-name:hra-dych-obal}
+@keyframes hra-dych{from{transform:scale(1.04) translate(0,0)}to{transform:scale(1.12) translate(-1.5%,-1%)}}
+@keyframes hra-dych-obal{from{transform:scale(1.2) translate(0,0)}to{transform:scale(1.3) translate(-2%,-1.5%)}}
+.hra-barvy .section-title{color:color-mix(in srgb,var(--accent) 55%,var(--text))}
+.hra-barvy .hra-hero.s-obr{box-shadow:0 18px 60px -22px var(--accent2),0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
+.hra-barvy :where(.card,.stat,.obchod,.puls-blok){border-color:color-mix(in srgb,var(--accent) 24%,var(--line))}
+@media(prefers-reduced-motion:reduce){.hra-pozadi-pohyb img{animation:none}}
+.hra-barvy .hra-hero.s-obr{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 45%,#120d2c),color-mix(in srgb,var(--accent2) 14%,#0e0b24))!important} /* !important přebije barvu z názvu nastavenou přes JS */

@@ -11,6 +11,11 @@
 
 
 
+## 2026-12-03 – web víc žije: pruh „Právě teď“ a barvy podle hry (schválil Michal)
+- **Pruh „Právě teď“** pod hlavičkou na každé stránce: běžící přehled živých streamerů (štítek „Nově živě“ do 20 min od začátku) střídaný s děním z herního radaru (slevy, hry zdarma, vydání, rekordy, trendy). Jen existující data (`/api/zive`, `/api/radar` s mezipamětí prohlížeče 10 min), žádné zápisy do D1. Zastaví se myší/fokusem, tlačítkem natrvalo (`hp_pruh_stop`), při „omezit pohyb“ se neposouvá.
+- **Barvy podle hry** (`barvyHry()`): stránka hry bere zvýrazňovací barvu z obrázku hry (canvas, při CORS chybě barva z názvu), pomalý pohyb pozadí, hry bez pozadí ze Steamu dostanou rozmazaný obal.
+- Překlady SK/EN doplněny. Nic se neodebralo.
+
 ## 2026-12-03 – opravy podle druhého auditu (ChatGPT, ověřeno)
 - **Ochrana databáze se při chybě už neotvírá** (fail-closed): když počítadlo zápisů nejde přečíst, formuláře se odmítnou a vedlejší Crony přeskočí. Sběr streamerů a zobrazování stránek běží dál.
 - **Atomická rezervace rozpočtu** (`rezervujVerejneZapisy`, klíč `nastaveni.d1_rezervace_<UTC den>`): anketa, upozornění a importy seznamu přání/knihovny si rozpočet rezervují jedním podmíněným UPDATE, souběžné požadavky si nevezmou stejný zbytek.
