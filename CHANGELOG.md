@@ -12,6 +12,9 @@
 
 
 ## 2026-12-03 (3) – AI psaní: čistší text ze zdrojů
+- Pravidlo zdrojů (rozhodnutí Michala): zpráva z **oficiálního zdroje** (PlayStation Blog, Xbox Wire) s plným textem se může
+  zveřejnit sama i bez druhého webu. Ostatní zprávy dál potřebují plný text ze dvou různých webů. Kontrola faktů, kontrola
+  opisování a čísel platí pro všechny beze změny.
 - Při stahování textu cizího článku se přeskakují menu, patičky, boxy newsletteru, komentáře, sdílení, „související“
   a reklamy (`SKRYT_CASTI` v `src/psani.js`) a vyřadí se odstavce s výzvami („přihlas se k odběru“, „sleduj nás na Googlu“,
   „více najdeš zde“, cookies, copyright…) a úplně krátké řádky (`cistyText`). AI je dřív opisovala do článků a kontrola

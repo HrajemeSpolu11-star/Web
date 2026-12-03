@@ -218,8 +218,13 @@ async function napisClanekBezZamku(env, db, ted, limit, vynutit) {
   // Automaticky se zveřejní jen článek s pevnými podklady: aspoň jeden plný text zdroje (ne jen nadpis a perex)
   // a zprávu potvrzují aspoň 2 různé weby. Jinak čeká ke schválení. Kontrolu dělá stejná AI, proto tahle pojistka.
   // Přísněji (audit 27. 11.): plný text musí mít OBA hlavní zdroje z různých webů – jeden plný text + krátký perex nestačí.
-  if (texty.filter((t) => t && t.length >= 800).length < 2) problemy.push("podklady: plný text nemají aspoň dva zdroje (jen nadpis a perex)");
-  if (new Set(polozky.slice(0, 2).map((p) => p.zdroj_id)).size < 2) problemy.push("podklady: zprávu potvrzuje jen jeden web");
+  // Výjimka (rozhodnutí Michala 2026-12-03): oficiální zdroj (PlayStation Blog, Xbox Wire – OFICIALNI) s plným textem
+  // stačí sám – výrobce je primární zdroj. Ostatní zprávy dál potřebují plný text ze dvou různých webů.
+  const oficialniPlny = polozky.slice(0, 2).some((p, i) => OFICIALNI.has(p.zdroj_id) && (texty[i] || "").length >= 800);
+  if (!oficialniPlny) {
+    if (texty.filter((t) => t && t.length >= 800).length < 2) problemy.push("podklady: plný text nemají aspoň dva zdroje (jen nadpis a perex)");
+    if (new Set(polozky.slice(0, 2).map((p) => p.zdroj_id)).size < 2) problemy.push("podklady: zprávu potvrzuje jen jeden web");
+  }
   // Čísla v článku musí být v podkladech (stejná pojistka jako u ranního přehledu a aktualizací).
   const cislaZdroje = new Set((podklady.match(/\d+(?:[.,]\d+)?/g) || []).map((x) => x.replace(",", ".")));
   const cizi = [...`${cl.nadpis} ${cl.perex} ${cl.odstavce.join(" ")}`.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => m[0].replace(",", ".")).filter((c) => !cislaZdroje.has(c));
