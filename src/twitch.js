@@ -1,3 +1,4 @@
+import { pridejSloupec } from "./migrace.js";
 // Sběr českých streamerů z oficiálního Twitch API (Helix).
 // Všechna čísla pocházejí přímo z Twitche – nic se neodhaduje ani negeneruje.
 import { zapisyCelkem } from "./mereni.js";
@@ -57,19 +58,16 @@ export async function zajistiSchemaTwitch(db) {
   // Migrace: sloupec platforma (twitch/kick). Index na login není unikátní – přejmenování účtů nesmí shodit zápis.
   const { results } = await db.prepare("PRAGMA table_info(streameri)").all();
   if (!results.some((c) => c.name === "platforma")) {
-    await db.batch([
-      db.prepare("ALTER TABLE streameri ADD COLUMN platforma TEXT NOT NULL DEFAULT 'twitch'"),
-      db.prepare("DROP INDEX IF EXISTS idx_streameri_login"),
-    ]);
+    await pridejSloupec(db, "streameri", "platforma TEXT NOT NULL DEFAULT 'twitch'");
+    await db.prepare("DROP INDEX IF EXISTS idx_streameri_login").run();
   }
   // Migrace: odkazy na sítě (ručně z adminu) a čas poslední obnovy rozvrhu.
   const sloupce = new Set(results.map((c) => c.name));
-  const pridat = [];
-  if (!sloupce.has("odkazy")) pridat.push(db.prepare("ALTER TABLE streameri ADD COLUMN odkazy TEXT"));
-  if (!sloupce.has("rozvrh_cas")) pridat.push(db.prepare("ALTER TABLE streameri ADD COLUMN rozvrh_cas INTEGER DEFAULT 0"));
+  // Po jednom a souběh-bezpečně (src/migrace.js): dřív jeden batch, kde souběžná migrace shodila všechny sloupce.
+  if (!sloupce.has("odkazy")) await pridejSloupec(db, "streameri", "odkazy TEXT");
+  if (!sloupce.has("rozvrh_cas")) await pridejSloupec(db, "streameri", "rozvrh_cas INTEGER DEFAULT 0");
   const sloupceHry = new Set((await db.prepare("PRAGMA table_info(hry)").all()).results.map((c) => c.name));
-  if (!sloupceHry.has("twitch_id")) pridat.push(db.prepare("ALTER TABLE hry ADD COLUMN twitch_id TEXT"));
-  if (pridat.length) await db.batch(pridat);
+  if (!sloupceHry.has("twitch_id")) await pridejSloupec(db, "hry", "twitch_id TEXT");
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_streameri_plogin ON streameri(platforma, login)").run();
   migraceHotova = true;
 }
@@ -161,7 +159,7 @@ export async function sberTwitch(env) {
     // Skutečně uplynulé minuty od minulého započteného běhu (0 = souběžný běh, statistiky nenavyšuje).
     const rytmus = rytmusZapisu(ted);
     const minut = rytmus.statistiky ? await rezervujMinuty(db, "twitch", ted, 60) : 0;
-    const dnes = await zapisyDnes(db, den).catch(() => 0), celkem = await zapisyCelkem(db).catch(() => 0), uspora = dnes > USPORA_OD || celkem > USPORA_CELKEM;
+    const dnes = await zapisyDnes(db, den).catch(() => 0), celkem = (await zapisyCelkem(db).catch(() => null)) ?? 0, uspora = dnes > USPORA_OD || celkem > USPORA_CELKEM;
     const prikazy = [...zmeny.prikazy, prikazScena(db, ted, "twitch", streamy), ...prikazyHryDen(db, ted, "twitch", streamy, (s) => s.game_name, minut)];
     const nove = new Set(zmeny.noveZive.map((z) => z.klic));
     const upsert = db.prepare(`

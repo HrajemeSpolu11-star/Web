@@ -1,3 +1,4 @@
+import { pridejSloupec } from "./migrace.js";
 // Sdílená mezipaměť v D1 pro drahé souhrny.
 // Zámek v D1 zajišťuje jediný výpočet napříč datacentry; Map navíc sdílí výpočet v jednom isolate.
 const SCHEMA = "CREATE TABLE IF NOT EXISTS mezipamet (klic TEXT PRIMARY KEY, data TEXT NOT NULL, cas INTEGER NOT NULL, zamek INTEGER)";
@@ -11,8 +12,7 @@ async function zajisti(db) {
   await db.prepare(SCHEMA).run();
   const { results } = await db.prepare("PRAGMA table_info(mezipamet)").all();
   // Souběžný první běh může sloupec přidat dřív – „duplicate column“ je pak v pořádku, jiná chyba se nahlásí.
-  if (!results.some((c) => c.name === "zamek")) await db.prepare("ALTER TABLE mezipamet ADD COLUMN zamek INTEGER").run()
-    .catch((e) => { if (!/duplicate column/i.test(String(e?.message || e))) throw e; });
+  if (!results.some((c) => c.name === "zamek")) await pridejSloupec(db, "mezipamet", "zamek INTEGER");
   hotovo = true;
 }
 

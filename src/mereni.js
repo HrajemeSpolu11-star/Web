@@ -81,7 +81,13 @@ export async function zapisyCelkem(db) {
   const den = denUtc();
   if (znamyStav.den === den && Date.now() - znamyStav.cas < 30e3) return znamyStav.n;
   const cista = db?.__puvodni || db;
-  const r = await cista.prepare("SELECT hodnota FROM nastaveni WHERE klic = ?").bind(KLIC(den)).first().catch(() => null);
+  let r;
+  try { r = await cista.prepare("SELECT hodnota FROM nastaveni WHERE klic = ?").bind(KLIC(den)).first(); }
+  catch (e) {
+    // Tabulka ještě neexistuje (nová databáze) = dnes nic nezapsáno. Jiná chyba → null a pojistky radši zastaví.
+    if (!/no such table/i.test(String(e?.message || e))) return null;
+    r = null;
+  }
   znamyStav = { den, n: (Number(r?.hodnota) || 0) + cekajici, cas: Date.now() };
   return znamyStav.n;
 }

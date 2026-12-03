@@ -41,9 +41,17 @@ Logy: Cloudflare → Workers & Pages → web → **Logs** (observability je zapn
 - Když něco stojí: podívej se do Cloudflare → Worker `web` → Logs, a do deníku (text chyby).
 
 
-## Veřejný rozpočet zápisů D1 (aktualizováno 2026-12-01)
-- Hranice veřejných operací je `VEREJNE_STOP = 85 000` jednotek za pražský den. Skutečné zápisy sběru se ukládají do `nastaveni.zapisy_<den>`; veřejné rezervace zvlášť do `nastaveni.verejne_zapisy_<den>`. Při kontrole se oba čítače sčítají, takže se veřejné operace po následném zápisu sběru nezapočítají dvakrát.
-- Každá veřejná operace nejprve provede atomický podmíněný UPDATE čítače rezervací. Dva souběžné požadavky si nemohou rezervovat stejný zbytek. Chyba D1 nebo překročení limitu znamená odmítnutí 503; žádný chráněný handler se nespustí.
-- Rezervaci používá POST ankety, všechny POST trasy Push, první GET klíče VAPID a import wishlistu/knihovny. Wishlist rezervuje až 1 000 jednotek; knihovna až 250 (max. 100 her). Rezervace je konzervativní odhad, ne přesný počet skutečně změněných řádků.
-- Čtecí API bez vedlejších zápisů zůstává dostupné. Úklid push zpráv a zrušení odběru se také rozpočítávají, protože zapisují do D1.
-- Rate-limit bindingy `LIMIT_ZAPIS` a `LIMIT_DRAHE` při chybě nebo chybějící konfiguraci chráněnou operaci odmítnou (429).
+## Rozpočet zápisů D1 (aktualizováno 2026-12-03 – platí tohle, ne starší popis)
+- **Měří se všechny zápisy** (`src/mereni.js` obaluje `env.DB` u každého požadavku i Cronu, sčítá `meta.rows_written`
+  vč. indexů). Součet dne je v `nastaveni.d1_zapisy_<YYYY-MM-DD>` – **UTC den**, protože D1 nuluje limit v 00:00 UTC (01:00 u nás v zimě).
+  Instance drží neuložené zápisy v paměti nejvýš ~30 s / 50 řádků, po Cronu se ukládá vždy → součet může chvíli zaostávat o desítky řádků.
+- **Hranice** (`src/ochrana.js`, `src/prehled.js`): **70 000** úsporný sběr streamerů · **80 000** `VEREJNE_STOP` – formuláře a importy
+  odmítnuty (503), stránky her se zobrazí bez ukládání · **90 000** `CRONY_STOP` – vedlejší Crony se přeskočí, běží jen sběr streamerů.
+- **Atomická rezervace** (`rezervujVerejneZapisy`): anketa, všechny POST trasy upozornění, import seznamu přání (1 000) a knihovny (250)
+  si nejdřív podmíněným `UPDATE` rezervují jednotky v `nastaveni.d1_rezervace_<UTC den>`; podmínka = změřeno + rezervace ≤ 80 000.
+  Dva souběžné požadavky si nevezmou stejný zbytek. Rezervace je horní odhad a do změřeného součtu se nepřičítá.
+- **Při chybě čtení počítadla se zavírá** (fail-closed): formuláře odmítnuty, vedlejší Crony přeskočeny. Sběr streamerů běží dál
+  (bere 0) – je to hlavní funkce webu a má vlastní ochranu.
+- Rate-limit bindingy: `LIMIT_ZAPIS` (formuláře, hesla do adminu) při chybě odmítá; `LIMIT_DRAHE` (stránky her, hledání) při chybě pustí
+  dál, aby výpadek limitu nezablokoval web.
+- Kontrola stavu: `/stav` → řádek Twitch/Kick „Zápisy do databáze dnes: celkem X ze 100 000 (z toho sběr streamerů Y)“.

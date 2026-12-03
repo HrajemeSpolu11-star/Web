@@ -32,9 +32,21 @@ export const ULOHY = {
   databaze: { nazev: "Databáze her (IGDB) a české popisy (AI)", interval: null, max: 48 * 60 },
 };
 
+// Veřejný deník (/stav) nesmí ukazovat technické detaily chyb (audit 2026-12-03): z textu se odstraní parametry adres
+// (mohly by nést klíče API), tokeny, dlouhé kódy a cesty v kódu. Pro ladění zůstávají celé chyby v logu Workeru (console.error).
+export function verejnyText(t) {
+  return String(t || "")
+    .replace(/https?:\/\/[^\s"')]+/gi, (u) => { try { return new URL(u).host; } catch { return "[adresa]"; } })
+    .replace(/\b(Bearer|Basic|key|token|secret|client_secret|access_token|api_key|apikey|password|heslo)\b\s*[:=]?\s*[^\s,;]+/gi, "$1 [skryto]")
+    .replace(/\b[A-Za-z0-9_\-]{32,}\b/g, "[skryto]")
+    .replace(/\bat\s+[^\s]+\.js:\d+(:\d+)?/g, "")
+    .replace(/\(?\bsrc\/[\w\/.-]+:\d+(:\d+)?\)?/g, "")
+    .slice(0, 300);
+}
+
 export async function zapis(db, uloha, ok, text) {
   await schema(db);
-  await db.prepare("INSERT INTO denik (cas, uloha, ok, text) VALUES (?, ?, ?, ?)").bind(Date.now(), uloha, ok ? 1 : 0, String(text || "").slice(0, 300)).run();
+  await db.prepare("INSERT INTO denik (cas, uloha, ok, text) VALUES (?, ?, ?, ?)").bind(Date.now(), uloha, ok ? 1 : 0, verejnyText(text)).run();
 }
 
 // Spustí úlohu a zapíše výsledek do deníku. popis(v) vrátí větu, nebo null = nezapisovat (např. „nic k práci“).
@@ -76,12 +88,12 @@ export async function apiStavSystemu(env) {
         : u.interval == null ? (!u.max || stari <= u.max ? "ok" : stari <= u.max * 2 ? "zpozdeni" : "stoji")
         : stari <= u.interval * 2.5 ? "ok" : stari <= u.interval * 6 ? "zpozdeni" : "stoji";
     }
-    return { id, nazev: u.nazev, interval: u.interval, stav, posledni: p ? new Date(p.cas).toISOString() : null, text: p?.text || "", chyb24: chyb.get(id) || 0 };
+    return { id, nazev: u.nazev, interval: u.interval, stav, posledni: p ? new Date(p.cas).toISOString() : null, text: verejnyText(p?.text), chyb24: chyb.get(id) || 0 };
   });
   return {
     vse_ok: ulohy.filter((u) => u.interval != null).every((u) => u.stav === "ok"),
     ulohy,
-    denik: log.results.map((r) => ({ cas: new Date(r.cas).toISOString(), uloha: r.uloha, nazev: ULOHY[r.uloha]?.nazev || r.uloha, ok: !!r.ok, text: r.text })),
+    denik: log.results.map((r) => ({ cas: new Date(r.cas).toISOString(), uloha: r.uloha, nazev: ULOHY[r.uloha]?.nazev || r.uloha, ok: !!r.ok, text: verejnyText(r.text) })),
     cas: new Date(ted).toISOString(),
   };
 }

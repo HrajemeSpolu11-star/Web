@@ -498,7 +498,9 @@ async function verejneApi(request, env, ctx, url) {
     if (!await smiIp(env, "LIMIT_DRAHE", request, "drahe", true)) return json({ chyba: "Moc požadavků najednou, zkus to za minutu." }, 429, 0, { "Retry-After": "60" });
     // Obnoví stav pojistky (změřené zápisy dne); při vyčerpání se nepovinné ukládání přeskočí (usporaVerejnych).
     // Seznam přání si rozpočet hlídá sám (až 1 000 řádků) – tady se nic nerezervuje dvakrát.
-    await verejneZapisyPovoleny(env.DB, 1).catch(() => true);
+    // Výsledek se tu záměrně nepoužije k odmítnutí: stránky her se mají zobrazit vždy. Volání jen obnoví stav pojistky
+    // (≤ 30 s starý) a nepovinné ukládání hned potom ho čte přes usporaVerejnych().
+    await verejneZapisyPovoleny(env.DB, 1).catch(() => false);
   }
 
   // Když jsou data o streamerech starší než 10 min, stáhnou se hned z Twitche (na pozadí).
@@ -834,8 +836,10 @@ export default {
   async scheduled(event, env, ctx) {
     const e = { ...env, DB: meranaDB(env.DB) }, k = obalKontext(ctx);
     // Blízko denního limitu zápisů běží jen sběr streamerů (ten má vlastní úsporný režim); ostatní Crony počkají na nový den.
-    if (event.cron !== CRON_TWITCH && await zapisyCelkem(e.DB).catch(() => 0) >= CRONY_STOP) {
-      console.warn(`Cron ${event.cron} přeskočen – dnes už ${CRONY_STOP}+ zápisů do D1`);
+    // Počítadlo nejde přečíst (D1 nedostupná) = taky přeskočit – vedlejší Cron by stejně nic nezapsal (fail-closed).
+    const celkem = event.cron === CRON_TWITCH ? 0 : await zapisyCelkem(e.DB).catch(() => null);
+    if (celkem === null || celkem >= CRONY_STOP) {
+      console.warn(`Cron ${event.cron} přeskočen – ${celkem === null ? "počítadlo zápisů nejde přečíst" : `dnes už ${CRONY_STOP}+ zápisů do D1`}`);
       return;
     }
     try { await aplikace.scheduled(event, e, k.ctx); }

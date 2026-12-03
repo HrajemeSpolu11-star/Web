@@ -1,3 +1,4 @@
+import { pridejSloupec } from "./migrace.js";
 // Upozornění „je živě“ přes Web Push – bez účtů a bez osobních údajů.
 // Push se posílá BEZ obsahu (nic se nešifruje); service worker si zprávu vyzvedne z /api/push/zpravy.
 // VAPID klíče si Worker vygeneruje sám při prvním použití a uloží do D1 (tabulka nastaveni).
@@ -25,7 +26,7 @@ export async function zajistiSchemaPush(db) {
   // Opakování doručení s prodlevou: počet neúspěchů a čas dalšího pokusu.
   const { results } = await db.prepare("PRAGMA table_info(push_odbery)").all();
   const ma = new Set(results.map((r) => r.name));
-  for (const sl of ["pokusy INTEGER DEFAULT 0", "dalsi_pokus INTEGER DEFAULT 0"]) if (!ma.has(sl.split(" ")[0])) await db.prepare(`ALTER TABLE push_odbery ADD COLUMN ${sl}`).run().catch(() => {});
+  for (const sl of ["pokusy INTEGER DEFAULT 0", "dalsi_pokus INTEGER DEFAULT 0"]) if (!ma.has(sl.split(" ")[0])) await pridejSloupec(db, "push_odbery", sl); // jen „duplicate column“ se toleruje (audit 2026-12-03)
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_push_zpravy_cekaji ON push_zpravy(odeslano, odber_id, id)").run().catch(() => {});
   schemaHotova = true;
 }
