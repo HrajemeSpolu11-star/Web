@@ -11,6 +11,13 @@
 
 
 
+## 2026-12-03 – Město české scény (/mesto) – na přání Michala rovnou nasazeno
+- Nová stránka **/mesto** (v sekci Streameři): česká scéna jako 3D město. Čtvrť = hra (8 největších + Ostatní hry), dům = streamer (výška podle sledujících), svítící okna a maják = právě vysílá. Auta v ulicích, den a noc podle času v Česku, otáčení a přiblížení prstem/myší, klik na dům otevře profil.
+- Data jen z `/api/zive` a `/api/streameri` (oficiální API Twitch/Kick), žádné zápisy do D1. Nevysílající streamer stojí ve čtvrti své poslední hry.
+- 3D: Three.js 0.187 + OrbitControls sbalené do `public/js/mesto3d.js` (~148 kB gzip, stahuje se jen na /mesto). Zdroj `tools/mesto/mesto3d.src.js`, sestavení `bash tools/mesto/sestav.sh`.
+- 2D náhrada (SVG) pro slabá zařízení, bez WebGL a při „omezit pohyb“; přepínač 2D/3D. Kreslí se jen když je město vidět.
+- SEO, sitemap, `run_worker_first`, překlady SK/EN. Nic se neodebralo.
+
 ## 2026-12-03 – web víc žije: pruh „Právě teď“ a barvy podle hry (schválil Michal)
 - **Pruh „Právě teď“** pod hlavičkou na každé stránce: běžící přehled živých streamerů (štítek „Nově živě“ do 20 min od začátku) střídaný s děním z herního radaru (slevy, hry zdarma, vydání, rekordy, trendy). Jen existující data (`/api/zive`, `/api/radar` s mezipamětí prohlížeče 10 min), žádné zápisy do D1. Zastaví se myší/fokusem, tlačítkem natrvalo (`hp_pruh_stop`), při „omezit pohyb“ se neposouvá.
 - **Barvy podle hry** (`barvyHry()`): stránka hry bere zvýrazňovací barvu z obrázku hry (canvas, při CORS chybě barva z názvu), pomalý pohyb pozadí, hry bez pozadí ze Steamu dostanou rozmazaný obal.

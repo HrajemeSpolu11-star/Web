@@ -251,3 +251,11 @@ Když se tam objeví, rozložit úlohy Cronu `7` podle sudé/liché hodiny.
 - Proč: 29. 11. 2026 přetekl denní limit, i když stará pojistka počítala jen zápisy sběru streamerů a veřejných formulářů.
 - Lokálně ověřeno: 2 000 veřejných požadavků + 47 fuzz vstupů zapsalo do D1 jen ~200 řádků (hlavně zakládání tabulek) –
   běžné prohlížení webu limit nevyčerpá; hlavní zapisovači jsou Crony.
+
+## Město české scény (/mesto, 2026-12-03)
+- Stránka v SPA (`strankaMesto` v `public/js/app.js`): data z `/api/zive` + `/api/streameri`, žádné zápisy.
+- 3D vykreslení je samostatný ES modul `public/js/mesto3d.js` (Three.js + OrbitControls, sestavený esbuildem z `tools/mesto/mesto3d.src.js`
+  skriptem `tools/mesto/sestav.sh`; výsledek se commituje). Načítá se dynamickým `import()` jen na /mesto, CSP `script-src 'self'` stačí.
+- Výkon: domy jsou 2 sloučené geometrie (svítící / tmavé), majáky InstancedMesh, světla Points – pár vykreslovacích volání.
+  Smyčka se zastaví, když město není vidět nebo je karta na pozadí; po odchodu ze stránky se vše uvolní (`zrus`).
+- 2D náhrada (SVG v app.js) při ≤2 jádrech/≤2 GB paměti, chybějícím WebGL, „omezit pohyb“ nebo volbě návštěvníka (`hp_mesto_2d`).
