@@ -222,11 +222,18 @@ async function napisClanekBezZamku(env, db, ted, limit, vynutit) {
   // stačí sám – výrobce je primární zdroj. Ostatní zprávy dál potřebují plný text ze dvou různých webů.
   const oficialniPlny = polozky.slice(0, 2).some((p, i) => OFICIALNI.has(p.zdroj_id) && (texty[i] || "").length >= 800);
   if (!oficialniPlny) {
-    if (texty.filter((t) => t && t.length >= 800).length < 2) problemy.push("podklady: plný text nemají aspoň dva zdroje (jen nadpis a perex)");
+    if (texty.filter((t) => t && t.length >= 800).length < 2) {
+      // Pro adminy: u kterého webu se plný text nepodařilo stáhnout (2026-12-04) – podle toho se dá opravit čtení webu.
+      const chybi = polozky.slice(0, 2).map((p, i) => (texty[i] || "").length < 800 ? `${ZDROJ[p.zdroj_id]?.nazev || p.zdroj_id} (${(texty[i] || "").length} znaků)` : "").filter(Boolean);
+      problemy.push(`podklady: plný text nemají aspoň dva zdroje (jen nadpis a perex)${chybi.length ? ` – nepodařilo se načíst: ${chybi.join(", ")}` : ""}`);
+    }
     if (new Set(polozky.slice(0, 2).map((p) => p.zdroj_id)).size < 2) problemy.push("podklady: zprávu potvrzuje jen jeden web");
   }
   // Čísla v článku musí být v podkladech (stejná pojistka jako u ranního přehledu a aktualizací).
   const cislaZdroje = new Set((podklady.match(/\d+(?:[.,]\d+)?/g) || []).map((x) => x.replace(",", ".")));
+  // Desetiletí: „1930s and '40s“ / „40s“ ve zdroji → v článku smí být „1940“ (2026-12-04, falešný poplach u Fourteen Years of Flames).
+  for (const m of podklady.matchAll(/(?:^|[^\d])'?(\d{2})s\b/g)) { cislaZdroje.add(`19${m[1]}`); cislaZdroje.add(`20${m[1]}`); }
+  for (const m of podklady.matchAll(/\b(1\d|20)(\d{2})s\b/g)) cislaZdroje.add(m[1] + m[2]);
   const cizi = [...`${cl.nadpis} ${cl.perex} ${cl.odstavce.join(" ")}`.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => m[0].replace(",", ".")).filter((c) => !cislaZdroje.has(c));
   if (cizi.length) problemy.push(`fakta: čísla, která nejsou v podkladech: ${[...new Set(cizi)].slice(0, 5).join(", ")}`);
   const zverejnit = env.PUBLIKOVAT === "auto" && problemy.length === 0;

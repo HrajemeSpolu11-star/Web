@@ -11,6 +11,10 @@
 
 
 
+## 2026-12-04 – AI psaní: přesnější kontrola čísel a důvod u chybějících podkladů
+- Kontrola čísel bere desetiletí ze zdroje („1930s and '40s“ → smí být 1940). Dřív falešný poplach.
+- Poznámka „plný text nemají aspoň dva zdroje“ nově říká, u kterého webu se text nepodařilo načíst a kolik znaků přišlo.
+
 ## 2026-12-04 – Groq převzal psaní (Michal nastavil GROQ_API_KEY)
 - `src/ai.js`: Groq (GPT OSS 120B) je hlavní model pro články, ranní přehled, patche a databázi her; Cloudflare Workers AI zůstává jen jako záloha.
 - Odolnost vůči limitům Groq zdarma (8 000 tokenů/min): odhad velikosti a rovnoměrné zkrácení textů zdrojů, výstup podle zbývajícího rozpočtu, při 429 čekání podle `retry-after` (max 25 s, 2×), při 413 zkrácení a nový pokus. Denní limit → rovnou záloha.
