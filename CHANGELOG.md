@@ -11,6 +11,11 @@
 
 
 
+## 2026-12-04 – oprava: hodinový speedrun držel starý 20h zámek
+
+- Kontrola 17:35: historie hráčů funguje (99 her za hodinu). Speedrun se po přechodu na hodinové běhy nespustil, protože zámek `speedrun_beh`
+  z první verze platil 20 h. Nový klíč zámku `speedrun_hod` (50 min) – další běh v nejbližší celou hodinu + 7 min.
+
 ## 2026-12-04 – Herní puls TV: obrázky her všude (přání Michala)
 
 - Karty mají velký širokoúhlý obrázek hry ze Steamu (`library_hero`, podle čísla hry), jinak obrázek z dat webu; fronta vpravo svislé obaly
