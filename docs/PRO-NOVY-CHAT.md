@@ -216,3 +216,5 @@ Nápad na později: IsThereAnyDeal API (zdarma s klíčem) pro ceny v dalších 
 - Klasický web zůstává hlavní. Další nápady pro Hernu: animace (LED, ventilátory), den/noc z okna, zvuky, rádio s ranním přehledem (Groq TTS), krabice her s obaly.
 
 - **4. 12. 12:01 Michal Hernu odmítl („je to k ničemu“) a nechal ji odebrat.** Archiv v `tools/herna/`. 3D vrstvy (Město, Herna) zatím NEnabízet znovu.
+
+- **Google Search Console** (4. 12.): web ověřen souborem `/googled8b360c29b8c39fa.html` (vrací Worker, `src/index.js`) – NEMAZAT. Další kroky: sitemap.xml v GSC, Seznam Webmaster, Bing (import z GSC).

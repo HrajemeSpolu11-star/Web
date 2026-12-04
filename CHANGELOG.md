@@ -11,6 +11,9 @@
 
 
 
+## 2026-12-04 – ověření webu v Google Search Console
+- Worker vrací ověřovací soubor `/googled8b360c29b8c39fa.html` (přidán do `run_worker_first`). **Nemazat** – bez něj Google ověření zruší.
+
 ## 2026-12-04 – Herna odebrána z webu (výslovný pokyn Michala)
 - Michal: „hernu dáme pryč… odstraň ho“. Odebráno: stránka `/herna`, tlačítko „Vstoupit do Herny“ na Domů, kód stránky z `app.js`, styly, `public/js/herna3d.js`,
   `/herna` v `src/seo.js` a `run_worker_first`. Archiv (zdroj 3D, kód stránky, styly) zůstává v `tools/herna/` pro případný návrat. Překlady zůstaly.

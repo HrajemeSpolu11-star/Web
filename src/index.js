@@ -704,6 +704,9 @@ const aplikace = {
       catch (e) { console.error("push api:", e); return json({ chyba: "Interní chyba" }, 500); }
     }
     if (url.pathname.startsWith("/api/")) return verejneApi(request, env, ctx, url);
+    // Ověření vlastnictví v Google Search Console (2026-12-04, Michal). Soubor musí zůstat, jinak ověření zanikne.
+    // Vrací ho Worker (ne statický soubor), protože Cloudflare by u .html adresy přesměroval na verzi bez přípony.
+    if (url.pathname === "/googled8b360c29b8c39fa.html") return new Response("google-site-verification: googled8b360c29b8c39fa.html", { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
     if (url.pathname === "/robots.txt") return robots(request);
     if (url.pathname === "/sitemap.xml") {
       // Mezipaměť na 6 h – sitemapu stahují roboti často a bez ní každé stažení čte ~15 tis. řádků (zátěžový test).
