@@ -1,3 +1,6 @@
+import { klicAi } from "./ai.js";
+import { denUtc, zapisyCelkem } from "./mereni.js";
+import { VEREJNE_STOP, CRONY_STOP } from "./ochrana.js";
 // API administrace – volá se jen po úspěšném ověření přes Cloudflare Access.
 import { napisClanek, PLATFORMY, TYPY, noveId, denPraha } from "./psani.js";
 import { zajistiSchema } from "./sber.js";
@@ -58,6 +61,21 @@ export async function adminApi(request, env, ctx, uzivatel) {
   } else if (request.method !== "GET") return json({ chyba: "Metoda není povolena" }, 405);
 
   await zajistiSchema(db);
+
+  // Přehled spotřeby limitů (2026-12-04): zápisy do D1 (měřené), AI přes Groq a Workers AI (měřené v src/ai.js), 7 dní zpět.
+  if (request.method === "GET" && cesta === "/limity") {
+    const dny = [...Array(7)].map((_, i) => denUtc(Date.now() - i * 86400e3));
+    const klice = dny.flatMap((d) => [`d1_zapisy_${d}`, klicAi(d)]);
+    const { results } = await (db.__puvodni || db).prepare(`SELECT klic, hodnota FROM nastaveni WHERE klic IN (${klice.map(() => "?").join(",")})`).bind(...klice).all();
+    const m = new Map(results.map((x) => [x.klic, x.hodnota]));
+    const ai = (d) => { try { return JSON.parse(m.get(klicAi(d)) || "{}"); } catch { return {}; } };
+    return json({
+      den: dny[0], groq: !!env.GROQ_API_KEY, model: env.GROQ_MODEL || "openai/gpt-oss-120b",
+      limity: { d1: 100000, groqPoz: 1000, groqTok: 200000, cfNeurony: 10000, verejneStop: VEREJNE_STOP, cronyStop: CRONY_STOP },
+      dny: dny.map((d, i) => ({ den: d, d1: Number(m.get(`d1_zapisy_${d}`)) || 0, ai: ai(d) })),
+      d1Ted: await zapisyCelkem(db).catch(() => null),
+    });
+  }
 
   if (request.method === "GET" && cesta === "/ja") return json({ email: uzivatel.email, publikovat: env.PUBLIKOVAT || "auto", groq: !!env.GROQ_API_KEY });
 

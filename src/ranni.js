@@ -37,7 +37,7 @@ Vrať JSON: {"body":[{"zprava":"z1","nadpis":"...","text":"..."}]}
 
 ZPRÁVY:
 ${seznam}` },
-  ]);
+  ], { ucel: "ranni" });
 
   const body = [];
   const pouzite = new Set();

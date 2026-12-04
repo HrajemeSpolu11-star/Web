@@ -11,6 +11,10 @@
 
 
 
+## 2026-12-04 – admin: Spotřeba limitů (D1, Groq, Workers AI)
+- Každé volání AI se měří (`src/ai.js`, `nastaveni.ai_<UTC den>`, JSON čítačů přičítaný atomicky přes json_set – 1 zápis na volání): požadavky a tokeny Groq a Workers AI, chyby, vyčerpání limitu, rozpis podle účelu (články, aktualizace, překlady, ranní přehled). Groq navíc hlásí zbývající požadavky v hlavičce – ukládá se taky.
+- Admin: rozbalovací panel „Spotřeba limitů dnes“ s pruhy (D1 zápisy, Groq požadavky/tokeny, záloha) a tabulkou 7 dní. API `GET /api/admin/limity`.
+
 ## 2026-12-04 – pruh „Právě teď“: profilovky streamerů
 - U streamerů (živě i rekordy z radaru) se místo ikonky ukazuje jejich profilovka (živí s červeným kroužkem). Bez profilovky zůstává ikonka.
 

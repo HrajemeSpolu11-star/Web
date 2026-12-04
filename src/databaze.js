@@ -163,7 +163,7 @@ export async function prelozHru(env, slug, d) {
   const { data, model } = await zeptejSe(env, [
     { role: "system", content: SYSTEM_PREKLAD },
     { role: "user", content: `POPIS:\n${d.popis_en || ""}\n\nPŘÍBĚH:\n${(d.pribeh_en || "").slice(0, 3000)}` },
-  ], { bezSlabych: true });
+  ], { bezSlabych: true, ucel: "preklady" });
   const popis = String(data?.popis || "").trim().slice(0, 5000), pribeh = String(data?.pribeh || "").trim().slice(0, 7000);
   // Pojistky: překlad nesmí být prázdný, nesmí obsahovat čísla, která v originálu nejsou, a nesmí být výrazně delší.
   const cisla = new Set(`${d.popis_en} ${d.pribeh_en}`.match(/\d+/g) || []);

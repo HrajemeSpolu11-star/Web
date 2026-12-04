@@ -238,7 +238,7 @@ export async function shrnPatch(env, kolik = 2) {
   if (!oprava) await db.batch([
     db.prepare("UPDATE patche SET stav = 'novy' WHERE stav = 'chyba' AND text IS NOT NULL AND shrnuti IS NULL"),
     db.prepare("INSERT OR REPLACE INTO nastaveni (klic, hodnota, plati_do) VALUES ('patche_oprava_ai', '1', 0)"),
-  ]);
+  ], { ucel: "patche" });
   const { results } = await db.prepare("SELECT * FROM patche WHERE stav = 'novy' AND datum > ? ORDER BY COALESCE(poradi, 9999) ASC, datum DESC LIMIT ?")
     .bind(Date.now() - 14 * DEN, kolik).all();
   if (!results.length) return { stav: "nic nového" };

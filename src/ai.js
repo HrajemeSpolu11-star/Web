@@ -1,6 +1,27 @@
 // Volání AI modelů. Hlavní: Groq (bezplatný tier). Záloha: Cloudflare Workers AI.
 // Model se dá vyměnit v wrangler.jsonc (GROQ_MODEL, CF_MODEL) bez úprav kódu.
 
+import { denUtc } from "./mereni.js";
+
+// ---------- Měření spotřeby AI (2026-12-04) ----------
+// Jeden řádek na UTC den: nastaveni.ai_<den> = JSON čítačů. Přičítá se atomicky jedním UPDATE s json_set (souběžné Crony
+// si čísla nepřepíšou). 1 zapsaný řádek na volání AI. Groq navíc v hlavičkách hlásí, kolik požadavků mu dnes zbývá.
+export const klicAi = (den = denUtc()) => `ai_${den}`;
+async function zapisSpotrebu(env, pole, hlavicky) {
+  const db = env.DB?.__puvodni || env.DB;
+  if (!db) return;
+  try {
+    const klic = klicAi();
+    await db.prepare("INSERT OR IGNORE INTO nastaveni (klic, hodnota, plati_do) VALUES (?, '{}', ?)").bind(klic, Date.now() + 40 * 86400e3).run();
+    const sety = [], hodnoty = [];
+    for (const [k, v] of Object.entries(pole)) { if (!/^[a-z_]{1,40}$/.test(k)) continue; sety.push(`'$.${k}', COALESCE(json_extract(hodnota, '$.${k}'), 0) + ?`); hodnoty.push(Math.round(Number(v) || 0)); }
+    for (const [k, v] of Object.entries(hlavicky || {})) { if (!/^[a-z_]{1,40}$/.test(k) || v == null) continue; sety.push(`'$.${k}', ?`); hodnoty.push(v); }
+    if (!sety.length) return;
+    await db.prepare(`UPDATE nastaveni SET hodnota = json_set(CASE WHEN json_valid(hodnota) THEN hodnota ELSE '{}' END, ${sety.join(", ")}) WHERE klic = ?`).bind(...hodnoty, klic).run();
+  } catch (e) { console.warn("měření AI:", e.message); } // měření nesmí shodit psaní
+}
+const ucelKlic = (u) => (/^[a-z]{1,20}$/.test(u || "") ? u : "jine");
+
 // Groq (zdarma): u gpt-oss-120b limit 8 000 tokenů za minutu (vstup + vyhrazený výstup), 1 000 požadavků a 200 000 tokenů za den.
 // Proto: 1) odhad velikosti a zkrácení podkladů, aby se požadavek do minutového limitu vešel; 2) při 429 počkat podle
 // hlavičky retry-after (max 25 s) a zkusit znovu; 3) při 413 (moc velké) zkrátit podklady a zkusit znovu. Až pak záloha Cloudflare.
@@ -33,12 +54,16 @@ async function groq(env, messages) {
     });
     if (r.ok) {
       const d = await r.json();
-      return { text: d.choices?.[0]?.message?.content || "", model: `groq:${model}` };
+      return { text: d.choices?.[0]?.message?.content || "", model: `groq:${model}`, tokeny: Number(d.usage?.total_tokens) || 0,
+        zbyva: Number(r.headers.get("x-ratelimit-remaining-requests")), limitPoz: Number(r.headers.get("x-ratelimit-limit-requests")) };
     }
     if (r.status === 429) {
       // Denní limit (retry-after v hodinách) nemá smysl čekat – rovnou záloha.
       const cekat = Number(r.headers.get("retry-after")) || 10;
-      if (cekat > 25 || pokus === 2) throw new Error(`Groq HTTP 429 (limit, čekat ${Math.round(cekat)} s)`);
+      if (cekat > 25 || pokus === 2) {
+        await zapisSpotrebu(env, { groq_limit_chyb: 1 }, cekat > 25 ? { groq_vycerpano: Date.now() } : null);
+        throw new Error(`Groq HTTP 429 (limit, čekat ${Math.round(cekat)} s)`);
+      }
       await spi(cekat * 1000 + 500);
       continue;
     }
@@ -62,7 +87,7 @@ async function workersAi(env, messages, volby = {}) {
       const text = typeof r?.response === "string" ? r.response : JSON.stringify(r?.response ?? "");
       if (!text) throw new Error("prázdná odpověď");
       vytahniJson(text); // ověřit, že je to JSON – jinak zkusit další model
-      return { text, model: `cf:${model}` };
+      return { text, model: `cf:${model}`, tokeny: Number(r?.usage?.total_tokens) || 0 };
     } catch (e) { chyby.push(`${model.split("/").pop()}: ${String(e.message || e).slice(0, 80)}`); }
   }
   throw new Error(chyby.join("; "));
@@ -76,14 +101,27 @@ export function vytahniJson(text) {
 
 // Zkusí Groq, při chybě Workers AI. Vrací { data (objekt z JSON), model }.
 export async function zeptejSe(env, messages, volby = {}) {
-  const chyby = [];
+  const chyby = [], u = ucelKlic(volby.ucel);
+  // Když Workers AI nevrátí počet tokenů, odhad podle délky textu (jen pro přehled v adminu).
+  const odhad = (r) => r.tokeny || odhadTokenu(messages) + Math.ceil(String(r.text || "").length / TOKEN_ZNAKU);
   if (env.GROQ_API_KEY) {
-    try { const r = await groq(env, messages); return { data: vytahniJson(r.text), model: r.model }; }
-    catch (e) { chyby.push(String(e.message || e)); }
+    try {
+      const r = await groq(env, messages);
+      const data = vytahniJson(r.text);
+      await zapisSpotrebu(env, { groq_poz: 1, groq_tok: odhad(r), [`${u}_poz`]: 1, [`${u}_tok`]: odhad(r) },
+        Number.isFinite(r.zbyva) ? { groq_zbyva: r.zbyva, groq_limit: Number.isFinite(r.limitPoz) ? r.limitPoz : null, groq_cas: Date.now() } : null);
+      return { data, model: r.model };
+    }
+    catch (e) { chyby.push(String(e.message || e)); await zapisSpotrebu(env, { groq_chyb: 1 }); }
   }
   if (env.AI) {
-    try { const r = await workersAi(env, messages, volby); return { data: vytahniJson(r.text), model: r.model }; }
-    catch (e) { chyby.push(String(e.message || e)); }
+    try {
+      const r = await workersAi(env, messages, volby);
+      const data = vytahniJson(r.text);
+      await zapisSpotrebu(env, { cf_poz: 1, cf_tok: odhad(r), [`${u}_poz`]: 1, [`${u}_tok`]: odhad(r) });
+      return { data, model: r.model };
+    }
+    catch (e) { chyby.push(String(e.message || e)); await zapisSpotrebu(env, { cf_chyb: 1 }); }
   }
   throw new Error("Žádný AI model nefungoval: " + (chyby.join("; ") || "není nastaven"));
 }

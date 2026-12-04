@@ -201,7 +201,7 @@ async function napisClanekBezZamku(env, db, ted, limit, vynutit) {
   const { data, model } = await zeptejSe(env, [
     { role: "system", content: SYSTEM_PSANI },
     { role: "user", content: `<podklady>\n${podklady}\n</podklady>\n\nNapiš článek jen z faktů v podkladech.` },
-  ], { bezSlabych: true });
+  ], { bezSlabych: true, ucel: "clanky" });
   const cl = vycisti(data);
 
   const problemy = kontrolaTextu(cl, podklady);
@@ -209,7 +209,7 @@ async function napisClanekBezZamku(env, db, ted, limit, vynutit) {
     const { data: k } = await zeptejSe(env, [
       { role: "system", content: SYSTEM_KONTROLA },
       { role: "user", content: `<podklady>\n${podklady}\n</podklady>\n\nČlánek:\n${cl.nadpis}\n${cl.perex}\n${cl.odstavce.join("\n")}` },
-    ], { bezSlabych: true });
+    ], { bezSlabych: true, ucel: "clanky" });
     if (k.v_poradku !== true) problemy.push(...(Array.isArray(k.problemy) && k.problemy.length ? k.problemy.map((p) => "fakta: " + String(p).slice(0, 200)) : ["kontrola faktů neprošla"]));
   } catch (e) {
     problemy.push("kontrolu faktů se nepodařilo provést");

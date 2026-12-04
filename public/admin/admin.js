@@ -194,6 +194,42 @@
   addEventListener("hashchange", route);
   document.querySelector('.tabs a[data-tab="novy"]').addEventListener("click", () => otevriEditor());
 
+  // ---------- Spotřeba limitů (2026-12-04) ----------
+  const cislo = (n) => Number(n || 0).toLocaleString("cs-CZ");
+  const radek = (nazev, hodnota, limit, pozn = "") => {
+    const pct = limit ? Math.min(100, Math.round((hodnota / limit) * 100)) : 0;
+    return `<div class="lim-radek${pct >= 80 ? " lim-hodne" : pct >= 50 ? " lim-pul" : ""}"><div class="lim-hlava"><b>${esc(nazev)}</b><span>${cislo(hodnota)}${limit ? ` z ${cislo(limit)} (${pct} %)` : ""}</span></div>
+      ${limit ? `<progress max="100" value="${pct}">${pct} %</progress>` : ""}${pozn ? `<small>${pozn}</small>` : ""}</div>`;
+  };
+  const UCELY = { clanky: "Články", patche: "Aktualizace her", preklady: "Překlady databáze", ranni: "Ranní přehled", jine: "Ostatní" };
+  async function nactiLimity() {
+    try {
+      const d = await api("/limity"), dnes = d.dny[0], ai = dnes.ai || {}, L = d.limity;
+      const d1 = d.d1Ted ?? dnes.d1;
+      const casGroq = ai.groq_cas ? new Date(ai.groq_cas).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" }) : "";
+      const ucely = Object.keys(UCELY).filter((u) => ai[`${u}_poz`]).map((u) => `<li>${esc(UCELY[u])}: ${cislo(ai[`${u}_poz`])}× · ${cislo(ai[`${u}_tok`])} tokenů</li>`).join("");
+      $("limity-souhrn").textContent = `· D1 ${Math.round((d1 / L.d1) * 100)} % · Groq ${Math.round(((ai.groq_tok || 0) / L.groqTok) * 100)} %`;
+      $("limity-obsah").innerHTML = `
+        <h3>Cloudflare – databáze D1</h3>
+        ${radek("Zápisy do databáze", d1, L.d1, `Pojistky: ${cislo(L.verejneStop)} = stop formulářům, ${cislo(L.cronyStop)} = stop vedlejším úlohám. Nuluje se v 1:00 (půlnoc UTC).`)}
+        <h3>Groq – ${esc(d.model)}${d.groq ? "" : " (klíč není nastaven)"}</h3>
+        ${radek("Požadavky", ai.groq_poz || 0, L.groqPoz, Number.isFinite(ai.groq_zbyva) ? `Groq sám hlásí: zbývá ${cislo(ai.groq_zbyva)} požadavků (v ${esc(casGroq)}).` : "")}
+        ${radek("Tokeny", ai.groq_tok || 0, L.groqTok, "Tokeny = vstup + odpověď. Limit zdarma je i 8 000 tokenů za minutu – při překročení web chvíli počká.")}
+        ${ai.groq_chyb ? `<p class="lim-varovani">Groq dnes ${cislo(ai.groq_chyb)}× selhal (z toho ${cislo(ai.groq_limit_chyb || 0)}× kvůli limitu)${ai.groq_vycerpano ? " – denní limit byl vyčerpán, psala záloha" : ""}.</p>` : ""}
+        <h3>Cloudflare Workers AI (záloha)</h3>
+        ${radek("Požadavky", ai.cf_poz || 0, 0)}
+        ${radek("Tokeny", ai.cf_tok || 0, 0, "Cloudflare počítá limit v „neuronech“ (10 000 denně zdarma). Přesné číslo: Cloudflare → AI → Workers AI.")}
+        ${ucely ? `<h3>Na co se AI dnes použila</h3><ul class="lim-ucely">${ucely}</ul>` : ""}
+        <h3>Posledních 7 dní</h3>
+        <table class="lim-tab"><thead><tr><th>Den (UTC)</th><th>D1 zápisy</th><th>Groq tokeny</th><th>Záloha</th></tr></thead><tbody>
+        ${d.dny.map((x) => `<tr><td>${esc(x.den.slice(5).split("-").reverse().join(". "))}.</td><td>${cislo(x.d1)}</td><td>${cislo(x.ai?.groq_tok)}</td><td>${cislo(x.ai?.cf_poz)}×</td></tr>`).join("")}
+        </tbody></table>
+        <p class="lim-pozn">Měří se od 4. 12. 2026. AI čísla počítá web sám u každého volání.</p>`;
+    } catch (e) { $("limity-obsah").innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
+  }
+  $("limity").addEventListener("toggle", () => { if ($("limity").open) nactiLimity(); });
+  nactiLimity();
+
   api("/ja").then((j) => {
     $("info").textContent = `Přihlášen: ${j.email || "?"} · AI: ${j.groq ? "Groq" : "jen záloha (Workers AI)"} · Zveřejňování: ${j.publikovat === "auto" ? "automaticky po kontrole" : "jen se schválením"}`;
   }).catch((e) => { $("info").textContent = e.message; });

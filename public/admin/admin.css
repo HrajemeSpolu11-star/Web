@@ -35,3 +35,19 @@
 .adm-odkazy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .adm-odkazy label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
 .adm-odkazy input{padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:14px var(--font,system-ui)}
+
+/* Spotřeba limitů (2026-12-04) */
+.adm-limity{margin:0 0 14px;border:1px solid var(--line,#2c2552);border-radius:14px;padding:10px 14px;background:rgba(255,255,255,.03)}
+.adm-limity summary{cursor:pointer;font-weight:700}
+.adm-limity summary span{font-weight:400;opacity:.75}
+.adm-limity h3{font-size:14px;margin:14px 0 6px;opacity:.9}
+.lim-radek{margin:6px 0 10px}
+.lim-hlava{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.lim-radek progress{width:100%;height:10px;margin-top:4px;accent-color:#4fd88f}
+.lim-pul progress{accent-color:#ffc04d}
+.lim-hodne progress{accent-color:#ff3d7f}
+.lim-radek small,.lim-pozn{display:block;opacity:.7;font-size:12.5px;margin-top:3px}
+.lim-varovani{color:#ffc04d;font-size:13.5px}
+.lim-ucely{margin:0;padding-left:18px;font-size:14px}
+.lim-tab{width:100%;border-collapse:collapse;font-size:13px}
+.lim-tab th,.lim-tab td{text-align:left;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.08)}
