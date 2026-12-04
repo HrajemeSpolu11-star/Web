@@ -11,6 +11,17 @@
 
 
 
+## 2026-12-04 – Herna: 3D vrstva webu (přání Michala „udělej to jako druhou vrstvu, všechno propoj“)
+- Nová stránka **/herna** – herní studio ve 3D (Three.js, `public/js/herna3d.js` ~155 kB gzip, zdroj `tools/herna/herna3d.src.js`, sestavení `bash tools/herna/sestav.sh`).
+- Napojení na skutečná data: monitor uprostřed = živí streameři (`/api/zive`), vlevo novinky (`/api/clanky`), vpravo akce s odpočtem (`/api/akce`),
+  TV = graf diváků 7 dní (`/api/prehled`), šuplík = největší slevy Steam/GOG, police = nejhranější hry Steamu (`/api/katalog`), kalendář = akce v aktuálním měsíci.
+  Monitory se obnovují každé 2 min, odpočet každých 30 s.
+- Klepnutí na předmět: kamera přiletí a otevře se čitelný HTML panel (přeložitelný, s odkazy do klasického webu). Tlačítka „← Klasický web“ a „⤺ Celá místnost“.
+- Výkon: záře (bloom) a stíny jen na počítači, na telefonu nižší rozlišení; kreslí se jen když je Herna vidět; po odchodu se vše uvolní.
+  Bez WebGL / „omezit pohyb“ / slabé zařízení → rozcestník se stejnými panely. Žádné zápisy do D1.
+- Vstup: tlačítko „🕹️ Vstoupit do Herny 3D“ na Domů. SEO, sitemap, `run_worker_first`, překlady SK/EN (texty na 3D obrazovkách jsou česky).
+- Klasický web zůstává hlavní vrstvou (vyhledávače, rychlé hledání, přístupnost). Nic se neodebralo.
+
 ## 2026-12-04 – Akce a odpočty: oprava údajů, odkazů a denní ověřování (upozornil Michal)
 - **Steam Next Fest únor 2027 zrušen** (Valve 30. 11. 2026, Steamworks stránka „… - CANCELLED“) – karta teď ukazuje „❌ Zrušeno“, vysvětlení a odkaz na oznámení.
 - **Odkazy „Oficiální web“**: Steam výprodeje → stránka slev `store.steampowered.com/specials`, Next Fest → `store.steampowered.com/sale/nextfest` (dřív všechny na titulku Steamu).

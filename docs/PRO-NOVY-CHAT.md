@@ -210,3 +210,7 @@ Nápad na později: IsThereAnyDeal API (zdarma s klíčem) pro ceny v dalších 
   a `overit` (text data, který na zdroji musí být). Zrušenou akci označ `zruseno: "vysvětlení"` – nemaž ji před původním termínem.
 - `overAkce` (Cron psaní, 1× denně) hlídá zrušení/změnu termínu a nefunkční odkazy → upozornění na kartě a v deníku `/stav` (úloha „akce“).
 - Únorový Steam Next Fest 2027 Valve zrušil 30. 11. 2026 – na webu označen jako zrušený.
+
+## Herna – 3D vrstva (od 4. 12. 2026)
+- `/herna` = herní studio ve 3D napojené na živá data (viz ARCHITEKTURA). Michal chtěl „web jako místnost“; styl schválil podle renderu (moderní herní studio, neony v barvách webu).
+- Klasický web zůstává hlavní. Další nápady pro Hernu: animace (LED, ventilátory), den/noc z okna, zvuky, rádio s ranním přehledem (Groq TTS), krabice her s obaly.

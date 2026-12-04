@@ -297,3 +297,11 @@ Když se tam objeví, rozložit úlohy Cronu `7` podle sudé/liché hodiny.
 - Xbox Game Pass `src/gamepass.js`: sigls (PC `fdd9e2a7-…`, konzole `f6f1f99f-…`) + displaycatalog (po 20, `fieldsTemplate=browse`),
   1× denně v Cronu psaní jen při `D1_LIMIT > 100000` (Paid), zámek `gamepass_beh` 20 h, výsledek `nastaveni.gamepass`
   (normalizované názvy po `cistyNazevMs`). Stránka hry: `info.gamepass = {pc, konzole}` podle přesné shody názvu.
+
+
+## Herna – 3D vrstva (2026-12-04)
+- Route `/herna` (`strankaHerna` v `app.js`): data `dataHerny()` z `state.zive`, `state.clanky`, `/api/akce`, `/api/katalog`, `/api/prehled`.
+- 3D modul `public/js/herna3d.js` (`postavHernu(host, data, { onVyber, mobil })` → `{ zrus, zpet, jdiNa, obnov }`), zdroj `tools/herna/herna3d.src.js`.
+  Předměty mají `userData.klic` (zive, novinky, akce, puls, slevy, hry, logo); `onVyber(klic)` → HTML panel `obsahPaneluHerny`.
+- Textury obrazovek = plátno (canvas) s textem; cizí obrázky se do textur nekreslí (CORS by plátno zamkl).
+- Pohledy kamery `POHLEDY`; při otevřeném panelu se předmět posune do volné části obrazu (PC vlevo, telefon nahoru).
