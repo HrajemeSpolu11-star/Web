@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Herní puls TV – overlay pro OBS</title>
+<link rel="stylesheet" href="/tv/tv.css">
+<script src="/tv/tv.js" defer></script>
+</head>
+<body>
+<!-- Herní puls TV (2026-12-04): stránka 1920×1080 pro OBS (Zdroj prohlížeče). ?pruhledne=1 = průhledné pozadí. Jen čte data webu, nic nezapisuje. -->
+<div id="platno" class="platno">
+  <div class="pozadi" aria-hidden="true"><i class="sv sv1"></i><i class="sv sv2"></i><i class="sv sv3"></i></div>
+
+  <header class="hlava sklo">
+    <div class="logo"><span class="logo-tep" aria-hidden="true"></span>Herní <b>puls</b> <em>TV</em></div>
+    <div class="blok-nazev" id="blok-nazev">Načítám…</div>
+    <div class="body" id="body" aria-hidden="true"></div>
+    <div class="cas" id="cas">--:--</div>
+  </header>
+
+  <section class="maskot">
+    <div class="bublina sklo" id="bublina"><span id="bublina-text">Ahoj, tady Pulsík. Chystám pro vás herní novinky…</span></div>
+    <svg class="pulsik" id="pulsik" viewBox="0 0 200 220" role="img" aria-label="Pulsík, maskot Herního pulsu">
+      <ellipse class="p-stin" cx="100" cy="210" rx="52" ry="8"/>
+      <g class="p-telo">
+        <line class="p-antena" x1="100" y1="18" x2="100" y2="40"/>
+        <circle class="p-svetlo" cx="100" cy="14" r="9"/>
+        <rect class="p-hlava" x="30" y="40" width="140" height="110" rx="36"/>
+        <rect class="p-ucho" x="20" y="74" width="14" height="40" rx="7"/>
+        <rect class="p-ucho" x="166" y="74" width="14" height="40" rx="7"/>
+        <rect class="p-displej" x="44" y="54" width="112" height="80" rx="24"/>
+        <g class="p-oci">
+          <rect class="p-oko" x="70" y="70" width="17" height="24" rx="8.5"/>
+          <rect class="p-oko" x="113" y="70" width="17" height="24" rx="8.5"/>
+        </g>
+        <circle class="p-tvar" cx="62" cy="104" r="5"/><circle class="p-tvar" cx="138" cy="104" r="5"/>
+        <polyline class="p-pusa" points="66,116 82,116 88,107 96,125 104,110 110,116 134,116"/>
+        <rect class="p-trup" x="66" y="154" width="68" height="40" rx="16"/>
+        <circle class="p-srdce" cx="100" cy="174" r="9"/>
+        <rect class="p-ruka p-ruka-l" x="48" y="158" width="14" height="32" rx="7"/>
+        <rect class="p-ruka p-ruka-p" x="138" y="158" width="14" height="32" rx="7"/>
+      </g>
+    </svg>
+  </section>
+
+  <main class="hlavni" id="hlavni"></main>
+  <aside class="fronta" id="fronta" aria-label="Další na řadě"></aside>
+
+  <footer class="lista sklo">
+    <span class="lista-stitek">Novinky</span>
+    <div class="lista-okno"><div class="lista-pas" id="lista"></div></div>
+    <span class="adresa"></span>
+  </footer>
+  <div class="ai-stitek">Automatický přehled · připravuje AI z dat webu</div>
+</div>
+</body>
+</html>

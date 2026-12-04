@@ -1,0 +1,118 @@
+/* Herní puls TV – overlay 1920×1080 pro OBS (2026-12-04). Plátno má pevnou velikost a zmenší se na okno (tv.js). */
+@font-face{font-family:"Bricolage Grotesque";font-display:swap;font-weight:200 800;src:url(/fonts/bricolage-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2212}
+@font-face{font-family:"Bricolage Grotesque";font-display:swap;font-weight:200 800;src:url(/fonts/bricolage-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1EFF}
+@font-face{font-family:"Rubik";font-display:swap;font-weight:300 900;src:url(/fonts/rubik-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2212}
+@font-face{font-family:"Rubik";font-display:swap;font-weight:300 900;src:url(/fonts/rubik-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1EFF}
+:root{--zluta:#ffc04d;--fialova:#7c5cff;--ruzova:#ff3d7f;--tyrkys:#7ef0ff;--zelena:#4fd88f;--text:#f5f2ff;--muted:#bdb4f0;--tma:#0d0a24}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--tma);color:var(--text);font-family:Rubik,system-ui,sans-serif}
+body.pruhledne{background:transparent}
+body.pruhledne .pozadi{display:none}
+.platno{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}
+
+/* Pozadí: pomalu plující barevné světlo */
+.pozadi{position:absolute;inset:0;background:radial-gradient(1200px 700px at 70% 30%,#2a1f6b 0%,transparent 60%),radial-gradient(900px 600px at 10% 90%,#3b1240 0%,transparent 60%),var(--tma)}
+.sv{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+.sv1{width:620px;height:620px;background:var(--fialova);left:55%;top:-12%;animation:plyn 22s ease-in-out infinite}
+.sv2{width:520px;height:520px;background:var(--ruzova);left:-8%;top:58%;opacity:.35;animation:plyn 28s ease-in-out infinite reverse}
+.sv3{width:420px;height:420px;background:var(--zluta);left:38%;top:70%;opacity:.18;animation:plyn 34s ease-in-out infinite}
+@keyframes plyn{0%,100%{transform:translate(0,0)}50%{transform:translate(-120px,80px)}}
+
+/* Sklo */
+.sklo{background:rgba(30,24,70,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 20px 60px -20px rgba(0,0,0,.6)}
+
+/* Hlavička */
+.hlava{position:absolute;left:48px;right:48px;top:36px;height:84px;border-radius:28px;display:flex;align-items:center;gap:28px;padding:0 32px}
+.logo{font:800 38px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;display:flex;align-items:center;gap:14px}
+.logo b{color:var(--zluta);font-weight:800}.logo em{font-style:normal;font-size:20px;padding:5px 12px;border-radius:99px;background:var(--ruzova);margin-left:4px}
+.logo-tep{width:16px;height:16px;border-radius:50%;background:var(--ruzova);box-shadow:0 0 0 0 rgba(255,61,127,.7);animation:tep 1.4s infinite}
+@keyframes tep{0%{box-shadow:0 0 0 0 rgba(255,61,127,.7)}70%{box-shadow:0 0 0 16px rgba(255,61,127,0)}100%{box-shadow:0 0 0 0 rgba(255,61,127,0)}}
+.blok-nazev{font:700 30px/1 Rubik,sans-serif;color:var(--muted);padding-left:28px;border-left:2px solid rgba(255,255,255,.15)}
+.body{display:flex;gap:8px;margin-left:auto}
+.body i{width:44px;height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;position:relative}
+.body i.hotovo{background:var(--zluta)}
+.body i.ted::after{content:"";position:absolute;inset:0;background:var(--zluta);transform-origin:0 50%;animation:prubeh var(--delka,10s) linear forwards}
+@keyframes prubeh{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.cas{font:700 34px/1 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums;min-width:110px;text-align:right}
+
+/* Maskot */
+.maskot{position:absolute;left:48px;top:150px;width:470px;height:770px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.pulsik{width:430px;height:auto;overflow:visible}
+.bublina{position:relative;width:440px;border-radius:30px;padding:26px 30px;font:500 27px/1.4 Rubik,sans-serif;margin-bottom:18px;min-height:150px}
+.bublina::after{content:"";position:absolute;left:50%;bottom:-16px;width:32px;height:32px;background:inherit;border-right:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12);transform:translateX(-50%) rotate(45deg);backdrop-filter:none}
+.p-stin{fill:#000;opacity:.4;transform-box:fill-box;transform-origin:center;animation:stin 3.2s ease-in-out infinite}
+.p-telo{animation:vznas 3.2s ease-in-out infinite}
+@keyframes vznas{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes stin{0%,100%{transform:scaleX(1);opacity:.4}50%{transform:scaleX(.82);opacity:.25}}
+.p-antena{stroke:var(--zluta);stroke-width:6;stroke-linecap:round}
+.p-svetlo{fill:var(--ruzova);transform-box:fill-box;transform-origin:center;animation:svetlo 1.6s ease-in-out infinite}
+@keyframes svetlo{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
+.p-hlava{fill:var(--zluta)}.p-ucho{fill:var(--fialova)}.p-displej{fill:#18133d}
+.p-oko{fill:var(--tyrkys);transform-box:fill-box;transform-origin:center;animation:mrk 4.5s infinite}
+@keyframes mrk{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.p-oci{transition:transform .5s ease}
+.p-tvar{fill:var(--ruzova);opacity:.5}
+.p-pusa{fill:none;stroke:var(--tyrkys);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:90;stroke-dashoffset:0}
+.p-trup{fill:var(--fialova)}
+.p-srdce{fill:var(--ruzova);transform-box:fill-box;transform-origin:center;animation:svetlo 1s ease-in-out infinite}
+.p-ruka{fill:var(--zluta);transform-box:fill-box;transform-origin:50% 0}
+/* Mluví: pusa kmitá jako EKG */
+.mluvi .p-pusa{animation:ekg .9s linear infinite}
+@keyframes ekg{from{stroke-dashoffset:90}to{stroke-dashoffset:0}}
+/* Nálady */
+.radost .p-telo{animation:poskok .7s ease-in-out 2,vznas 3.2s ease-in-out 1.4s infinite}
+@keyframes poskok{0%,100%{transform:translateY(0)}40%{transform:translateY(-34px)}}
+.radost .p-ruka-p{animation:mav .5s ease-in-out 4}
+.radost .p-oko{transform:scaleY(.55)}
+@keyframes mav{0%,100%{transform:rotate(0)}50%{transform:rotate(-150deg)}}
+.premysli .p-oci{transform:translate(8px,-6px)}
+.ukazuje .p-ruka-p{transform:rotate(-100deg);transition:transform .4s}
+
+/* Hlavní karta */
+.hlavni{position:absolute;left:560px;top:150px;width:880px;height:770px}
+.karta{position:absolute;inset:0;border-radius:36px;overflow:hidden;display:flex;flex-direction:column;animation:prijezd .8s cubic-bezier(.2,.8,.2,1) both}
+.karta.odjezd{animation:odjezd .6s ease-in both}
+@keyframes prijezd{from{opacity:0;transform:translateY(60px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes odjezd{to{opacity:0;transform:translateX(-80px) scale(.96)}}
+.karta-obr{position:relative;height:430px;background:#211a52;flex:none;overflow:hidden}
+.karta-obr img{width:100%;height:100%;object-fit:cover;animation:kenburns 14s ease-out both}
+@keyframes kenburns{from{transform:scale(1.08)}to{transform:scale(1)}}
+.karta-obr::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(13,10,36,.9))}
+.karta-obr .bez{position:absolute;inset:0;display:grid;place-items:center;font:800 160px/1 "Bricolage Grotesque",sans-serif;color:rgba(255,255,255,.12)}
+.karta-stitek{position:absolute;left:32px;top:28px;z-index:2;font:700 22px/1 Rubik,sans-serif;padding:10px 18px;border-radius:99px;background:var(--fialova)}
+.karta-stitek.zdarma{background:var(--zelena);color:#06261a}.karta-stitek.sleva{background:var(--zluta);color:#2a1d00}.karta-stitek.ai{background:var(--fialova)}
+.karta-t{padding:30px 40px 34px;display:flex;flex-direction:column;gap:14px;flex:1;background:rgba(30,24,70,.65)}
+.karta-t h2{margin:0;font:800 52px/1.08 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em}
+.karta-t p{margin:0;font:400 28px/1.45 Rubik,sans-serif;color:#ded8ff}
+.karta-meta{margin-top:auto;display:flex;gap:14px;align-items:center;font:600 22px/1 Rubik,sans-serif;color:var(--muted)}
+.velke{font:800 64px/1 "Bricolage Grotesque",sans-serif;color:var(--zluta)}
+.velke s{font-size:34px;color:var(--muted);margin-right:14px}
+.cip{padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.1);color:var(--text)}
+.cip.cz{background:rgba(79,216,143,.18);color:#8ff0bd}
+
+/* Fronta vpravo */
+.fronta{position:absolute;right:48px;top:150px;width:390px;height:770px;display:flex;flex-direction:column;gap:16px;overflow:hidden}
+.fk{display:flex;gap:16px;align-items:center;padding:16px;border-radius:24px;animation:prijezd-p .7s cubic-bezier(.2,.8,.2,1) both}
+.fk:nth-child(2){animation-delay:.08s}.fk:nth-child(3){animation-delay:.16s}.fk:nth-child(4){animation-delay:.24s}.fk:nth-child(5){animation-delay:.32s}
+@keyframes prijezd-p{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}
+.fk img,.fk .fk-bez{width:72px;height:96px;border-radius:12px;object-fit:cover;flex:none;background:#2b2366}
+.fk b{display:block;font:700 23px/1.2 Rubik,sans-serif}
+.fk span{display:block;margin-top:6px;font:500 19px/1.2 Rubik,sans-serif;color:var(--muted)}
+.fk.zdarma span{color:#8ff0bd}.fk.sleva span{color:var(--zluta)}
+.fk.dalsi{opacity:.55}
+
+/* Lišta dole */
+.lista{position:absolute;left:48px;right:48px;bottom:36px;height:84px;border-radius:28px;display:flex;align-items:center;gap:24px;padding:0 14px 0 14px}
+.lista-stitek{flex:none;font:800 22px/1 Rubik,sans-serif;padding:14px 22px;border-radius:20px;background:var(--ruzova)}
+.lista-okno{flex:1;overflow:hidden;height:100%;display:flex;align-items:center;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.lista-pas{display:flex;gap:60px;white-space:nowrap;font:500 26px/1 Rubik,sans-serif;animation:pas var(--pas,60s) linear infinite}
+.lista-pas span::before{content:"◆";color:var(--zluta);margin-right:18px;font-size:16px;vertical-align:3px}
+@keyframes pas{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.adresa{flex:none;font:800 26px/1 "Bricolage Grotesque",sans-serif;padding:14px 22px;border-radius:20px;background:rgba(255,255,255,.1);color:var(--zluta)}
+.ai-stitek{position:absolute;right:56px;bottom:132px;font:500 17px/1 Rubik,sans-serif;color:var(--muted);opacity:.8}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+/* Úvodní karta bloku */
+.karta.uvodni{justify-content:center;align-items:flex-start;padding:80px;background:rgba(124,92,255,.22)}
+.uvodni-cislo{font:700 28px/1 Rubik,sans-serif;color:var(--zluta);letter-spacing:.08em}
+.karta.uvodni h2{margin:24px 0 16px;font:800 110px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.03em}
+.karta.uvodni p{margin:0;font:500 34px/1.3 Rubik,sans-serif;color:var(--muted)}
