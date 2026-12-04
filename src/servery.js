@@ -25,7 +25,7 @@ const ZDROJE = [
 export const ODKAZY = [
   ["PlayStation Network", "https://status.playstation.com/"],
   ["Xbox", "https://support.xbox.com/xbox-live-status"],
-  ["Steam", "https://store.steampowered.com/stats/"],
+  ["Steam (statistiky – oficiální stav serverů Steam nemá)", "https://store.steampowered.com/stats/"],
   ["Nintendo", "https://www.nintendo.co.jp/netinfo/en_US/index.html"],
   ["EA", "https://help.ea.com/en/service-updates/"],
   ["Ubisoft", "https://www.ubisoft.com/en-us/help/connectivity-and-performance/article/server-status/000064576"],

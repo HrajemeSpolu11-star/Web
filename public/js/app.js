@@ -1775,18 +1775,20 @@
     const [d, ofi, yt] = await Promise.all([nacti("akce").catch(() => ({ akce: [], prenosy: [], predplatne: [] })), nacti("oficialni").catch(() => null), nacti("youtube-zive").catch(() => null)]);
     if (!location.pathname.startsWith("/akce")) return;
     app.innerHTML = `${hubHry("akce", "Akce a odpočty", "Výprodeje, herní přenosy a veletrhy – s přesným odpočtem podle oficiálních termínů.")}
-      <div class="akce">${d.akce.map((a) => `<div class="akce-k akce-${esc(a.typ)}${a.bezi ? " bezi" : ""}">
+      <div class="akce">${d.akce.map((a) => `<div class="akce-k akce-${esc(a.typ)}${a.bezi ? " bezi" : ""}${a.zruseno ? " akce-zrusena" : ""}">
           ${/* 29. 11.: kompaktní karta – skutečný obrázek akce jako malý náhled, jinak malá dlaždice podle typu (dřív se opakovala velká grafika) */ ""}
           ${https(a.obrazek) ? `<a class="akce-obr" href="${esc(bezpecnaUrl(a.web))}" target="_blank" rel="noopener noreferrer"><img src="${esc(a.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>`
             : `<a class="akce-znak" href="${esc(bezpecnaUrl(a.web))}" target="_blank" rel="noopener noreferrer" aria-hidden="true" tabindex="-1">${esc(ZNAK_AKCE[a.typ] || "★")}</a>`}
           <div class="akce-t">
           <span class="akce-typ">${esc(TYP_AKCE[a.typ] || a.typ)}</span>
           <h3>${esc(a.nazev)}</h3>
-          <p class="akce-cas">${a.bezi ? `Právě probíhá · končí za <b data-odpocet="${esc(a.do)}"></b>` : `Začíná za <b data-odpocet="${esc(a.od)}"></b>`}</p>
+          ${a.zruseno ? `<p class="akce-cas akce-zrus-stitek">❌ Zrušeno</p><p class="akce-varovani">${esc(a.zruseno)}</p>`
+            : `<p class="akce-cas">${a.bezi ? `Právě probíhá · končí za <b data-odpocet="${esc(a.do)}"></b>` : `Začíná za <b data-odpocet="${esc(a.od)}"></b>`}</p>`}
+          ${!a.zruseno && a.varovani ? `<p class="akce-varovani">⚠️ ${esc(a.varovani)}</p>` : ""}
           <p class="dim">${esc(datumCasCz(a.od, a.celodenni))}${a.do ? ` – ${esc(datumCasCz(a.do, a.celodenni))}` : ""}${a.misto ? ` · ${esc(a.misto)}` : ""}</p>
           <p class="akce-popis">${esc(a.popis)}</p>
           <div class="vyd-akce"><a class="btn-maly" href="${esc(bezpecnaUrl(a.web))}" target="_blank" rel="noopener noreferrer">Oficiální web</a>
-            <a class="dim akce-zdroj" href="${esc(bezpecnaUrl(a.zdroj))}" target="_blank" rel="noopener noreferrer">zdroj termínu</a></div></div></div>`).join("")}
+            <a class="dim akce-zdroj" href="${esc(bezpecnaUrl(a.zdroj))}" target="_blank" rel="noopener noreferrer">${a.zruseno ? "oznámení o zrušení" : "zdroj termínu"}</a></div></div></div>`).join("")}
         ${d.epic ? `<div class="akce-k akce-epic">${https(d.epic.obrazek) ? `<a class="akce-obr" href="${esc(bezpecnaUrl(d.epic.url))}" target="_blank" rel="noopener noreferrer"><img src="${esc(d.epic.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>` : `<span class="akce-znak" aria-hidden="true">🎁</span>`}<div class="akce-t"><span class="akce-typ">Hra zdarma</span><h3>${esc(d.epic.nazev)}</h3>
           <p class="akce-cas">Zdarma na Epicu za <b data-odpocet="${esc(d.epic.od)}"></b></p><p class="dim">${esc(datumCasCz(d.epic.od))}</p>
           <div class="vyd-akce"><a class="btn-maly" href="${esc(bezpecnaUrl(d.epic.url))}" target="_blank" rel="noopener noreferrer">Obchod Epic</a></div></div></div>` : ""}</div>

@@ -11,6 +11,14 @@
 
 
 
+## 2026-12-04 – Akce a odpočty: oprava údajů, odkazů a denní ověřování (upozornil Michal)
+- **Steam Next Fest únor 2027 zrušen** (Valve 30. 11. 2026, Steamworks stránka „… - CANCELLED“) – karta teď ukazuje „❌ Zrušeno“, vysvětlení a odkaz na oznámení.
+- **Odkazy „Oficiální web“**: Steam výprodeje → stránka slev `store.steampowered.com/specials`, Next Fest → `store.steampowered.com/sale/nextfest` (dřív všechny na titulku Steamu).
+- gamescom 2027: zdroje aktualizovány (ONL 24. 8. v LANXESS areně podle oznámení Keighleyho; veletrh 23.–29. 8., pro veřejnost od 25. 8.); TGA 2026 – místo Peacock Theater. Ostatní termíny Steamu ověřeny proti Steamworks.
+- **Prevence (`overAkce`, Cron psaní 1× denně, ~15 požadavků)**: u každé akce se stáhne stránka zdroje – zrušení v titulku nebo chybějící datum (`overit`) → na kartě
+  upozornění „Termín se nepodařilo ověřit“ a hlášení v deníku; kontrola, že „Oficiální web“ a odkazy na stavové stránky (Stav serverů) odpovídají. Nic se nemaže samo.
+- Stav serverů: tlačítko Steam přejmenováno na „Steam (statistiky – oficiální stav serverů Steam nemá)“.
+
 ## 2026-12-04 – opravy podle třetího auditu ChatGPT (ověřeno, podle závažnosti)
 - **Limit požadavků** (`LIMIT_DRAHE`, 30 nových dotazů/min z IP, jen po minutí mezipaměti) nově i pro hledání `/api/clanky?q=`, `/api/streameri?q=` a profily `/api/streamer/…`.
 - **Service worker v11**: offline instalace už nestahuje 200 kB překladů (`jazyk-preklad.js` – jen pro SK/EN, stáhne se při volbě jazyka); maže jen vlastní mezipaměti `hp-…`.

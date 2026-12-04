@@ -1768,3 +1768,9 @@ h1,h2,h3,.section-title{overflow-wrap:anywhere}
 .pruh-av{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;background:var(--card2);box-shadow:0 0 0 1.5px var(--line)}
 .pruh-av-live{box-shadow:0 0 0 2px var(--live)}
 @media(max-width:640px){.pruh-av{width:20px;height:20px}}
+
+/* Akce: zrušené a neověřené termíny (2026-12-04) */
+.akce-zrusena{opacity:.72}
+.akce-zrusena h3{text-decoration:line-through;text-decoration-thickness:2px}
+.akce-zrus-stitek{color:#ff6b7a}
+.akce-varovani{margin:4px 0 8px;font-size:13px;color:#ffc04d;line-height:1.45}
