@@ -70,7 +70,7 @@ export async function adminApi(request, env, ctx, uzivatel) {
     const m = new Map(results.map((x) => [x.klic, x.hodnota]));
     const ai = (d) => { try { return JSON.parse(m.get(klicAi(d)) || "{}"); } catch { return {}; } };
     return json({
-      den: dny[0], groq: !!env.GROQ_API_KEY, model: env.GROQ_MODEL || "openai/gpt-oss-120b",
+      den: dny[0], groq: !!env.GROQ_API_KEY, model: env.GROQ_MODEL || "openai/gpt-oss-120b", modelLehky: env.GROQ_MODEL_LEHKY || "openai/gpt-oss-20b",
       limity: { d1: D1_LIMIT, placeny: D1_LIMIT > 100000, groqPoz: 1000, groqTok: 200000, cfNeurony: 10000, verejneStop: VEREJNE_STOP, cronyStop: CRONY_STOP },
       dny: dny.map((d) => ({ den: d, d1: Number(m.get(`d1_zapisy_${d}`)) || 0, ai: ai(d), rozpis: (() => { try { return JSON.parse(m.get(KLIC_ROZPIS(d)) || "{}"); } catch { return {}; } })() })),
       d1Ted: await zapisyCelkem(db).catch(() => null),

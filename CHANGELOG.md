@@ -11,6 +11,11 @@
 
 
 
+## 2026-12-04 – Groq: dva modely s oddělenými limity
+- Články a kontrola faktů = `GROQ_MODEL` (gpt-oss-120b); shrnutí aktualizací a překlady = `GROQ_MODEL_LEHKY` (gpt-oss-20b) – Groq má denní limity
+  zvlášť pro každý model, takže kapacita zdarma se zhruba zdvojnásobí. Lehký model při selhání zastoupí hlavní, pak záloha Workers AI.
+- Měření `groql_*` (lehký model), admin ukazuje oba modely. Pozor: starší údaje `groq_zbyva/groq_limit` z rána zůstávají v datech dne.
+
 ## 2026-12-04 – AI psaní: proč chybí plný text zdrojů (diagnostika) + IGN
 - Kontrola v D1 ukázala, že skoro u všech AI článků se nestáhl plný text zdrojů (jen nadpis a perex) – i když zdrojů bylo 2–4. To je hlavní
   důvod výtek a nezveřejnění, ne pravidlo dvou zdrojů. Poznámka teď uvádí přesný důvod (HTTP kód, adresa mimo web zdroje, délka textu

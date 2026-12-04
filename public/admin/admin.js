@@ -227,13 +227,17 @@
         ${radek("Požadavky", ai.groq_poz || 0, L.groqPoz, Number.isFinite(ai.groq_zbyva) ? `Groq sám hlásí: zbývá ${cislo(ai.groq_zbyva)} požadavků (v ${esc(casGroq)}).` : "")}
         ${radek("Tokeny", ai.groq_tok || 0, L.groqTok, "Tokeny = vstup + odpověď. Limit zdarma je i 8 000 tokenů za minutu – při překročení web chvíli počká.")}
         ${ai.groq_chyb ? `<p class="lim-varovani">Groq dnes ${cislo(ai.groq_chyb)}× selhal (z toho ${cislo(ai.groq_limit_chyb || 0)}× kvůli limitu)${ai.groq_vycerpano ? " – denní limit byl vyčerpán, psala záloha" : ""}.</p>` : ""}
+        <h3>Groq – ${esc(d.modelLehky)} (aktualizace a překlady)</h3>
+        ${radek("Požadavky", ai.groql_poz || 0, L.groqPoz, Number.isFinite(ai.groql_zbyva) ? `Groq sám hlásí: zbývá ${cislo(ai.groql_zbyva)} požadavků.` : "")}
+        ${radek("Tokeny", ai.groql_tok || 0, L.groqTok)}
+        ${ai.groql_chyb ? `<p class="lim-varovani">Lehký model dnes ${cislo(ai.groql_chyb)}× selhal – práci převzal hlavní model.</p>` : ""}
         <h3>Cloudflare Workers AI (záloha)</h3>
         ${radek("Požadavky", ai.cf_poz || 0, 40, ai.cf_strop ? `Denní strop zálohy dosažen – ${cislo(ai.cf_strop)}× AI neodpověděla, aby se neplatilo.` : "Strop 40 volání denně, aby záloha zůstala v bezplatných neuronech.")}
         ${radek("Tokeny", ai.cf_tok || 0, 0, "Cloudflare počítá limit v „neuronech“ (10 000 denně zdarma). Přesné číslo: Cloudflare → AI → Workers AI.")}
         ${ucely ? `<h3>Na co se AI dnes použila</h3><ul class="lim-ucely">${ucely}</ul>` : ""}
         <h3>Posledních 7 dní</h3>
-        <table class="lim-tab"><thead><tr><th>Den (UTC)</th><th>D1 zápisy</th><th>Groq tokeny</th><th>Záloha</th></tr></thead><tbody>
-        ${d.dny.map((x) => `<tr><td>${esc(x.den.slice(5).split("-").reverse().join(". "))}.</td><td>${cislo(x.d1)}</td><td>${cislo(x.ai?.groq_tok)}</td><td>${cislo(x.ai?.cf_poz)}×</td></tr>`).join("")}
+        <table class="lim-tab"><thead><tr><th>Den (UTC)</th><th>D1 zápisy</th><th>Groq tokeny (120B + 20B)</th><th>Záloha</th></tr></thead><tbody>
+        ${d.dny.map((x) => `<tr><td>${esc(x.den.slice(5).split("-").reverse().join(". "))}.</td><td>${cislo(x.d1)}</td><td>${cislo(x.ai?.groq_tok)}${x.ai?.groql_tok ? ` + ${cislo(x.ai.groql_tok)}` : ""}</td><td>${cislo(x.ai?.cf_poz)}×</td></tr>`).join("")}
         </tbody></table>
         <p class="lim-pozn">Měří se od 4. 12. 2026. AI čísla počítá web sám u každého volání.</p>`;
     } catch (e) { $("limity-obsah").innerHTML = `<p class="empty">${esc(e.message)}</p>`; }

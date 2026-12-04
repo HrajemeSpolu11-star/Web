@@ -55,6 +55,7 @@
     "CLANKU_DENNE": "5",
     "HODINY": "8,11,14,17,20",       // hodiny (pražský čas), kdy AI píše
     "GROQ_MODEL": "openai/gpt-oss-120b",
+    "GROQ_MODEL_LEHKY": "openai/gpt-oss-20b", // shrnutí aktualizací a překlady (vlastní denní limit Groq)
     "TWITCH_CLIENT_ID": "hadu9ietlu5cqblcmltkwr229377fk", // veřejné ID aplikace; tajný klíč je Secret TWITCH_CLIENT_SECRET
     "KICK_CLIENT_ID": "01M8BFXYA9QQ3EMCCZWBP6TA9M", // veřejné ID aplikace; tajný klíč je Secret KICK_CLIENT_SECRET
     "SITE_URL": "https://web.hrajemespolu11.workers.dev", // adresa webu (odkazy v Discord oznámeních); změní se s vlastní doménou

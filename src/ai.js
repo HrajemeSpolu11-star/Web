@@ -29,6 +29,7 @@ async function zalohaVycerpana(env) {
     return true;
   } catch { return false; }
 }
+const LEHKE_UCELY = new Set(["patche", "preklady"]);
 const ucelKlic = (u) => (/^[a-z]{1,20}$/.test(u || "") ? u : "jine");
 
 // Groq (zdarma): u gpt-oss-120b limit 8 000 tokenů za minutu (vstup + vyhrazený výstup), 1 000 požadavků a 200 000 tokenů za den.
@@ -45,8 +46,7 @@ export function zkratPodklady(messages, podil) {
     (_, z, t) => z + (t.length > 400 ? t.slice(0, Math.max(400, Math.floor(t.length * podil))).replace(/\s+\S*$/, "") + " …" : t)) });
 }
 
-async function groq(env, messages) {
-  const model = env.GROQ_MODEL || "openai/gpt-oss-120b";
+async function groq(env, messages, model = env.GROQ_MODEL || "openai/gpt-oss-120b") {
   const tpm = Number(env.GROQ_TPM) || 8000;
   let zprava = messages;
   // Vejít se do minutového limitu: vstup + výstup (min. 1 600 tokenů na článek v JSON) ≤ tpm s rezervou.
@@ -114,14 +114,20 @@ export async function zeptejSe(env, messages, volby = {}) {
   // Když Workers AI nevrátí počet tokenů, odhad podle délky textu (jen pro přehled v adminu).
   const odhad = (r) => r.tokeny || odhadTokenu(messages) + Math.ceil(String(r.text || "").length / TOKEN_ZNAKU);
   if (env.GROQ_API_KEY) {
-    try {
-      const r = await groq(env, messages);
-      const data = vytahniJson(r.text);
-      await zapisSpotrebu(env, { groq_poz: 1, groq_tok: odhad(r), [`${u}_poz`]: 1, [`${u}_tok`]: odhad(r) },
-        Number.isFinite(r.zbyva) ? { groq_zbyva: r.zbyva, groq_limit: Number.isFinite(r.limitPoz) ? r.limitPoz : null, groq_cas: Date.now() } : null);
-      return { data, model: r.model };
+    // Rozdělení modelů (2026-12-04): Groq má limity zvlášť pro každý model. Články a kontrola faktů = hlavní model (120B),
+    // shrnutí aktualizací a překlady = lehký model (20B) s vlastními 200 000 tokeny denně. Když lehký selže, zkusí se hlavní.
+    const hlavni = env.GROQ_MODEL || "openai/gpt-oss-120b", lehky = env.GROQ_MODEL_LEHKY || "openai/gpt-oss-20b";
+    const poradi = LEHKE_UCELY.has(u) && lehky !== hlavni ? [[lehky, "groql"], [hlavni, "groq"]] : [[hlavni, "groq"]];
+    for (const [model, pfx] of poradi) {
+      try {
+        const r = await groq(env, messages, model);
+        const data = vytahniJson(r.text);
+        await zapisSpotrebu(env, { [`${pfx}_poz`]: 1, [`${pfx}_tok`]: odhad(r), [`${u}_poz`]: 1, [`${u}_tok`]: odhad(r) },
+          Number.isFinite(r.zbyva) ? { [`${pfx}_zbyva`]: r.zbyva, [`${pfx}_cas`]: Date.now() } : null);
+        return { data, model: r.model };
+      }
+      catch (e) { chyby.push(String(e.message || e)); await zapisSpotrebu(env, { [`${pfx}_chyb`]: 1 }); }
     }
-    catch (e) { chyby.push(String(e.message || e)); await zapisSpotrebu(env, { groq_chyb: 1 }); }
   }
   // Strop zálohy (2026-12-04): na Workers Paid se Workers AI nad 10 000 neuronů/den účtuje a Cloudflare „spend limit“
   // Workers AI nezahrnuje. Proto nejvýš CF_AI_DENNE volání denně (výchozí 40 ≈ v rámci bezplatných neuronů).
