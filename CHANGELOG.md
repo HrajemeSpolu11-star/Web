@@ -11,6 +11,10 @@
 
 
 
+## 2026-12-04 – Herna odebrána z webu (výslovný pokyn Michala)
+- Michal: „hernu dáme pryč… odstraň ho“. Odebráno: stránka `/herna`, tlačítko „Vstoupit do Herny“ na Domů, kód stránky z `app.js`, styly, `public/js/herna3d.js`,
+  `/herna` v `src/seo.js` a `run_worker_first`. Archiv (zdroj 3D, kód stránky, styly) zůstává v `tools/herna/` pro případný návrat. Překlady zůstaly.
+
 ## 2026-12-04 – Herna: 3D vrstva webu (přání Michala „udělej to jako druhou vrstvu, všechno propoj“)
 - Nová stránka **/herna** – herní studio ve 3D (Three.js, `public/js/herna3d.js` ~155 kB gzip, zdroj `tools/herna/herna3d.src.js`, sestavení `bash tools/herna/sestav.sh`).
 - Napojení na skutečná data: monitor uprostřed = živí streameři (`/api/zive`), vlevo novinky (`/api/clanky`), vpravo akce s odpočtem (`/api/akce`),

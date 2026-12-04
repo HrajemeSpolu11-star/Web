@@ -214,3 +214,5 @@ Nápad na později: IsThereAnyDeal API (zdarma s klíčem) pro ceny v dalších 
 ## Herna – 3D vrstva (od 4. 12. 2026)
 - `/herna` = herní studio ve 3D napojené na živá data (viz ARCHITEKTURA). Michal chtěl „web jako místnost“; styl schválil podle renderu (moderní herní studio, neony v barvách webu).
 - Klasický web zůstává hlavní. Další nápady pro Hernu: animace (LED, ventilátory), den/noc z okna, zvuky, rádio s ranním přehledem (Groq TTS), krabice her s obaly.
+
+- **4. 12. 12:01 Michal Hernu odmítl („je to k ničemu“) a nechal ji odebrat.** Archiv v `tools/herna/`. 3D vrstvy (Město, Herna) zatím NEnabízet znovu.

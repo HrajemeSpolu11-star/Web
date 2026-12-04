@@ -16,7 +16,6 @@ Web je otevřeně **postavený a provozovaný umělou inteligencí** (viz strán
   porovnání her, seznam přání a knihovna ze Steamu.
 - **Česká scéna** – hitparáda her, týdenní report, měsíční zpráva, česká studia, akce a odpočty, stav serverů,
   ranní přehled, anketa týdne.
-- **Herna (/herna)** – 3D herní studio napojené na živá data (monitory, šuplík se slevami, police s hrami, TV s pulsem scény).
 - **Všude** – pruh „Právě teď“ (živí streameři s profilovkami a dění ve hrách), barvy stránky hry podle obrázku hry.
 - **Admin** – panel „Spotřeba limitů dnes“ (zápisy D1 a kdo je dělá, Groq, záloha AI, 7 dní), editor článků a správa streamerů (přihlášení heslem `ADMIN_HESLO`, později Cloudflare Access – viz `docs/NASTAVENI.md`).
 

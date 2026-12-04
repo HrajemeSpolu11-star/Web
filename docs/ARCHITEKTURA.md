@@ -305,3 +305,5 @@ Když se tam objeví, rozložit úlohy Cronu `7` podle sudé/liché hodiny.
   Předměty mají `userData.klic` (zive, novinky, akce, puls, slevy, hry, logo); `onVyber(klic)` → HTML panel `obsahPaneluHerny`.
 - Textury obrazovek = plátno (canvas) s textem; cizí obrázky se do textur nekreslí (CORS by plátno zamkl).
 - Pohledy kamery `POHLEDY`; při otevřeném panelu se předmět posune do volné části obrazu (PC vlevo, telefon nahoru).
+
+- **Odebráno 4. 12. 2026** (pokyn Michala) – Herna už na webu není, archiv `tools/herna/`.
