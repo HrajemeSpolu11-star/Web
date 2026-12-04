@@ -12,6 +12,13 @@
   const num = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " mil." : n >= 1e3 ? (Math.round(n / 100) / 10).toString().replace(".", ",") + " tis." : String(n ?? 0);
   const https = (u) => /^https:\/\//.test(String(u || "")) ? u : "";
   const enc = encodeURIComponent;
+  // Svislý obal hry ze Steamu (600×900) – stejný tvar jako obaly z databáze IGDB, aby karty her vypadaly všude stejně (2026-12-04).
+  const obalSteam = (id) => `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${encodeURIComponent(id)}/library_600x900.jpg`;
+  // Když svislý obal neexistuje (starší hry), použije se náhradní obrázek z data-nahradni, jinak šedý zástupce.
+  const nahradniObaly = (root) => root.querySelectorAll("img[data-nahradni]").forEach((img) => img.addEventListener("error", () => {
+    const n = img.dataset.nahradni; img.removeAttribute("data-nahradni");
+    if (n) img.src = n; else img.replaceWith(Object.assign(document.createElement("div"), { className: "ch-bez" }));
+  }, { once: true }));
   // Formát data a čísel podle zvoleného jazyka (CZ / SK / EN) – nastavuje jazyk.js.
   const LOC = { sk: "sk-SK", en: "en-GB" }[window.HP_JAZYK] || "cs-CZ";
   // Česká množná čísla: 1 stream, 2–4 streamy, 5+ streamů.
@@ -766,7 +773,8 @@
     app.innerHTML = `${hubHry("co-hrat", "Co dnes hrát?", "Ťukni na pár voleb a ukážeme hry, které hráči na Steamu nejvíc chválí. Výsledek se mění hned.")}${formular}
       <div class="section-title">${d.hry.length ? "Doporučujeme" : "Nic jsme nenašli"}</div>
       ${d.hry.length ? `<div class="ch-vysledky">${d.hry.map((h, i) => `<a class="ch-hra" href="/hra/steam/${esc(h.id)}">
-          ${https(h.obrazek) ? `<img src="${esc(h.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="ch-bez"></div>`}
+          ${/^\d{1,10}$/.test(String(h.id)) ? `<img src="${esc(obalSteam(h.id))}" data-nahradni="${esc(https(h.obrazek))}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+            : https(h.obrazek) ? `<img src="${esc(h.obrazek)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="ch-bez"></div>`}
           <div class="ch-t"><b>${i + 1}. ${esc(h.nazev)}</b>
             <span class="ch-meta">${czStitek(h)}${h.zanry.slice(0, 2).map((z) => `<span class="plat">${esc(z)}</span>`).join("")}</span>
             <span class="dim">${esc(rezim(h.rezim))}</span>
@@ -777,6 +785,7 @@
         Hraní napříč PC a konzolemi (crossplay) neuvádíme – spolehlivý zdroj pro něj není.</p>` : ""}
       <p class="source-note">Vybíráme z ${pl(d.databaze || 0, "hry", "her", "her")} ze Steamu, u kterých máme ověřené žánry, režimy hraní, češtinu a cenu (databáze každou hodinu roste).
         Pořadí: hodnocení hráčů nebo Metacritic a počet doporučení na Steamu. Nic nám nikdo neplatí.</p>`;
+    nahradniObaly(app);
     app.querySelector(".cohrat").addEventListener("change", () => {
       const f = new FormData(app.querySelector(".cohrat"));
       const nove = new URLSearchParams([...f.entries()].filter(([, v]) => v));
@@ -1282,7 +1291,7 @@
         ${obchody.length ? `<div class="section-title">Kde hrát a koupit</div><div class="obchody">${obchody.join("")}</div>${cenovyText(pas.ceny?.rozbor, st)}${poradceBlok(pas.ceny?.rozbor, st)}` : ""}
         ${csMisto(st?.id || d.steam?.id, st ? st.sleva : d.steam?.sleva)}
         ${steamId ? `<p class="db-steam-odkaz"><a href="/hra/steam/${esc(enc(steamId))}">Stránka hry ze Steamu – historie cen, srovnání</a></p>` : ""}
-        <div class="hra-hlidat">${tlacitkoSledovat({ slug: slugHry, nazev: d.nazev, steam_id: steamId })}${steamId && !(st?.zdarma || d.steam?.zdarma) ? tlacitkoHlidat({ id: steamId, nazev: d.nazev }) : ""}</div>
+        <div class="hra-hlidat">${tlacitkoSledovat({ slug: slugHry, nazev: d.nazev, steam_id: steamId })}${steamId && !(st?.zdarma || d.steam?.zdarma) ? tlacitkoHlidat({ id: steamId, nazev: d.nazev }) : ""}${tlacitkoObrazek("hra-obr")}</div>
         ${fakta.length ? `<dl class="fakta">${fakta.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}
         ${steamId ? `<p class="pas-srov"><a class="btn-sek" href="/porovnat-hry?ids=${esc(enc(steamId))}">Porovnat s jinou hrou</a></p>` : ""}
         ${d.oficialni ? `<p class="pas-srov"><a class="btn-sek" href="${esc(bezpecnaUrl(d.oficialni))}" target="_blank" rel="noopener noreferrer">Oficiální web hry</a></p>` : ""}
@@ -1323,6 +1332,13 @@
         <p class="source-note">Údaje o hře jsou z databáze IGDB${d.cas ? ` (stav ${esc(kdy(new Date(d.cas)))})` : ""}${st ? ", ceny, hodnocení a počet hráčů ze Steamu" : ""}${gog ? " a GOGu" : ""}; streamy měříme sami z API Twitche a Kicku. ${d.url ? `<a href="${esc(bezpecnaUrl(d.url))}" target="_blank" rel="noopener noreferrer">Hra na IGDB</a>` : ""}</p>
       </div></div></div>`;
     pripojGalerii(app, galerieSteam ? st : { screenshoty: d.obrazky || [], videa: [] });
+    // Sdílet jako obrázek – stejně jako dřív na stránce /hra (jedna stránka hry, 2026-12-04).
+    const ho = document.getElementById("hra-obr");
+    if (ho) ho.onclick = () => sdilejObrazek({ stitek: "Hra", nadpis: d.nazev, odkaz: location.pathname,
+      radky: [st?.cena != null && [st.zdarma || st.cena === 0 ? "Zdarma" : cena(st.cena, st.mena), st.sleva ? `na Steamu, sleva −${Number(st.sleva) || 0} %` : "na Steamu"],
+        czSt != null && [czSt === 2 ? "CZ dabing" : czSt === 1 ? "CZ texty" : "Bez češtiny", "čeština podle Steamu"],
+        st?.hodnoceni && [`${st.hodnoceni.kladne} %`, `kladných recenzí z ${num(st.hodnoceni.recenzi)}`],
+        stat.hodin7 && [`${num(stat.hodin7)} h`, "sledování na českých streamech za 7 dní"]].filter(Boolean) });
     doplnCenyObchodu(app);
     const gc = document.getElementById("graf-cena");
     if (gc) graf(gc, hist.map((x) => ({ v: x.cena, d: new Date(x.den + "T12:00:00").toLocaleDateString(LOC, { day: "numeric", month: "numeric" }) })), "Vývoj ceny na Steamu");
@@ -3058,6 +3074,12 @@
     let h;
     try { h = await nacti(steamId ? "hra-steam/" + enc(steamId) : "hra/" + enc(sl)); }
     catch { nastavTitulek("Hra nenalezena"); app.innerHTML = `<p class="empty">Hru jsme nenašli. <a href="/hry">Co hraje Česko</a></p>`; return; }
+    // Jedna stránka hry (2026-12-04): když hru známe v databázi her, ukážeme její stránku tam (adresa se přepíše, zpět funguje).
+    if (h.igdb_slug && /^[a-z0-9-]{1,100}$/.test(h.igdb_slug)) {
+      if (!location.pathname.startsWith("/hra/")) return;
+      history.replaceState(history.state, "", `/databaze/${h.igdb_slug}${location.search}`);
+      return strankaHraDatabaze(h.igdb_slug);
+    }
     nastavTitulek(`${h.nazev} – cena, čeština, hodnocení a čeští streameři`);
     const [a, b] = barvaHry(h.slug || slug(h.nazev));
     const st = h.info?.steam, gog = h.info?.gog, ep = h.info?.epic, stat = h.statistiky || { dny: [] }, pas = h.pas || {};
@@ -3073,7 +3095,7 @@
       ep && obchod("Epic Games", "ob-epic", ep.url, ep.zdarma_ted ? `<strong>Zdarma</strong> ${ep.do ? esc(zbyva(ep.do)) : ""}` : `zdarma od ${esc(new Date(ep.od).toLocaleDateString(LOC))}`),
     ].filter(Boolean);
     const fakta = [
-      cz && ["Čeština (podle Steamu)", cz.dabing ? "✓ dabing i titulky" : cz.rozhrani ? "✓ texty (rozhraní nebo titulky)" : "✗ bez češtiny"],
+      cz && ["Čeština", `${cz.dabing ? "✓ dabing i texty" : cz.rozhrani ? "✓ texty" : "✗ bez češtiny"} ${puvod("oficialni", "Steam")}`], // stejně jako /databaze (2026-12-04)
       st?.hodnoceni && ["Hodnocení hráčů", `${hodnoceniHry(st)} <span class="dim">Steam</span>`],
       gog?.hodnoceni && ["Hodnocení GOG", `${gog.hodnoceni.toLocaleString(LOC)} / 5`],
       st?.metacritic && ["Metacritic", String(st.metacritic)],

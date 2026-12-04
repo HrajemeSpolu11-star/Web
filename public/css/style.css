@@ -1849,3 +1849,5 @@ h1,h2,h3,.section-title{overflow-wrap:anywhere}
 .menu-karty[data-karta="hry"] .mh-sk{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
 .dlazdice a.dl-pozor{border-color:#ff6b6b;background:color-mix(in srgb,#ff6b6b 12%,var(--card))}
 .dlazdice a.dl-pozor .dl-t span{color:#ffb3b3}
+/* Co dnes hrát: svislý obal jako všude jinde (2026-12-04) */
+.ch-hra img,.ch-bez{width:72px;height:auto;aspect-ratio:3/4;align-self:flex-start;border-radius:8px}

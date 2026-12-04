@@ -102,10 +102,14 @@ async function metaProStranku(url, env) {
           st.zdarma ? "zdarma" : st.cena != null ? `${st.cena.toLocaleString("cs-CZ")} Kč na Steamu${st.sleva ? ` (−${st.sleva} %)` : ""}` : "",
           st.hodnoceni ? `${st.hodnoceni.kladne} % kladných recenzí` : ""].filter(Boolean).join(", ")}. Ceny, historie cen, hodnocení a čeští streameři.`, 160)
           : "Cena, čeština, hodnocení hráčů a historie ceny hry.", obrazek: /^https:\/\//.test(st?.obrazek || "") ? st.obrazek : m.obrazek };
+      // Jedna stránka hry (2026-12-04): když hru známe v databázi her, hlavní adresa je /databaze/… (web na ni přesměruje).
+      const ig = await db.prepare("SELECT igdb_slug FROM steam_hry WHERE id = ?").bind(p.slice(11)).first().catch(() => null);
+      if (ig?.igdb_slug) m.kanon = `/databaze/${encodeURIComponent(ig.igdb_slug)}`;
     } else if (p.startsWith("/hra/")) {
-      const r = await db.prepare("SELECT nazev FROM hry WHERE slug = ?").bind(decodeURIComponent(p.slice(5))).first();
+      const r = await db.prepare("SELECT nazev, igdb_slug FROM hry WHERE slug = ?").bind(decodeURIComponent(p.slice(5))).first();
       if (!r) m = { ...m, title: `Hra nenalezena | ${NAZEV}`, index: false, status: 404 };
       else {
+        if (r.igdb_slug) m.kanon = `/databaze/${encodeURIComponent(r.igdb_slug)}`; // jedna stránka hry (2026-12-04)
         m = { ...m, title: `${r.nazev} – cena, čeština, hodnocení a čeští streameři | ${NAZEV}`, popis: `${r.nazev}: cena na Steamu a GOGu, jestli má češtinu, hodnocení hráčů, kolik se hraje na českých streamech a kdo ji hraje nejvíc.` };
         // Když už máme data ze Steamu: obrázek hry a konkrétní údaje do popisu.
         const i = await db.prepare("SELECT data FROM hra_info WHERE slug = ?").bind(decodeURIComponent(p.slice(5))).first().catch(() => null);
@@ -142,7 +146,7 @@ async function metaProStranku(url, env) {
 export async function vykresliStranku(request, env) {
   const url = new URL(request.url);
   const [m, html] = await Promise.all([metaProStranku(url, env), env.ASSETS.fetch(new Request(new URL("/", url)))]);
-  const canonical = url.origin + (url.pathname.replace(/\/+$/, "") || "/");
+  const canonical = url.origin + (m.kanon || url.pathname.replace(/\/+$/, "") || "/");
   const head = [
     `<link rel="canonical" href="${escXml(canonical)}">`,
     `<meta property="og:site_name" content="${escXml(NAZEV)}">`,
@@ -177,22 +181,24 @@ export async function sitemap(request, env) {
   try {
     const [st, hry, cl] = await env.DB.batch([
       env.DB.prepare("SELECT platforma, login, posledni_zive FROM streameri WHERE skryty = 0 ORDER BY posledni_zive DESC LIMIT 5000"),
-      env.DB.prepare("SELECT slug, posledni FROM hry ORDER BY posledni DESC LIMIT 2000"),
+      env.DB.prepare("SELECT slug, posledni, igdb_slug FROM hry ORDER BY posledni DESC LIMIT 2000"),
       env.DB.prepare("SELECT id, COALESCE(upraveno, publikovano) AS t FROM prispevky WHERE stav = 'publikovano' ORDER BY publikovano DESC LIMIT 2000"),
     ]);
     const d = (ms) => ms ? new Date(ms).toISOString().slice(0, 10) : ted;
     for (const r of st.results) adresy.push([`/streamer/${r.platforma}/${encodeURIComponent(r.login)}`, d(r.posledni_zive), "daily"]);
-    for (const r of hry.results) adresy.push([`/hra/${encodeURIComponent(r.slug)}`, d(r.posledni), "daily"]);
+    // Jedna stránka hry (2026-12-04): hry známé v databázi jdou do mapy webu pod /databaze/…
+    for (const r of hry.results) adresy.push([r.igdb_slug ? `/databaze/${encodeURIComponent(r.igdb_slug)}` : `/hra/${encodeURIComponent(r.slug)}`, d(r.posledni), "daily"]);
     // Hry ze Steamu s ověřenou češtinou (nejvíc recenzovaných 300).
-    const sh = await env.DB.prepare("SELECT id FROM steam_hry WHERE cestina IS NOT NULL ORDER BY COALESCE(recenzi, 0) DESC LIMIT 300").all().catch(() => ({ results: [] }));
-    for (const r of sh.results) adresy.push([`/hra/steam/${r.id}`, ted, "weekly"]);
+    const sh = await env.DB.prepare("SELECT id, igdb_slug FROM steam_hry WHERE cestina IS NOT NULL ORDER BY COALESCE(recenzi, 0) DESC LIMIT 300").all().catch(() => ({ results: [] }));
+    for (const r of sh.results) adresy.push([r.igdb_slug ? `/databaze/${encodeURIComponent(r.igdb_slug)}` : `/hra/steam/${r.id}`, ted, "weekly"]);
     for (const r of cl.results) adresy.push([`/clanek/${r.id}`, d(r.t), "weekly"]);
     // Databáze her: populární hry z IGDB (až 500).
     const pop = await env.DB.prepare("SELECT data FROM katalog WHERE klic = 'igdb_popularni'").first().catch(() => null);
     try { for (const h of (pop ? JSON.parse(pop.data) : []).slice(0, 500)) if (/^[a-z0-9-]{1,100}$/.test(h.slug || "")) adresy.push([`/databaze/${h.slug}`, ted, "weekly"]); } catch { /* nic */ }
   } catch (e) { console.warn("sitemap:", e); }
+  const videno = new Set(); // stejná adresa jen jednou (hra může být v několika seznamech)
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-    adresy.map(([u, l, f]) => `<url><loc>${escXml(o + u)}</loc><lastmod>${l}</lastmod><changefreq>${f}</changefreq></url>`).join("\n") + "\n</urlset>\n";
+    adresy.filter(([u]) => !videno.has(u) && videno.add(u)).map(([u, l, f]) => `<url><loc>${escXml(o + u)}</loc><lastmod>${l}</lastmod><changefreq>${f}</changefreq></url>`).join("\n") + "\n</urlset>\n";
   return new Response(xml, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
 }
 
