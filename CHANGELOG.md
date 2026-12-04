@@ -11,6 +11,16 @@
 
 
 
+## 2026-12-04 – jedna stránka hry a svislé obaly (návrhy 1 a 2, schválil Michal)
+
+- **Jedna stránka hry:** `/hra/<slug>` a `/hra/steam/<id>` otevřou `/databaze/<igdb_slug>`, když hru známe v databázi her (adresa se přepíše
+  přes `history.replaceState`). Server dává `<link rel="canonical">` na `/databaze/…` (`m.kanon` v `seo.js`) a mapa webu uvádí hru jen jednou
+  (deduplikace adres). Hry bez záznamu v databázi zůstávají na `/hra/…`. Do stránky v databázi přidáno tlačítko „Sdílet jako obrázek“.
+- **Svislé obaly:** Co dnes hrát ukazuje svislý obal ze Steamu (`library_600x900`, `obalSteam`), při chybě původní obrázek (`nahradniObaly`).
+  Kalendář a Co dnes hrát si nechaly svoje údaje a tlačítka (převod na malé plakáty by je odebral).
+- Popisek češtiny na `/hra` sjednocen s databází („Čeština ✓ texty“ + zdroj Steam).
+- Testovací server: `/api/hra/` vrací `igdb_slug` (kvůli zkoušce přesměrování).
+
 ## 2026-12-04 – úklid Domů (návrh 3, schválil Michal)
 
 - Odebráno se souhlasem: řada tří čísel v úvodu (zpráv / her zdarma / aktualizací za 24 h) – hry zdarma a aktualizace jsou v dlaždicích,
