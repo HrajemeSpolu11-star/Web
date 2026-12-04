@@ -18,6 +18,8 @@
 | `DISCORD_WEBHOOK_URL` | Oznámení nových článků na Discord | nenastaveno (nepovinné) |
 | `ADMIN_EMAIL` | Dodatečná kontrola e-mailu v adminu | nepovinné |
 | `ADMIN_HESLO` | Přihlášení do adminu heslem, dokud není Cloudflare Access (aspoň 16 znaků) | nastaveno (3. 12. 2026) |
+| `STEAM_API_KEY` | Knihovna her ve wishlistu + **názvy a popisy achievementů** na stránce hry (od 4. 12. 2026; bez něj jen počet a rozložení) | zjistit / nastavit |
+| `PANDASCORE_TOKEN` | **Esport** – zápasy českých a slovenských týmů (`/esport`, od 4. 12. 2026); bez něj se sekce nenačítá | nenastaveno |
 | `ANKETA_SUL` | Tajná sůl pro otisk IP v anketě | nepovinné – bez něj se sůl vygeneruje sama a uloží do D1 |
 
 ## Twitch aplikace
@@ -64,3 +66,9 @@ Název je v `public/js/config.js` (`nazev`), v `src/seo.js` (`NAZEV`), v `public
 
 ## Konektor Cloudflare v Claude (od 4. 12. 2026)
 Michal připojil „Cloudflare Developer Platform“ – AI vidí Workery a může číst D1 (`herni-puls-db`). Zásada: jen čtení, změny jen se souhlasem.
+
+## Steam API klíč a PandaScore (od 4. 12. 2026)
+- **STEAM_API_KEY** (zdarma): https://steamcommunity.com/dev/apikey → přihlásit se Steamem → Domain Name: `web.hrajemespolu11.workers.dev`
+  (po koupi domény klidně ta nová) → zaškrtnout souhlas → **Register** → zkopírovat klíč → Cloudflare Secret `STEAM_API_KEY`.
+- **PANDASCORE_TOKEN** (bezplatný tarif, bez karty): https://app.pandascore.co/signup → po registraci **Dashboard** → zkopírovat
+  **API token** → Cloudflare Secret `PANDASCORE_TOKEN`. Bez klíče se Cron esportu vůbec nespouští.

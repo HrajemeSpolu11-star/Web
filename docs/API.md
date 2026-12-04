@@ -85,3 +85,10 @@ Tělo `{endpoint, steam_id, nazev, cil}` (cil = cílová cena v Kč, null = jak�
 | `GET /api/ceny-obchodu/:steamAppId`, `GET /api/hra-steam/:steamAppId` | Ceny v dalších obchodech a detail hry podle Steam ID. |
 
 `/api/streameri` vrací nejvýše 300 položek; řazení živých kanálů je vždy před zvoleným kritériem. `peak_in_game` ve Steam API je klouzavá špička za 24 hodin, nikoli kalendářní maximum.
+
+## Nové (2026-12-04)
+| Endpoint | Popis |
+|---|---|
+| `GET /api/speedrun` | Čeští a slovenští speedrunneři ze speedrun.com (záznamy: hráč, země, hra, kategorie, místo, čas, video, propojení se streamerem). |
+| `GET /api/esport` | Zápasy českých a slovenských týmů z PandaScore: `zive`, `pristi`, `vysledky`, `tymy`, `zapnuto` (je klíč). |
+| `GET /api/hra/:slug`, `/api/hra-steam/:id` | Navíc `pas.hraci` (historie počtu hráčů: `hodiny` 48 h, `dny` max/průměr 90 dní, `rekord`) a `pas.achievementy` (`celkem`, `prumer`, `pasma`, `nejvzacnejsi`, `nejcastejsi`, `dohrani`). |

@@ -6,6 +6,7 @@
 // každý obchod se zpracovává zvlášť, takže výpadek jednoho nerozbije ostatní.
 
 import { SCHEMA_HRACI, prikazyHraciDen } from "./trendy.js";
+import { zajistiSchemaHraci, prikazyHraciHodiny } from "./hraci.js";
 import { zajistiSchemaHlidac, prikazyUlozHry, doplnSteamUdaje } from "./hlidac.js";
 import { katalogCen } from "./cheapshark.js";
 
@@ -64,7 +65,8 @@ async function steam() {
 
 async function steamNejhranejsi() {
   const d = await json("https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/");
-  const ranks = (d?.response?.ranks || []).slice(0, NEJHRANEJSICH);
+  const vsechny = d?.response?.ranks || [];
+  const ranks = vsechny.slice(0, NEJHRANEJSICH);
   const [detaily, hod] = await Promise.all([
     Promise.allSettled(ranks.map((r) => json(`https://store.steampowered.com/api/appdetails?appids=${encodeURIComponent(r.appid)}&cc=cz&l=czech&filters=basic`))),
     hodnoceni(ranks.map((r) => r.appid)),
@@ -80,6 +82,8 @@ async function steamNejhranejsi() {
         url: `https://store.steampowered.com/app/${encodeURIComponent(r.appid)}/`, obchod: "steam", hodnoceni: hod[i] || undefined,
       };
     }).filter((h) => !h.nazev.startsWith("Hra ")),
+    // Celý žebříček (100 her, počet hráčů teď) pro historii hráčů (hraci.js). Klíč s „_“ se do katalogu neukládá.
+    _hodiny: vsechny,
   };
 }
 
@@ -164,6 +168,7 @@ export async function sberKatalogu(env) {
   for (const [i, c] of casti.entries()) {
     if (c.status === "rejected") { chyby.push(`${nazvy[i]}: ${String(c.reason?.message || c.reason).slice(0, 120)}`); continue; }
     for (const [klic, data] of Object.entries(c.value)) {
+      if (klic.startsWith("_")) continue; // pomocná data, ne položka katalogu
       // Prázdný výsledek nepřepíše starší data (obchod mohl mít výpadek).
       if (!Array.isArray(data) || (!data.length && klic !== "epic_brzy" && klic !== "steam_zdarma" && !klic.startsWith("darky_"))) continue;
       prikazy.push(db.prepare("INSERT OR REPLACE INTO katalog (klic, data, cas) VALUES (?, ?, ?)").bind(klic, JSON.stringify(data), ted));
@@ -178,6 +183,9 @@ export async function sberKatalogu(env) {
   // Denní rolling-24h špička hráčů do historie (top 10; během dne se uchovává nejvyšší pozorovaná hodnota).
   const hrane = casti[1]?.status === "fulfilled" ? casti[1].value.steam_hrane : null;
   if (hrane?.length) { await db.batch(SCHEMA_HRACI.map((x) => db.prepare(x))); prikazy.push(...prikazyHraciDen(db, hrane, ted)); }
+  // Historie počtu hráčů po hodinách – top 100 her ze stejné odpovědi Steamu (2026-12-04, žádný požadavek navíc).
+  const zebricek = casti[1]?.status === "fulfilled" ? casti[1].value._hodiny : null;
+  if (zebricek?.length) { await zajistiSchemaHraci(db); prikazy.push(...prikazyHraciHodiny(db, zebricek, ted)); }
   await db.batch(prikazy);
   return { ulozeno: prikazy.length - 1, chyby };
 }

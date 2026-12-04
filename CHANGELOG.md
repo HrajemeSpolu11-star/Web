@@ -11,6 +11,21 @@
 
 
 
+## 2026-12-04 – nová data: historie hráčů, achievementy, čeští speedrunneři, esport (přání Michala)
+
+- **Historie počtu hráčů** (`src/hraci.js`, tabulka `hraci_hodiny`): každou hodinu se uloží počet hráčů 100 nejhranějších her ze Steam
+  žebříčku, který už Cron obchodů stahuje (žádný požadavek navíc, ~2 400 zápisů/den). Drží se 90 dní. Na stránce hry (`/hra/…`, `/databaze/…`)
+  nový blok „Kolik lidí hru hraje“ s grafem a rekordem od začátku měření.
+- **Kolik lidí hru dohrálo** (`src/achievementy.js`): procenta achievementů z oficiálního Steam API. Blok „Kolik lidí hru dohrálo“ /
+  „Achievementy“ na stránce hry: počet, průměr, rozložení vzácnosti, nejvzácnější a nejčastější. „Dohrání“ jen když to výslovně říká popis
+  achievementu. Názvy a popisy potřebují Secret `STEAM_API_KEY`.
+- **Čeští speedrunneři** – nová stránka `/speedrun` (`src/speedrun.js`, API speedrun.com): světové rekordy, top 10 a další umístění hráčů
+  z Česka a Slovenska v ~50 hrách, propojení s našimi streamery. Sběr 1× denně.
+- **Esport** – nová stránka `/esport` (`src/esport.js`, PandaScore): právě hrané, nadcházející zápasy a výsledky za 30 dní týmů z CZ/SK,
+  odkazy na české přenosy. Sběr každou hodinu, **jen se Secretem `PANDASCORE_TOKEN`** (zatím nenastaven → stránka ukazuje „zapojujeme“).
+- Obě stránky přidány do rozcestníku Hry (skupina „Zahraj si“), nové ikony, SEO, sitemap, `run_worker_first`, překlady SK/EN, admin rozpis zápisů.
+- Nic se neodebralo.
+
 ## 2026-12-04 – lidštější uvítací karta (přání Michala)
 
 - Uvítací karta při první návštěvě (`uvitani()` v `public/js/app.js`) má nový, přátelštější text: „Ahoj! Všechno o hrách máš tady

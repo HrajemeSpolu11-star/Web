@@ -47,6 +47,8 @@ import { apiWishlist } from "./wishlist.js";
 import { smiIp, rezervujVerejneZapisy, verejneZapisyPovoleny, usporaVerejnych, pridejHlavicky, CRONY_STOP, D1_LIMIT, nastavLimity } from "./ochrana.js";
 import { sestavGamePass } from "./gamepass.js";
 import { overAkce } from "./akce.js";
+import { sberSpeedrun, apiSpeedrun } from "./speedrun.js";
+import { sberEsport, apiEsport } from "./esport.js";
 import { meranaDB, ulozMereni, zapisyCelkem, sStitkem } from "./mereni.js";
 import { kratkyUryvek } from "./rss.js";
 
@@ -554,6 +556,8 @@ async function verejneApi(request, env, ctx, url) {
     else if (url.pathname === "/api/oficialni") odpoved = json(await apiOficialni(env), 200, 120);
     else if (url.pathname === "/api/youtube-zive") odpoved = json(await apiYoutubeZive(env), 200, 300);
     else if (url.pathname === "/api/servery") odpoved = json(await apiServery(env), 200, 120);
+    else if (url.pathname === "/api/speedrun") odpoved = json(await apiSpeedrun(env), 200, 1800);
+    else if (url.pathname === "/api/esport") odpoved = json(await apiEsport(env), 200, 300);
     else if (url.pathname === "/api/anketa") odpoved = json(await apiAnketa(env), 200, 0);
     else if (url.pathname === "/api/nove-cesky") odpoved = json(await apiNoveCesky(env), 200, 1800);
     else if (url.pathname === "/api/vydani") {
@@ -765,6 +769,15 @@ const aplikace = {
       // Ověření pevných akcí (zrušení, změna termínu, nefunkční odkazy) – 1× denně, ~10 požadavků (2026-12-04).
       ctx.waitUntil(behUlohy(env, "akce", async () => (await zamekNa(env.DB, "akce_beh", 20 * 3600e3)) ? overAkce(env) : null,
         (v) => v ? (v.problemy.length ? `Kontrola akcí našla problém: ${v.problemy.join("; ")}` : `Ověřila termíny a odkazy ${pl(v.akci, "akce", "akcí", "akcí")} – vše sedí.`) : null));
+      // Čeští speedrunneři (speedrun.com): 1× denně, ~45 požadavků, 1 zápis (2026-12-04).
+      ctx.waitUntil(behUlohy(env, "speedrun", async () => (await zamekNa(env.DB, "speedrun_beh", 20 * 3600e3)) ? sberSpeedrun(env) : null,
+        (v) => v ? `Prošla žebříčky ${pl(v.her, "hry", "her", "her")} na speedrun.com a našla ${pl(v.hracu, "českého nebo slovenského speedrunnera", "české nebo slovenské speedrunnery", "českých a slovenských speedrunnerů")}` +
+          `${v.rekordu ? ` (${pl(v.rekordu, "světový rekord", "světové rekordy", "světových rekordů")})` : ""}.${v.nenalezeno.length ? ` Na speedrun.com nenalezeno: ${v.nenalezeno.slice(0, 8).join(", ")}${v.nenalezeno.length > 8 ? "…" : ""}.` : ""}` +
+          `${v.chyby.length ? ` Chyby: ${v.chyby.slice(0, 3).join("; ")}.` : ""}` : null));
+      // Esport – zápasy českých a slovenských týmů (PandaScore): každou hodinu, jen s klíčem PANDASCORE_TOKEN (2026-12-04).
+      if (env.PANDASCORE_TOKEN) ctx.waitUntil(behUlohy(env, "esport", () => sberEsport(env),
+        (v) => v ? `Zkontrolovala zápasy ${pl(v.tymu, "českého či slovenského esportového týmu", "českých a slovenských esportových týmů", "českých a slovenských esportových týmů")}: ` +
+          `${v.zive} právě hraje, ${pl(v.pristi, "nadcházející zápas", "nadcházející zápasy", "nadcházejících zápasů")}, ${pl(v.vysledky, "výsledek", "výsledky", "výsledků")} za 30 dní.` : null));
       // Xbox Game Pass pro Česko: 1× denně, ~60 podrequestů → jen na Workers Paid (na Free by se nevešlo do limitu 50).
       if (D1_LIMIT > 100000) ctx.waitUntil(behUlohy(env, "gamepass", async () => (await zamekNa(env.DB, "gamepass_beh", 20 * 3600e3)) ? sestavGamePass(env) : null,
         (v) => v ? `Obnovila katalog Xbox Game Pass (PC ${pl(v.pc, "hra", "hry", "her")}, konzole ${pl(v.konzole, "hra", "hry", "her")}).` : null));

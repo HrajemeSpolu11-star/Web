@@ -307,3 +307,20 @@ Když se tam objeví, rozložit úlohy Cronu `7` podle sudé/liché hodiny.
 - Pohledy kamery `POHLEDY`; při otevřeném panelu se předmět posune do volné části obrazu (PC vlevo, telefon nahoru).
 
 - **Odebráno 4. 12. 2026** (pokyn Michala) – Herna už na webu není, archiv `tools/herna/`.
+
+## Nová data: hráči, achievementy, speedrun, esport (2026-12-04)
+- **Historie hráčů** (`src/hraci.js`): Cron obchodů už stahuje Steam žebříček (`GetMostPlayedGames`, 1 požadavek = 100 her). Nově se z něj
+  každou hodinu uloží počet hráčů všech 100 her do `hraci_hodiny` → **0 požadavků navíc, ~2 400 zápisů/den + úklid** (pod 0,5 % rozpočtu).
+  Graf na stránce hry (`/hra/…` i `/databaze/…`): denní maxima, dokud nejsou 2 dny, tak hodinový.
+- **Achievementy** (`src/achievementy.js`): `GetGlobalAchievementPercentagesForApp` (bez klíče) + `GetSchemaForGame` (klíč `STEAM_API_KEY`, l=czech).
+  Mezipaměť `hra_info` `ach-<appid>` 7 dní, obnova při zobrazení hry (1–2 požadavky, 1 zápis; při úsporném režimu se neukládá).
+  „Kolik lidí hru dohrálo“ = achievement, jehož **popis na Steamu výslovně** mluví o dokončení hry/příběhu/kampaně (regex `DOKONCENI`,
+  vyřazeny obtížnosti, časy, multiplayer). Když žádný takový není, ukáže se jen „Achievementy“ bez tvrzení o dohrání.
+- **Čeští speedrunneři** (`src/speedrun.js`, `/speedrun`): speedrun.com API v1 neumí hledat podle země → pevný seznam her `HRY_SPEEDRUN`
+  (české hry + populární speedrunové), u každé `records?top=100&scope=full-game&embed=players,category`, filtr `location.country.code` CZ/SK.
+  1× denně (Cron psaní, zámek `speedrun_beh` 20 h), ~45 požadavků, 1 zápis (`katalog.speedrun`). ID her se pamatují. Twitch účet z profilu
+  speedrun.com se propojí s naším streamerem. Hry, které se na speedrun.com nenajdou podle přesného názvu, hlásí deník AI.
+- **Esport** (`src/esport.js`, `/esport`): PandaScore (bezplatný tarif Fixtures, 1 000 požadavků/h). Týmy `filter[location]=CZ|SK` (1× denně),
+  zápasy `running`/`upcoming`/`past` (30 dní) s `filter[opponent_id]` → každou hodinu ~3 požadavky, 1 zápis (`katalog.esport`).
+  Jen se Secretem `PANDASCORE_TOKEN`. Streamy v češtině/slovenštině a propojení na naše streamery podle Twitch loginu.
+- Stránky `/speedrun` a `/esport` jsou ve skupině „Zahraj si“ v rozcestníku Hry, v `run_worker_first`, `seo.js` (meta + sitemap).

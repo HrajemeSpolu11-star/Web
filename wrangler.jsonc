@@ -19,7 +19,7 @@
       "/pruvodce", "/pruvodce/", "/obchody", "/obchody/", "/ranni", "/ranni/", "/aktualizace", "/aktualizace/", "/ceska-scena", "/ceska-scena/",
       "/co-hrat", "/co-hrat/", "/rozjede-se", "/rozjede-se/", "/vyssi-nizsi", "/vyssi-nizsi/",
       "/radar", "/radar/", "/trendy", "/trendy/", "/porovnat-hry", "/porovnat-hry/",
-      "/databaze", "/databaze/*", "/hitparada", "/hitparada/*", "/zprava", "/zprava/*", "/servery", "/servery/"],
+      "/databaze", "/databaze/*", "/hitparada", "/hitparada/*", "/zprava", "/zprava/*", "/servery", "/servery/", "/speedrun", "/speedrun/", "/esport", "/esport/"],
     // Neexistující adresa → public/404.html se stavem 404.
     "not_found_handling": "404-page"
   },

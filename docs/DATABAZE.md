@@ -60,3 +60,7 @@ Twitch ID hry (z /streams), páruje klipy ke hře.
   (procenta z `D1_DENNI_LIMIT`). **`d1_rozpis_<den>`** – totéž rozepsané podle úloh (JSON), **`d1_rezervace_<den>`** – atomické rezervace formulářů
   a importů, **`ai_<den>`** – spotřeba AI (Groq 120B/20B, Workers AI, podle účelu), **`gamepass`** – katalog Xbox Game Pass (normalizované názvy).
 - *(Starší, stále používané sběrem streamerů jako dílčí údaj:)* **`nastaveni.zapisy_<YYYY-MM-DD>`** – denní počítadlo skutečných zápisů ze sběru a konzervativního odhadu veřejných operací. Wishlist import si předem rezervuje až 1 000 jednotek; opakované beze změny existujících položek `sledovane` nevytvářejí UPDATE zápisy.
+- **`hraci_hodiny`** (`src/hraci.js`, od 4. 12. 2026) – počet hráčů ze Steamu po hodinách: `id` (Steam appid), `hod` (epoch hodina), `hraci`.
+  Plní se z žebříčku top 100 (Cron obchodů, 100 řádků/h), drží se 90 dní (úklid 1× denně ve 3:xx UTC). Jen primární klíč, žádný index navíc.
+- **`hra_info` klíč `ach-<appid>`** – achievementy hry (procenta + názvy, mezipaměť 7 dní, `src/achievementy.js`).
+- **`katalog` klíče `speedrun`** (čeští speedrunneři, 1× denně) a **`esport`** (zápasy týmů CZ/SK, každou hodinu, jen s `PANDASCORE_TOKEN`).

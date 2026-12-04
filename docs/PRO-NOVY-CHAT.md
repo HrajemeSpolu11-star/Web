@@ -218,3 +218,11 @@ Nápad na později: IsThereAnyDeal API (zdarma s klíčem) pro ceny v dalších 
 - **4. 12. 12:01 Michal Hernu odmítl („je to k ničemu“) a nechal ji odebrat.** Archiv v `tools/herna/`. 3D vrstvy (Město, Herna) zatím NEnabízet znovu.
 
 - **Google Search Console** (4. 12.): web ověřen souborem `/googled8b360c29b8c39fa.html` (vrací Worker, `src/index.js`) – NEMAZAT. Další kroky: sitemap.xml v GSC, Seznam Webmaster, Bing (import z GSC).
+
+## Nová data (4. 12. 2026) – přání Michala
+- Schváleno a hotovo: **historie počtu hráčů** (top 100 Steamu po hodinách, graf na stránce hry), **kolik lidí hru dohrálo**
+  (achievementy Steamu; „dohrání“ jen podle výslovného popisu achievementu), **čeští speedrunneři** (`/speedrun`), **esport českých týmů** (`/esport`).
+- Čeká na Michala: Secret `PANDASCORE_TOKEN` (bez něj je `/esport` prázdný) a ověřit/nastavit `STEAM_API_KEY` (bez něj achievementy bez názvů). Návod v `docs/NASTAVENI.md`.
+- Zamítnuté zdroje: ceny PlayStation Store / Nintendo eShop / Alza / Heureka (nemají oficiální API, scraping porušuje podmínky).
+- Další nabídnuté, zatím nevybrané: české recenze na Steamu (language=czech), česká herní historie z Wikidat; nápady „Koupit teď, nebo počkat?“,
+  Odkladoměr, Hlídač rozporů ve zprávách, Zdraví hry, Česká scéna 2026 v číslech.

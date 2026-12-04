@@ -586,7 +586,9 @@
       ["ceska-scena", "/ceska-scena", "Česká herní scéna", "Warhorse, Bohemia, Amanita a další – co je nového u českých studií."],
       ["studia", "/studia", "Studia a platformy", "Oficiální novinky a trailery velkých studií a PlayStationu, Xboxu, Nintenda."]] },
     { id: "hraj", nazev: "Zahraj si", barva: "#b47cff", polozky: [
-      ["vyssi-nizsi", "/vyssi-nizsi", "Vyšší, nebo nižší?", "Denní minihra: tipni, která hra má víc hráčů. Každý den nové kolo."]] },
+      ["vyssi-nizsi", "/vyssi-nizsi", "Vyšší, nebo nižší?", "Denní minihra: tipni, která hra má víc hráčů. Každý den nové kolo."],
+      ["speedrun", "/speedrun", "Čeští speedrunneři", "Kdo z Česka a Slovenska drží rekordy a místa v žebříčcích speedrun.com."],
+      ["esport", "/esport", "České esportové týmy", "Kdy hrají české a slovenské týmy, výsledky a kde zápasy sledovat česky."]] },
   ];
   function hubHry(aktivni, nadpis, perex) {
     const sk = SKUPINY_HER.find((g) => g.polozky.some(([k]) => k === aktivni));
@@ -926,6 +928,47 @@
   const mapaSlevSteam = (k) => new Map((k.steam_slevy || []).flatMap((h) => [[String(h.id), Number(h.sleva) || 0], ["n:" + normNazev(h.nazev), Number(h.sleva) || 0]]));
   const csInfo = (k) => k.cs_zdroj?.[0] || { zdroj: "CheapShark", zeme: "US" };
 
+  // ---------- Historie hráčů a achievementy (2026-12-04) ----------
+  const proc = (x) => `${(Math.round((Number(x) || 0) * 10) / 10).toLocaleString(LOC)} %`;
+  function blokHracu(h) {
+    if (!h || !(h.dny || []).length) return "";
+    const dni = h.dny.length;
+    return `<div class="section-title">Kolik lidí hru hraje</div>
+      <div class="rep-dlazdice"><div><b>${esc(num(h.ted))}</b><span>hráčů při posledním měření (${esc(datumCasCz(h.naposledy))})</span></div>
+        <div><b>${esc(num(h.rekord.hraci))}</b><span>nejvíc najednou od ${esc(datumKr(h.od))}</span></div></div>
+      <div class="graf" id="graf-hraci"></div>
+      <p class="source-note">${dni >= 2 ? `Nejvíc hráčů najednou v každém dni` : `Počet hráčů po hodinách`} – celý svět, jen Steam. Měříme každou hodinu, dokud je hra
+        mezi 100 nejhranějšími na Steamu (od ${esc(datumKr(h.od))}, nejvýš 90 dní). ${puvod("mereno", "Steam")}</p>`;
+  }
+  function kresliHrace(h) {
+    const el = document.getElementById("graf-hraci");
+    if (!el || !h) return;
+    const body = h.dny.length >= 2
+      ? h.dny.map((x) => ({ v: x.max, d: new Date(x.den + "T12:00:00").toLocaleDateString(LOC, { day: "numeric", month: "numeric" }) }))
+      : (h.hodiny || []).map((x) => ({ v: x.v, d: new Date(x.t).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" }) }));
+    if (body.length >= 2) graf(el, body, "Vývoj počtu hráčů na Steamu"); else el.remove();
+  }
+  function blokAchievementu(a) {
+    if (!a || !a.celkem) return "";
+    const PASMA = ["velmi vzácné (pod 1 %)", "vzácné (1–10 %)", "běžné (10–50 %)", "velmi běžné (50 % a víc)"];
+    const maxP = Math.max(1, ...(a.pasma || []));
+    const polozka = (x) => `<li>${https(x.ikona) ? `<img src="${esc(x.ikona)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
+      <div><b>${esc(x.nazev)}</b>${x.popis ? `<span>${esc(x.popis)}</span>` : ""}</div><em>${esc(proc(x.procento))}</em></li>`;
+    return `<div class="section-title">${a.dohrani ? "Kolik lidí hru dohrálo" : "Achievementy"}</div>
+      ${a.dohrani ? `<div class="ach-dohrani"><b>${esc(proc(a.dohrani.procento))}</b><p>hráčů na Steamu má achievement za dokončení hry
+        <strong>„${esc(a.dohrani.nazev)}“</strong>${a.dohrani.popis ? ` <span class="dim">(${esc(a.dohrani.popis)})</span>` : ""}</p></div>` : ""}
+      <div class="rep-dlazdice"><div><b>${esc(num(a.celkem))}</b><span>achievementů ve hře</span></div>
+        <div><b>${esc(proc(a.prumer))}</b><span>hráčů má v průměru každý achievement</span></div>
+        ${a.nejvzacnejsi?.[0] ? `<div><b>${esc(proc(a.nejvzacnejsi[0].procento))}</b><span>má ten nejvzácnější</span></div>` : ""}</div>
+      ${(a.pasma || []).length === 4 ? `<ul class="ach-pasma">${a.pasma.map((n, i) => `<li><span>${PASMA[i]}</span><i data-w="${Math.round((n / maxP) * 100)}"></i><b>${esc(num(n))}</b></li>`).join("")}</ul>` : ""}
+      ${a.nazvy && a.nejvzacnejsi?.length ? `<div class="ach-sloupce"><div><h4>Nejvzácnější</h4><ul class="ach-list">${a.nejvzacnejsi.map(polozka).join("")}</ul></div>
+        <div><h4>Nejčastější</h4><ul class="ach-list">${(a.nejcastejsi || []).map(polozka).join("")}</ul></div></div>` : ""}
+      <p class="source-note">Procenta jsou z oficiální statistiky Steamu (hráči hry na Steamu, celý svět).${a.dohrani ? " Achievement za dokončení vybíráme jen tehdy, když to výslovně říká jeho popis na Steamu." : ""} ${puvod("oficialni", "Steam")}</p>`;
+  }
+  function kresliAchievementy() {
+    app.querySelectorAll(".ach-pasma i[data-w]").forEach((el) => { el.style.width = `${Math.max(2, Number(el.dataset.w) || 0)}%`; });
+  }
+
   // ---------- Lehká herní DNA ----------
   const hodinyHrani = (s) => { const h = s / 3600; return h < 2 ? (Math.round(h * 10) / 10).toLocaleString(LOC) : String(Math.round(h)); };
   function dnaBlok(dna) {
@@ -1249,6 +1292,7 @@
           <p class="source-note">Trailery se otevřou na YouTube.</p>` : ""}
         ${hist.length >= 2 ? `<div class="section-title">Vývoj ceny na Steamu</div><div class="graf" id="graf-cena"></div>
           <p class="source-note">Nejnižší cena každého dne od ${esc(datumKr(hist[0].den))}, kdy cenu sledujeme (nejvýš 400 dní), v Kč. ${puvod("mereno", "Steam")}</p>` : ""}
+        ${blokHracu(pas.hraci)}${blokAchievementu(pas.achievementy)}
         ${d.vydani?.length ? `<div class="section-title">Vydání podle platforem</div><dl class="fakta db-vydani">${d.vydani.map((v) => `<div><dt>${esc(v.platforma)}</dt><dd>${esc(new Date(v.datum).toLocaleDateString(LOC, { day: "numeric", month: "numeric", year: "numeric" }))}</dd></div>`).join("")}</dl>` : ""}
         ${pas.dna ? dnaBlok(pas.dna) : dnaIgdb.length ? `<div class="section-title">Herní DNA</div><dl class="dna">${dnaIgdb.map(([k, l]) => `<div><dt>${k}</dt><dd>${chipy(l)}<span class="dna-p">${tecka("databaze", "IGDB")}</span></dd></div>`).join("")}</dl>` : ""}
         ${(pas.patche || []).length ? `<div class="section-title">Poslední aktualizace · <a href="/aktualizace?hra=${esc(enc(steamId))}">všechny</a></div>
@@ -1278,6 +1322,7 @@
     doplnCenyObchodu(app);
     const gc = document.getElementById("graf-cena");
     if (gc) graf(gc, hist.map((x) => ({ v: x.cena, d: new Date(x.den + "T12:00:00").toLocaleDateString(LOC, { day: "numeric", month: "numeric" }) })), "Vývoj ceny na Steamu");
+    kresliHrace(pas.hraci); kresliAchievementy();
     const poz = app.querySelector(".hra-pozadi img");
     if (poz) poz.addEventListener("error", () => poz.parentElement.remove(), { once: true });
     barvyHry();
@@ -1756,6 +1801,79 @@
       <p class="dim">Tyhle služby nemají veřejné strojové rozhraní, proto jejich stav neukazujeme sami – otevři jejich oficiální stránku:</p>
       <div class="srv-odkazy">${(d?.odkazy || []).map((o) => `<a class="chip" href="${esc(bezpecnaUrl(o.url))}" target="_blank" rel="noopener noreferrer">${esc(o.nazev)}</a>`).join("")}</div>
       <p class="source-note">Stav bereme jen z oficiálních stavových stránek vydavatelů (kontrola každých 5 minut)${d?.cas ? `, naposledy ${esc(datumCasCz(d.cas))}` : ""}. Když hra běží a tobě nejde, problém bývá u připojení nebo v konkrétním regionu. ${tecka("oficialni", "stavové stránky")}</p>`;
+  }
+
+  // ---------- Čeští speedrunneři (speedrun.com, 2026-12-04) ----------
+  const VLAJKA = { cz: "🇨🇿", sk: "🇸🇰" };
+  const medaile = (m) => (m === 1 ? "🥇" : m === 2 ? "🥈" : m === 3 ? "🥉" : `${m}.`);
+  function radekSpeedrun(z) {
+    return `<li class="sr-r${z.misto === 1 ? " sr-wr" : ""}">
+      <span class="sr-misto">${esc(medaile(z.misto))}</span>
+      <div class="sr-t"><b><a href="${esc(bezpecnaUrl(z.hrac_url))}" target="_blank" rel="noopener noreferrer">${esc(z.hrac)}</a> ${VLAJKA[z.zeme] || ""}</b>
+        <span><a href="${esc(bezpecnaUrl(z.hra_url))}" target="_blank" rel="noopener noreferrer">${esc(z.hra)}</a>${z.kategorie ? ` · ${esc(z.kategorie)}` : ""}${z.z ? ` · ${esc(z.misto)}. z ${esc(num(z.z))} v žebříčku` : ""}</span>
+        ${z.streamer ? `<span><a href="/streamer/twitch/${esc(enc(z.streamer))}">Streamuje u nás – profil</a></span>` : ""}</div>
+      <div class="sr-cas">${z.cas ? `<b>${esc(z.cas)}</b>` : ""}${z.datum ? `<small class="dim">${esc(datumKr(z.datum))}</small>` : ""}
+        ${z.video ? `<a href="${esc(bezpecnaUrl(z.video))}" target="_blank" rel="noopener noreferrer">video</a>` : z.run_url ? `<a href="${esc(bezpecnaUrl(z.run_url))}" target="_blank" rel="noopener noreferrer">detail</a>` : ""}</div></li>`;
+  }
+  async function strankaSpeedrun() {
+    const perex = "Kdo z Česka a Slovenska drží světový rekord nebo místo v žebříčcích speedrun.com.";
+    nastavTitulek("Čeští a slovenští speedrunneři – rekordy a umístění");
+    app.innerHTML = `${hubHry("speedrun", "Čeští speedrunneři", perex)}${kostra(4)}`;
+    let d;
+    try { d = await nacti("speedrun"); } catch { d = null; }
+    if (location.pathname.replace(/\/+$/, "") !== "/speedrun") return;
+    const z = d?.zaznamy || [];
+    const hracu = new Set(z.map((x) => x.hrac_url)).size;
+    const wr = z.filter((x) => x.misto === 1), top10 = z.filter((x) => x.misto > 1 && x.misto <= 10), dalsi = z.filter((x) => x.misto > 10);
+    const seznam = (nadpis, l, id) => l.length ? `<div class="section-title">${nadpis}</div><ul class="sr-list${l.length > 30 ? " omezit" : ""}" id="${id}">${l.map(radekSpeedrun).join("")}</ul>
+      ${l.length > 30 ? `<button type="button" class="btn-sek" data-rozbal="${id}">Ukázat všech ${esc(num(l.length))}</button>` : ""}` : "";
+    app.innerHTML = `${hubHry("speedrun", "Čeští speedrunneři", perex)}
+      ${!z.length ? `<p class="empty">${d?.cas ? "V žebříčcích sledovaných her jsme zatím nikoho z Česka ani Slovenska nenašli." : "Žebříčky procházíme jednou denně – první výsledky tu budou do hodiny."}</p>` : `
+      <div class="rep-dlazdice"><div><b>${esc(num(hracu))}</b><span>speedrunnerů z Česka a Slovenska</span></div>
+        <div><b>${esc(num(wr.length))}</b><span>${pl(wr.length, "světový rekord", "světové rekordy", "světových rekordů")}</span></div>
+        <div><b>${esc(num(top10.length))}</b><span>dalších míst v top 10</span></div>
+        <div><b>${esc(num((d.hry || []).length))}</b><span>sledovaných her</span></div></div>
+      ${seznam("Světové rekordy", wr, "sr-wr")}${seznam("Top 10 na světě", top10, "sr-top")}${seznam("Další umístění v top 100", dalsi, "sr-dalsi")}`}
+      <p class="source-note">Data z veřejného API <a href="https://www.speedrun.com" target="_blank" rel="noopener noreferrer">speedrun.com</a>, obnova jednou denně${d?.cas ? `, naposledy ${esc(datumCasCz(d.cas))}` : ""}.
+        Procházíme hlavní kategorie (celá hra) ${esc(num((d?.hry || []).length))} vybraných her a hledáme hráče, kteří mají v profilu Česko nebo Slovensko – kdo zemi nevyplnil, tu chybí.
+        Chybí tu hra nebo hráč? Dej nám vědět.</p>`;
+    app.querySelectorAll("[data-rozbal]").forEach((b) => b.onclick = () => { document.getElementById(b.dataset.rozbal)?.classList.remove("omezit"); b.remove(); });
+  }
+
+  // ---------- Esport – české a slovenské týmy (PandaScore, 2026-12-04) ----------
+  function kartaZapasu(m) {
+    const t = m.tymy || [];
+    const tym = (x) => x ? `<div class="es-tym${x.nas ? " es-nas" : ""}${m.vitez && m.vitez === x.id ? " es-vitez" : ""}">
+      ${https(x.logo) ? `<img src="${esc(x.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="es-bez" aria-hidden="true">${esc((x.zkratka || x.nazev || "?").slice(0, 3))}</span>`}
+      <b>${esc(x.nazev)}</b>${VLAJKA[x.zeme] ? ` <span>${VLAJKA[x.zeme]}</span>` : ""}</div>` : `<div class="es-tym"><b>?</b></div>`;
+    const skore = m.stav === "not_started" ? `<span class="es-vs">vs</span>`
+      : `<span class="es-skore">${t[0]?.skore ?? "–"} : ${t[1]?.skore ?? "–"}</span>`;
+    return `<div class="es-k${m.stav === "running" ? " es-zive" : ""}">
+      <div class="es-hlava"><span class="akce-typ">${esc(m.hra || "Esport")}</span>
+        <span class="dim">${m.stav === "running" ? `<span class="zivy-bod" aria-hidden="true"></span> Právě se hraje` : m.zacatek ? esc(datumCasCz(m.zacatek)) : ""}${m.bo ? ` · Bo${esc(m.bo)}` : ""}</span></div>
+      <div class="es-zapas">${tym(t[0])}${skore}${tym(t[1])}</div>
+      <p class="dim">${esc([m.liga, m.serie, m.turnaj].filter(Boolean).join(" · "))}</p>
+      ${(m.streamy || []).length && m.stav !== "finished" ? `<div class="vyd-akce">${m.streamy.map((s) => s.streamer
+        ? `<a class="btn-maly" href="/streamer/twitch/${esc(enc(s.streamer))}">Sledovat česky: ${esc(s.streamer)}</a>`
+        : `<a class="btn-maly" href="${esc(bezpecnaUrl(s.url))}" target="_blank" rel="noopener noreferrer">${s.jazyk === "cs" || s.jazyk === "sk" ? "Přenos česky" : "Přenos"}${s.oficialni ? " (oficiální)" : ""}</a>`).join("")}</div>` : ""}
+    </div>`;
+  }
+  async function strankaEsport() {
+    const perex = "Kdy hrají české a slovenské týmy, jak dopadly a kde zápasy sledovat česky.";
+    nastavTitulek("České esportové týmy – zápasy a výsledky");
+    app.innerHTML = `${hubHry("esport", "České esportové týmy", perex)}${kostra(4)}`;
+    let d;
+    try { d = await nacti("esport"); } catch { d = null; }
+    if (location.pathname.replace(/\/+$/, "") !== "/esport") return;
+    const prazdno = !d || (!d.zive.length && !d.pristi.length && !d.vysledky.length);
+    app.innerHTML = `${hubHry("esport", "České esportové týmy", perex)}
+      ${prazdno ? `<p class="empty">${!d?.zapnuto ? "Tuhle sekci právě zapojujeme – zápasy tu budou brzy." : d?.cas ? "Teď nemáme žádné zápasy českých ani slovenských týmů (za posledních 30 dní ani v plánu)." : "Zápasy se načítají – zkus to za chvíli."}</p>` : `
+      ${d.zive.length ? `<div class="section-title">Právě se hraje</div><div class="es-mriz">${d.zive.map(kartaZapasu).join("")}</div>` : ""}
+      ${d.pristi.length ? `<div class="section-title">Nadcházející zápasy</div><div class="es-mriz">${d.pristi.map(kartaZapasu).join("")}</div>` : ""}
+      ${d.vysledky.length ? `<div class="section-title">Výsledky za posledních 30 dní</div><div class="es-mriz">${d.vysledky.map(kartaZapasu).join("")}</div>` : ""}
+      ${d.tymy.length ? `<div class="section-title">Týmy, které sledujeme</div><div class="srv-odkazy">${d.tymy.map((t) => `<span class="chip">${esc(t.nazev)} ${VLAJKA[t.zeme] || ""}${t.hra ? ` <span class="dim">${esc(t.hra)}</span>` : ""}</span>`).join("")}</div>` : ""}`}
+      <p class="source-note">Rozpisy a výsledky z <a href="https://pandascore.co" target="_blank" rel="noopener noreferrer">PandaScore</a>, obnova každou hodinu${d?.cas ? `, naposledy ${esc(datumCasCz(d.cas))}` : ""}.
+        Za český nebo slovenský tým bereme ten, který má v PandaScore uvedenou zemi Česko nebo Slovensko. Časy jsou v tvém časovém pásmu.</p>`;
   }
 
   // Akce a odpočty
@@ -2983,6 +3101,7 @@
       ${galerieHry(st)}
       ${hist.length >= 2 ? `<div class="section-title">Vývoj ceny na Steamu</div><div class="graf" id="graf-cena"></div>
         <p class="source-note">Nejnižší cena každého dne od ${esc(datumKr(hist[0].den))}, kdy cenu sledujeme (nejvýš 400 dní), v Kč. ${puvod("mereno", "Steam")}</p>` : ""}
+      ${blokHracu(pas.hraci)}${blokAchievementu(pas.achievementy)}
       ${dnaBlok(pas.dna)}
       ${(pas.patche || []).length ? `<div class="section-title">Poslední aktualizace · <a href="/aktualizace?hra=${esc(enc(h.steam_id || ""))}">všechny</a></div>
         <ul class="pas-patche">${pas.patche.map((x) => `<li><span class="rr-typ" data-barva="${(TYP_PATCHE[x.typ] || TYP_PATCHE.aktualizace)[1]}">${(TYP_PATCHE[x.typ] || TYP_PATCHE.aktualizace)[0]}</span>
@@ -3013,6 +3132,7 @@
     </div>`;
     const gc = document.getElementById("graf-cena");
     if (gc) graf(gc, hist.map((x) => ({ v: x.cena, d: new Date(x.den + "T12:00:00").toLocaleDateString(LOC, { day: "numeric", month: "numeric" }) })), "Vývoj ceny na Steamu");
+    kresliHrace(pas.hraci); kresliAchievementy();
     pripojGalerii(app, st);
     doplnCenyObchodu(app);
     const poz = app.querySelector(".hra-pozadi img");
@@ -3207,11 +3327,13 @@
     aktualizace: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5l-2 2M4 13a8 8 0 0 0 14 5l2-2"/><path d="M4 4v4h4M20 20v-4h-4"/></svg>',
     akce: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
     studia: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 6l2 4M12 6l2 4M17 6l2 4"/></svg>',
+    stopky: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13l3-3M10 2h4M12 2v3M19 6l1.5-1.5"/></svg>',
+    pohar: '<svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></svg>',
     databaze: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>',
   };
   // Ikona každé stránky v rozcestníku Hry a v hlavičce stránky.
   const IKONA_STRANKY = { radar: "radar", trendy: "trendy", "porovnat-hry": "srovnani", "co-hrat": "hrat", "rozjede-se": "pc", cestina: "jazyk",
-    obchody: "slevy", hlidac: "hlidac", vydani: "kalendar", aktualizace: "aktualizace", akce: "akce", "ceska-scena": "cz", studia: "studia", "vyssi-nizsi": "vn", databaze: "databaze", hitparada: "trendy" };
+    obchody: "slevy", hlidac: "hlidac", vydani: "kalendar", aktualizace: "aktualizace", akce: "akce", "ceska-scena": "cz", studia: "studia", "vyssi-nizsi": "vn", databaze: "databaze", hitparada: "trendy", speedrun: "stopky", esport: "pohar" };
   const NASTROJE_DOMU = [
     ["/co-hrat", "Co dnes hrát?", "Pár ťuknutí a máš tip na hru.", "#ffc04d", "hrat"],
     ["/rozjede-se", "Rozjede se mi to?", "Porovnej svůj počítač s hrou.", "#39d5ff", "pc"],
@@ -3602,7 +3724,7 @@
     // Sekce, které mají vlastní položku v liště (Radar, Slevy, Kalendář, Aktualizace), se rozsvítí samy; ostatní herní stránky pod „Hry“.
     const vlastni = { radar: "radar", obchody: "slevy", hlidac: "slevy", vydani: "kalendar", aktualizace: "aktualizace", databaze: "databaze" };
     const tab = vlastni[sekce] ? vlastni[sekce] : ["zive", "streameri", "streamer", "hry", "prehled", "porovnat", "report", "hitparada", "zprava"].includes(sekce) ? "streameri"
-      : ["pruvodce", "vydani", "akce", "studia", "studio", "cestina", "hlidac", "hra", "obchody", "co-hrat", "rozjede-se", "vyssi-nizsi", "aktualizace", "ceska-scena", "radar", "trendy", "porovnat-hry", "databaze"].includes(sekce) ? "hry"
+      : ["pruvodce", "vydani", "akce", "studia", "studio", "cestina", "hlidac", "hra", "obchody", "co-hrat", "rozjede-se", "vyssi-nizsi", "speedrun", "esport", "aktualizace", "ceska-scena", "radar", "trendy", "porovnat-hry", "databaze"].includes(sekce) ? "hry"
       : ["", "stav"].includes(sekce) ? "domu" : ["novinky", "clanek", "ranni"].includes(sekce) ? "novinky" : "";
     document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === tab));
     let p;
@@ -3617,6 +3739,8 @@
     else if (sekce === "hitparada") p = strankaHitparada(casti[2] || "");
     else if (sekce === "zprava") p = strankaZprava(casti[2] || "");
     else if (sekce === "servery") p = strankaServery();
+    else if (sekce === "speedrun") p = strankaSpeedrun();
+    else if (sekce === "esport") p = strankaEsport();
     else if (sekce === "porovnat") p = strankaPorovnat();
     else if (sekce === "novinky") strankaNovinky();
     else if (sekce === "cestina") p = strankaCestina();

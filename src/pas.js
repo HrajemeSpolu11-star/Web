@@ -9,6 +9,8 @@ import { pulsHry } from "./puls.js";
 import { rozborCen } from "./ceny.js";
 import { nactiKatalog } from "./trendy.js";
 import { ZANRY } from "./nastroje.js";
+import { historieHracu } from "./hraci.js";
+import { achievementyHry } from "./achievementy.js";
 
 const DEN = 86400e3;
 const https = (u) => (/^https:\/\//.test(String(u || "")) ? String(u) : "");
@@ -28,6 +30,8 @@ export async function doplnPas(env, ctx, { nazev, st }) {
     ]).catch(() => null) : Promise.resolve(null),
     pasZIgdb(env, ctx, { appid: id, nazev }).catch(() => null),
   ]);
+  // Historie počtu hráčů (top 100 Steamu, po hodinách) a achievementy (2026-12-04). Chyba = blok se jen neukáže.
+  const [hraci, achievementy] = id ? await Promise.all([historieHracu(db, id).catch(() => null), achievementyHry(env, ctx, id).catch(() => null)]) : [null, null];
   const historie = rows?.[0]?.results || [];
   const g = rows?.[2]?.results?.[0] || null;
   const puls = await pulsHry(db, { nazev, steamId: id, hraciTed: st?.hraci_ted, sleva: st?.sleva, zdarma: st?.zdarma, cena: st?.cena },
@@ -49,7 +53,7 @@ export async function doplnPas(env, ctx, { nazev, st }) {
   return {
     puls,
     ceny: historie.length ? { historie: historie.slice(-400), rozbor: rozborCen(historie, { cena: st?.cena, sleva: st?.sleva, zdarma: st?.zdarma, puvodni: st?.puvodni }) } : null,
-    patche, dna,
+    patche, dna, hraci, achievementy,
     igdb: igdb && !igdb.nenalezeno ? { url: igdb.url, slug: igdb.slug || "", serie: igdb.serie, dlc: igdb.dlc, dlc_celkem: igdb.dlc_celkem } : null,
   };
 }
