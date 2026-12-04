@@ -11,6 +11,13 @@
 
 
 
+## 2026-12-04 – úklid Domů (návrh 3, schválil Michal)
+
+- Odebráno se souhlasem: řada tří čísel v úvodu (zpráv / her zdarma / aktualizací za 24 h) – hry zdarma a aktualizace jsou v dlaždicích,
+  počet zpráv je nově ve větě „Tep herního světa … · N zpráv za 24 h“.
+- Odebráno se souhlasem: pruh „⚠ Servery … hlásí výpadek“ – při výpadku se místo něj červeně zvýrazní dlaždice Stav serverů (`dl-pozor`).
+- Sekce „Vyzkoušej“ (NASTROJE_DOMU) přesunuta do dlaždic – Domů má 12 dlaždic (3 řady), stejné 4 odkazy zůstaly.
+
 ## 2026-12-04 – oprava: záložky stránek podle nových karet
 
 - Záložky pod nadpisem stránek (`hubHry`) se teď berou z menu karty v liště (`MENU_KARET`), ne ze starých skupin rozcestníku.

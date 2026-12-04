@@ -3387,7 +3387,7 @@
   function dlazdiceDomu({ zdarma, maxSleva, brzy, patchu24, vypadky }) {
     const tyden = (brzy || []).filter((h) => h.presne && Date.parse(h.datum) - Date.now() < 7 * 864e5).length;
     const zive = state.zive?.nacteno ? (state.zive.streamy || []).length : null;
-    const d = (h, ik, barvaD, nazev, text, id = "") => `<a href="${h}" data-barva="${barvaD}"><span class="mh-ik" aria-hidden="true">${IKONY[ik]}</span>
+    const d = (h, ik, barvaD, nazev, text, id = "", pozor = false) => `<a href="${h}" data-barva="${barvaD}"${pozor ? ' class="dl-pozor"' : ""}><span class="mh-ik" aria-hidden="true">${IKONY[ik]}</span>
       <span class="dl-t"><b>${esc(nazev)}</b><span${id ? ` id="${id}"` : ""}>${esc(text)}</span></span></a>`;
     return [
       d("/obchody", "darek", "#4fd88f", "Hry zdarma", zdarma ? pl(zdarma, "hra právě teď", "hry právě teď", "her právě teď") : "Epic, Steam, GOG"),
@@ -3395,9 +3395,11 @@
       d("/zive", "zive", "#ff3d7f", "Kdo je živě", zive != null ? pl(zive, "český stream", "české streamy", "českých streamů") : "české streamy", "dl-zive"),
       d("/vydani", "kalendar", "#ffc04d", "Vychází", tyden ? `${pl(tyden, "hra", "hry", "her")} do týdne` : "kalendář vydání"),
       d("/aktualizace", "aktualizace", "#5cc8ff", "Aktualizace her", patchu24 ? `${pl(patchu24, "nová", "nové", "nových")} za 24 h` : "co přinesly patche"),
-      d("/servery", "servery", "#ffc04d", "Stav serverů", vypadky.length ? `problém: ${vypadky.map((x) => x.nazev.replace(/\s*\(.*\)$/, "")).slice(0, 2).join(", ")}` : "vše běží"),
+      d("/servery", "servery", "#ffc04d", "Stav serverů", vypadky.length ? `problém: ${vypadky.map((x) => x.nazev.replace(/\s*\(.*\)$/, "")).slice(0, 2).join(", ")}` : "vše běží", "", vypadky.length > 0),
       d("/esport", "pohar", "#b47cff", "Esport", "české týmy", "dl-esport"),
       d("/speedrun", "stopky", "#b47cff", "Speedrun", "české rekordy", "dl-speedrun"),
+      // Dřív samostatná sekce „Vyzkoušej“ (NASTROJE_DOMU) – teď součást dlaždic (2026-12-04, návrh 3).
+      ...NASTROJE_DOMU.map(([h, t, p, b, ik]) => d(h, ik, b, t, p)),
     ];
   }
   async function doplnDlazdice() {
@@ -3452,21 +3454,14 @@
         <div class="uvod-text">
           <h1>Hry mají tep.<br>My ho <em>měříme.</em></h1>
           <p class="uvod-perex">Herní novinky, slevy, aktualizace a vydání – každý den, česky a s čísly, která se dají ověřit.</p>
-          <div class="uvod-cisla">
-            <a href="/novinky"><b>${esc(num(zpravDnes))}</b><span>zpráv za 24 h</span></a>
-            <a href="/obchody"><b>${esc(num(zdarmaVse.length))}</b><span>${zdarmaVse.length === 1 ? "hra zdarma" : zdarmaVse.length >= 2 && zdarmaVse.length <= 4 ? "hry zdarma" : "her zdarma"}</span></a>
-            <a href="/aktualizace"><b>${esc(num(patchu24))}</b><span>aktualizací za 24 h</span></a>
-          </div>
         </div>
         <div class="uvod-monitor">
           ${ekg(zpravDnes, true)}
-          <p class="uvod-veta"><span class="zivy-bod" aria-hidden="true"></span>Tep herního světa <b>${tepZDivaku(zpravDnes)}/min</b>${brzy[0] ? ` · příští velké vydání: <a href="${brzy[0].steam_id ? `/hra/steam/${esc(brzy[0].steam_id)}` : "/vydani"}"><b>${esc(brzy[0].nazev)}</b></a>` : ""}</p>
+          <p class="uvod-veta"><span class="zivy-bod" aria-hidden="true"></span>Tep herního světa <b>${tepZDivaku(zpravDnes)}/min</b> · <a href="/novinky"><b>${esc(num(zpravDnes))}</b> zpráv za 24 h</a>${brzy[0] ? ` · příští velké vydání: <a href="${brzy[0].steam_id ? `/hra/steam/${esc(brzy[0].steam_id)}` : "/vydani"}"><b>${esc(brzy[0].nazev)}</b></a>` : ""}</p>
         </div>
       </section>
       ${akce ? `<a class="pristi-akce" href="/akce"><span class="akce-typ">${esc(TYP_AKCE[akce.typ] || "")}</span>
         <b>${esc(akce.nazev)}</b><span>${akce.bezi ? "probíhá · končí za" : "za"} <b data-odpocet="${esc(akce.bezi ? akce.do : akce.od)}"></b></span></a>` : ""}
-      ${vypadky.length ? `<a class="pristi-akce srv-pruh" href="/servery"><span class="akce-typ">⚠ Servery</span>
-        <b>${esc(vypadky.map((x) => x.nazev.replace(/\s*\(.*\)$/, "")).slice(0, 3).join(", "))}</b><span>hlásí ${vypadky.some((x) => x.stav === "vypadek") ? "výpadek" : "potíže"}</span></a>` : ""}
       ${ofiZive ? `<a class="pristi-akce ofi-pruh" href="/akce#zive"><span class="akce-typ"><span class="zivy-bod" aria-hidden="true"></span>Živě</span>
         <b>${esc(ofiZive.jmeno)}</b><span>${esc(ofiZive.titulek)}${oficialni.zive.filter((z) => !z.esport).length > 1 ? ` · a další ${esc(pl(oficialni.zive.filter((z) => !z.esport).length - 1, "kanál", "kanály", "kanálů"))}` : ""}</span></a>` : ""}
 
@@ -3524,10 +3519,6 @@
             : `<p class="dim">Zprávy se načítají.</p>`}
         </section>
 
-        <section class="blok m12">
-          <div class="section-title">Vyzkoušej · <a href="/pruvodce">všechno o hrách</a></div>
-          <div class="nastroje">${NASTROJE_DOMU.map(([h, t, p, b, ik]) => `<a class="nastroj" href="${h}" data-barva="${b}"><span class="n-ikona" aria-hidden="true">${IKONY[ik]}</span><div><b>${t}</b><span>${p}</span></div></a>`).join("")}</div>
-        </section>
 
         <section class="blok m12 anketa" id="anketa" hidden></section>
 
