@@ -11,6 +11,9 @@
 
 
 
+## 2026-12-04 – oprava: sběr streamerů na vyžádání zdvojnásoboval zápisy do D1
+- Rozpis v adminu ukázal, že 46 % zápisů dělá `/api/zive`: každá návštěva po 10 min od posledního sběru spustila celý sběr Twitch + Kick navíc mezi 15min Crony. Teď jen jako záchrana, když Cron vynechá (data starší než 35 min). Živý seznam je dál čerstvý (bere se přímo z API). Očekávaná úspora: zhruba třetina až polovina denních zápisů.
+
 ## 2026-12-04 – rozpis zápisů D1 podle úloh (hledání, kdo žere limit)
 - `src/mereni.js`: každý zápis se připíše úloze/trase, kde vznikl (AsyncLocalStorage, `compatibility_flags: ["nodejs_als"]`), součty v `nastaveni.d1_rozpis_<UTC den>` (+1 zápis při ukládání měření). `behUlohy` a obal fetch/scheduled nastavují štítek.
 - Admin → Spotřeba limitů: tabulka „Kdo dnes zapisoval“. Měření AI se teď počítá i do zápisů D1.

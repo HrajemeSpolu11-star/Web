@@ -503,7 +503,7 @@ async function verejneApi(request, env, ctx, url) {
     await verejneZapisyPovoleny(env.DB, 1).catch(() => false);
   }
 
-  // Když jsou data o streamerech starší než 10 min, stáhnou se hned z Twitche (na pozadí).
+  // Když Cron sběru streamerů vynechal (data starší než 35 min), stáhnou se hned z Twitche (na pozadí).
   // Až po neúspěchu mezipaměti – jinak by každá návštěva dělala dotaz do databáze.
   if (url.pathname === "/api/zive" || url.pathname === "/api/streameri" || url.pathname === "/api/hry") {
     ctx.waitUntil(sberTwitchPokudStary(env).catch((e) => console.error("twitch na vyžádání:", e)));

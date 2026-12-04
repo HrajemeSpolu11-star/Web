@@ -121,7 +121,10 @@ export async function sberTwitchPokudStary(env) {
   const ted = Date.now();
   const st = await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'twitch_stav'").first();
   const posledni = st ? JSON.parse(st.hodnota).cas || 0 : 0;
-  if (ted - posledni < 10 * 60e3) return;
+  // Jen záchrana, když Cron vynechal běh (2026-12-04): dřív stačilo 10 min, takže návštěvy spouštěly sběr navíc mezi
+  // 15min Crony a zápisy do D1 se tím zhruba zdvojnásobily (rozpis v adminu: /api/zive 46 % všech zápisů).
+  // Živý seznam na webu je čerstvý i bez toho – bere se přímo z API Twitche a Kicku (zivePrimo).
+  if (ted - posledni < 35 * 60e3) return;
   const zamek = await db.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES ('twitch_zamek', '', ?)
     ON CONFLICT(klic) DO UPDATE SET plati_do = excluded.plati_do WHERE nastaveni.plati_do < ?`).bind(ted + 120e3, ted).run();
   if (!zamek.meta?.changes) return;
