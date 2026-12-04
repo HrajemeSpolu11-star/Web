@@ -16,6 +16,9 @@ export const ZDROJE = [
   // Oficiální
   { id: "psblog", nazev: "PlayStation Blog", url: "https://blog.playstation.com/feed/", jazyk: "en", overeno: false, platforma: "PS5" },
   { id: "xboxwire", nazev: "Xbox Wire", url: "https://news.xbox.com/en-us/feed/", jazyk: "en", overeno: false, platforma: "Xbox" },
+  // Přidáno 2026-12-04 (RSS ověřeno): stejný vydavatel jako Nintendo Life.
+  { id: "pushsquare", nazev: "Push Square", url: "https://www.pushsquare.com/feeds/latest", jazyk: "en", overeno: false, platforma: "PS5" },
+  { id: "purexbox", nazev: "Pure Xbox", url: "https://www.purexbox.com/feeds/latest", jazyk: "en", overeno: false, platforma: "Xbox" },
 
   // České (ověřené 2026-11-26 – kanály vracely aktuální zprávy)
   { id: "games-cz", nazev: "Games.cz", url: "https://games.tiscali.cz/rss2.xml", jazyk: "cs", overeno: true },

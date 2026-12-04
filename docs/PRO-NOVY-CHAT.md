@@ -23,6 +23,8 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
 > - **Čeká na Michala**: příjmení správce na `/soukromi` (GDPR), projít 5 zveřejněných AI článků s výtkou kontroly (Dispatch – opsaný text,
 >   Maximum Thunderness – coop lokálně/online), případně Budget alert v Cloudflare (Billing → Billable Usage → Create budget alert),
 >   rozhodnutí o tlačítku „Nahlásit chybu“ pro testery. Web je podle kontroly 4. 12. připravený na testovací diváky (po těchto bodech).
+> - **Nové zdroje 4. 12.**: RSS Push Square a Pure Xbox, ProtonDB (Steam Deck/Linux na stránce hry), Xbox Game Pass (denní katalog CZ).
+>   Vortex.cz NEnavrhovat – ukončil provoz. Sector.sk a GamesIndustry.biz nešly načíst.
 > - Podrobný seznam všech změn a důvodů: `CHANGELOG.md` (záznamy 3.–4. 12.), shrnutí v sekci „Co se řešilo 3.–4. 12. 2026“ níže.
 
 > **Stav 3. 12. 2026:** pushe od 1. 12. (z jiného AI nástroje) nešly sestavit – chyběly exporty v `src/ochrana.js`.

@@ -13,6 +13,7 @@ const PLATNOST = 12 * 3600e3;
 const SCHEMA = `CREATE TABLE IF NOT EXISTS hra_info (slug TEXT PRIMARY KEY, data TEXT NOT NULL, cas INTEGER NOT NULL)`;
 
 const https = (u) => /^https:\/\//.test(String(u || "")) ? String(u) : "";
+import { vGamePassu } from "./gamepass.js";
 export const normNazev = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
   .replace(/[™®©]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
 const bezHtml = (s, max = 300) => String(s || "").replace(/<[^>]*>/g, " ").replace(/&quot;/g, '"').replace(/&amp;/g, "&")
@@ -38,6 +39,8 @@ function pozadavky(html) {
   return radky.slice(0, 12).map((r) => r.slice(0, 140));
 }
 
+const TIERY_PROTON = new Set(["platinum", "gold", "silver", "bronze", "borked", "native"]);
+
 async function steam(nazev) {
   const hledani = await json(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(nazev)}&l=czech&cc=CZ`);
   const cil = normNazev(nazev);
@@ -48,11 +51,14 @@ async function steam(nazev) {
 
 // Údaje o hře podle čísla na Steamu (appid) – jednoznačné, bez párování podle názvu.
 async function steamPodleId(id, shoda = {}) {
-  const [det, rec, hraci] = await Promise.allSettled([
+  const [det, rec, hraci, proton] = await Promise.allSettled([
     json(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=cz&l=czech`),
     json(`https://store.steampowered.com/appreviews/${id}?json=1&language=all&purchase_type=all&num_per_page=0&filter=summary`),
     json(`https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=${id}`),
+    // ProtonDB (2026-12-04): hodnocení hratelnosti na Linuxu / Steam Decku od hráčů, bez klíče, obnova s údaji hry (12 h).
+    json(`https://www.protondb.com/api/v1/reports/summaries/${id}.json`),
   ]);
+  const pd = proton.status === "fulfilled" ? proton.value : null;
   const d = det.status === "fulfilled" && det.value?.[id]?.success ? det.value[id].data : null;
   const q = rec.status === "fulfilled" ? rec.value?.query_summary : null;
   const p = d?.price_overview;
@@ -74,6 +80,8 @@ async function steamPodleId(id, shoda = {}) {
     screenshoty: (d?.screenshots || []).slice(0, 16).map((x) => ({ male: https(x.path_thumbnail), velke: https(x.path_full) })).filter((x) => x.male && x.velke),
     videa: (d?.movies || []).slice(0, 4).map((m) => ({ nazev: String(m.name || "").slice(0, 100), nahled: https(m.thumbnail),
       mp4: https(m.mp4?.max || m.mp4?.["480"]), hls: https(m.hls_h264) })).filter((m) => m.nahled && (m.mp4 || m.hls)),
+    proton: TIERY_PROTON.has(pd?.tier) ? { tier: pd.tier, nejlepsi: TIERY_PROTON.has(pd.bestReportedTier) ? pd.bestReportedTier : null,
+      hlaseni: Number(pd.total) || 0, jistota: String(pd.confidence || "").slice(0, 20) } : null,
     pozadavky: d?.pc_requirements && !Array.isArray(d.pc_requirements)
       ? { min: pozadavky(d.pc_requirements.minimum), dop: pozadavky(d.pc_requirements.recommended) } : null,
   };
@@ -106,17 +114,17 @@ async function epic(db, nazev) {
 }
 
 async function stahni(db, nazev) {
-  const [s, g, e] = await Promise.allSettled([steam(nazev), gog(nazev), epic(db, nazev)]);
+  const [s, g, e, gp] = await Promise.allSettled([steam(nazev), gog(nazev), epic(db, nazev), vGamePassu(db, nazev)]);
   const chyby = [s, g, e].filter((x) => x.status === "rejected").map((x) => String(x.reason?.message || x.reason).slice(0, 100));
-  return { steam: s.value || null, gog: g.value || null, epic: e.value || null, chyby, cas: new Date().toISOString() };
+  return { steam: s.value || null, gog: g.value || null, epic: e.value || null, gamepass: gp.value || null, chyby, cas: new Date().toISOString() };
 }
 
 // Stránka hry podle Steam ID: Steam podle čísla, GOG a Epic podle přesného názvu ze Steamu.
 async function stahniPodleId(db, id) {
   const st = await steamPodleId(id);
   if (!st?.nazev || (st.typ && st.typ !== "game")) return { steam: st?.nazev ? st : null, gog: null, epic: null, chyby: [], cas: new Date().toISOString() };
-  const [g, e] = await Promise.allSettled([gog(st.nazev), epic(db, st.nazev)]);
-  return { steam: st, gog: g.value || null, epic: e.value || null, chyby: [g, e].filter((x) => x.status === "rejected").map((x) => String(x.reason?.message || x.reason).slice(0, 100)), cas: new Date().toISOString() };
+  const [g, e, gp] = await Promise.allSettled([gog(st.nazev), epic(db, st.nazev), vGamePassu(db, st.nazev)]);
+  return { steam: st, gog: g.value || null, epic: e.value || null, gamepass: gp.value || null, chyby: [g, e].filter((x) => x.status === "rejected").map((x) => String(x.reason?.message || x.reason).slice(0, 100)), cas: new Date().toISOString() };
 }
 // Tabulky stačí založit jednou za běh instance (dřív 2 dotazy navíc při každém zobrazení hry – audit 2026-11-29).
 let schemaHotovo = false;

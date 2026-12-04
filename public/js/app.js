@@ -1181,6 +1181,7 @@
       d.serie_jmeno && ["Série", esc(d.serie_jmeno)],
       d.delka?.bezne && ["Délka hraní", `hlavní příběh ≈ ${hodinyHrani(d.delka.bezne)} h${d.delka.vse ? ` · všechno ≈ ${hodinyHrani(d.delka.vse)} h` : ""}`],
       d.rodic && ["Patří ke hře", `<a href="/databaze/${esc(d.rodic.slug)}">${esc(d.rodic.nazev)}</a>`],
+      radekProton(st), radekGamePass(d.info?.gamepass),
     ].filter(Boolean);
     // Statistiky ze všech zdrojů – jen ty, které pro hru opravdu máme.
     const dl = (hodnota, popisek, zdroj) => `<div class="db-stat"><b>${hodnota}</b><span>${popisek} ${zdroj}</span></div>`;
@@ -1985,6 +1986,13 @@
   const PLAT = { twitch: "Twitch", kick: "Kick" };
   const kanalUrl = (s) => s.platforma === "kick" ? "https://kick.com/" + enc(s.login) : "https://www.twitch.tv/" + enc(s.login);
   const profilUrl = (s) => `/streamer/${enc(s.platforma || "twitch")}/${enc(s.login)}`;
+  // ProtonDB (Linux / Steam Deck) a Xbox Game Pass – řádky faktů na stránkách her (2026-12-04).
+  const PROTON = { platinum: "Platina – běží bez úprav", gold: "Zlato – běží po drobném nastavení", silver: "Stříbro – běží s chybami",
+    bronze: "Bronz – sotva hratelná", borked: "Nefunguje", native: "Nativně pro Linux" };
+  const radekProton = (st) => st?.proton && PROTON[st.proton.tier] && ["Steam Deck a Linux",
+    `${esc(PROTON[st.proton.tier])} <span class="dim">ProtonDB · ${esc(pl(Number(st.proton.hlaseni) || 0, "hlášení hráčů", "hlášení hráčů", "hlášení hráčů"))}</span>`];
+  const radekGamePass = (gp) => gp && ["Xbox Game Pass", `✓ v předplatném <span class="dim">${esc([gp.pc && "PC", gp.konzole && "konzole"].filter(Boolean).join(" a "))} · podle katalogu Microsoftu pro Česko</span>`];
+
   function av(s, velky = false) {
     const cls = `av${velky ? " av-l" : ""}${s.zive ? " av-live" : ""}`;
     return https(s.profilovka)
@@ -2945,6 +2953,7 @@
       gog?.hodnoceni && ["Hodnocení GOG", `${gog.hodnoceni.toLocaleString(LOC)} / 5`],
       st?.metacritic && ["Metacritic", String(st.metacritic)],
       st?.hraci_ted != null && ["Hraje právě teď", `${esc(num(st.hraci_ted))} hráčů na Steamu (celý svět)`],
+      radekProton(st), radekGamePass(h.info?.gamepass),
       st?.vydani && [st.chysta_se ? "Vyjde" : "Vydáno", esc(st.vydani)],
       st?.zanry?.length && ["Žánr", esc(st.zanry.join(", "))],
       st?.vyvojari?.length && ["Vývojář", esc(st.vyvojari.join(", "))],

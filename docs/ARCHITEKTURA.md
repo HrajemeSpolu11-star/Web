@@ -290,3 +290,10 @@ Když se tam objeví, rozložit úlohy Cronu `7` podle sudé/liché hodiny.
 
 ## Odebráno: 3D Město (2026-12-04)
 - Stránka `/mesto` (Three.js) byla na webu 3.–4. 12.; na přání Michala odebrána. Archiv a postup vrácení: `tools/mesto/README.md`.
+
+## Nové zdroje (2026-12-04)
+- RSS Push Square + Pure Xbox (`src/zdroje.js`, 21 zdrojů).
+- ProtonDB `https://www.protondb.com/api/v1/reports/summaries/<appid>.json` v `steamPodleId` (`src/hra-data.js`) → `steam.proton`.
+- Xbox Game Pass `src/gamepass.js`: sigls (PC `fdd9e2a7-…`, konzole `f6f1f99f-…`) + displaycatalog (po 20, `fieldsTemplate=browse`),
+  1× denně v Cronu psaní jen při `D1_LIMIT > 100000` (Paid), zámek `gamepass_beh` 20 h, výsledek `nastaveni.gamepass`
+  (normalizované názvy po `cistyNazevMs`). Stránka hry: `info.gamepass = {pc, konzole}` podle přesné shody názvu.

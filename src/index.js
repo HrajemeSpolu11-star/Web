@@ -45,6 +45,7 @@ import { apiZprava } from "./zprava.js";
 import { pondeli, isoTyden } from "./statistiky.js";
 import { apiWishlist } from "./wishlist.js";
 import { smiIp, rezervujVerejneZapisy, verejneZapisyPovoleny, usporaVerejnych, pridejHlavicky, CRONY_STOP, D1_LIMIT, nastavLimity } from "./ochrana.js";
+import { sestavGamePass } from "./gamepass.js";
 import { meranaDB, ulozMereni, zapisyCelkem, sStitkem } from "./mereni.js";
 import { kratkyUryvek } from "./rss.js";
 
@@ -755,6 +756,9 @@ const aplikace = {
     } else if (event.cron === CRON_PSANI) {
       ctx.waitUntil(behUlohy(env, "psani", () => napisClanek(env), (v) => v?.id || v?.nadpis ? `Napsala článek: ${v.nadpis || v.id}.` : null));
       ctx.waitUntil(behUlohy(env, "ranni", () => generujRanni(env), (v) => v?.bodu ? `Sestavila ranní přehled (${pl(v.bodu, "bod", "body", "bodů")}).` : null));
+      // Xbox Game Pass pro Česko: 1× denně, ~60 podrequestů → jen na Workers Paid (na Free by se nevešlo do limitu 50).
+      if (D1_LIMIT > 100000) ctx.waitUntil(behUlohy(env, "gamepass", async () => (await zamekNa(env.DB, "gamepass_beh", 20 * 3600e3)) ? sestavGamePass(env) : null,
+        (v) => v ? `Obnovila katalog Xbox Game Pass (PC ${pl(v.pc, "hra", "hry", "her")}, konzole ${pl(v.konzole, "hra", "hry", "her")}).` : null));
       // Kalendář vydání (každých 6 h, ≤5 dotazů na IGDB) a výročí (1× denně, ≤3) – přesunuto z Cronu obchodů kvůli limitu 50.
       ctx.waitUntil(behUlohy(env, "kalendar", async () => {
         const v = { chyby: [] };

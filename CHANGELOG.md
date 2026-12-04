@@ -11,6 +11,12 @@
 
 
 
+## 2026-12-04 – nové zdroje: Push Square, Pure Xbox, ProtonDB, Xbox Game Pass
+- RSS: **Push Square** (PlayStation) a **Pure Xbox** (Xbox) – ověřené platné RSS 2.0, stejný vydavatel jako Nintendo Life. (Vortex.cz ne – ukončil provoz; Sector.sk vrací chybu; GamesIndustry.biz blokuje.)
+- **ProtonDB**: u her ze Steamu řádek „Steam Deck a Linux“ (platina/zlato/stříbro/bronz/nefunguje/nativně + počet hlášení). Stahuje se s údaji hry (12 h mezipaměť), bez klíče.
+- **Xbox Game Pass** (`src/gamepass.js`): 1× denně (Cron psaní, jen na Workers Paid – ~60 podrequestů) oficiální katalog pro Česko (PC + konzole) → 1 řádek `nastaveni.gamepass`; stránka hry ukáže „✓ v předplatném“ jen při přesné shodě názvu.
+- `/o-webu` doplněno o oba zdroje, překlady SK/EN, admin rozpis zná úlohu „Xbox Game Pass“.
+
 ## 2026-12-04 – 3D Město odebráno z webu (přání Michala) + dokumentace doplněna
 - **Odebráno (výslovný pokyn Michala: „3D město úplně odebrat, přidáme až bude propracované“):** stránka `/mesto`, záložka „Město“ u Streamerů,
   route v `app.js`, styly, `public/js/mesto3d.js`, `/mesto` v `src/seo.js` (stránka, OG, meta, sitemap) a v `run_worker_first`.
