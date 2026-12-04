@@ -228,7 +228,7 @@
         ${radek("Tokeny", ai.groq_tok || 0, L.groqTok, "Tokeny = vstup + odpověď. Limit zdarma je i 8 000 tokenů za minutu – při překročení web chvíli počká.")}
         ${ai.groq_chyb ? `<p class="lim-varovani">Groq dnes ${cislo(ai.groq_chyb)}× selhal (z toho ${cislo(ai.groq_limit_chyb || 0)}× kvůli limitu)${ai.groq_vycerpano ? " – denní limit byl vyčerpán, psala záloha" : ""}.</p>` : ""}
         <h3>Cloudflare Workers AI (záloha)</h3>
-        ${radek("Požadavky", ai.cf_poz || 0, 0)}
+        ${radek("Požadavky", ai.cf_poz || 0, 40, ai.cf_strop ? `Denní strop zálohy dosažen – ${cislo(ai.cf_strop)}× AI neodpověděla, aby se neplatilo.` : "Strop 40 volání denně, aby záloha zůstala v bezplatných neuronech.")}
         ${radek("Tokeny", ai.cf_tok || 0, 0, "Cloudflare počítá limit v „neuronech“ (10 000 denně zdarma). Přesné číslo: Cloudflare → AI → Workers AI.")}
         ${ucely ? `<h3>Na co se AI dnes použila</h3><ul class="lim-ucely">${ucely}</ul>` : ""}
         <h3>Posledních 7 dní</h3>

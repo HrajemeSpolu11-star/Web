@@ -11,6 +11,9 @@
 
 
 
+## 2026-12-04 – strop zálohy Workers AI (Paid by jinak účtoval nad 10 000 neuronů)
+- `zeptejSe`: záloha Cloudflare Workers AI nejvýš `CF_AI_DENNE` (40) volání denně; pak se nevolá (zapisuje `cf_strop`). Spend limit Workers v Cloudflare Workers AI nezahrnuje. Admin ukazuje zálohu z 40.
+
 ## 2026-12-04 – sběr streamerů zase zapisuje každých 15 minut (Workers Paid, přání Michala)
 - `rytmusZapisu`: při rozpočtu nad 100 000 (Paid) se plný živý stav i statistiky (snímky, hodiny u her, hry_den) zapisují v každém 15min běhu; minuty nejvýš 20 na běh. Na Free zůstává úsporný rytmus (30 min / 1 h). Odhad: ~150–200 tis. zápisů denně, rozpočet 1,5 mil.
 

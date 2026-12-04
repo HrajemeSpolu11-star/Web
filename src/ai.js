@@ -20,6 +20,15 @@ async function zapisSpotrebu(env, pole, hlavicky) {
     await db.prepare(`UPDATE nastaveni SET hodnota = json_set(CASE WHEN json_valid(hodnota) THEN hodnota ELSE '{}' END, ${sety.join(", ")}) WHERE klic = ?`).bind(...hodnoty, klic).run();
   } catch (e) { console.warn("měření AI:", e.message); } // měření nesmí shodit psaní
 }
+async function zalohaVycerpana(env) {
+  const strop = Number(env.CF_AI_DENNE) || 40;
+  try {
+    const r = await env.DB.prepare("SELECT json_extract(hodnota, '$.cf_poz') AS n FROM nastaveni WHERE klic = ?").bind(klicAi()).first();
+    if ((Number(r?.n) || 0) < strop) return false;
+    await zapisSpotrebu(env, { cf_strop: 1 });
+    return true;
+  } catch { return false; }
+}
 const ucelKlic = (u) => (/^[a-z]{1,20}$/.test(u || "") ? u : "jine");
 
 // Groq (zdarma): u gpt-oss-120b limit 8 000 tokenů za minutu (vstup + vyhrazený výstup), 1 000 požadavků a 200 000 tokenů za den.
@@ -114,7 +123,9 @@ export async function zeptejSe(env, messages, volby = {}) {
     }
     catch (e) { chyby.push(String(e.message || e)); await zapisSpotrebu(env, { groq_chyb: 1 }); }
   }
-  if (env.AI) {
+  // Strop zálohy (2026-12-04): na Workers Paid se Workers AI nad 10 000 neuronů/den účtuje a Cloudflare „spend limit“
+  // Workers AI nezahrnuje. Proto nejvýš CF_AI_DENNE volání denně (výchozí 40 ≈ v rámci bezplatných neuronů).
+  if (env.AI && !(await zalohaVycerpana(env))) {
     try {
       const r = await workersAi(env, messages, volby);
       const data = vytahniJson(r.text);
