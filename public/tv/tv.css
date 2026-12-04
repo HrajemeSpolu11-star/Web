@@ -37,7 +37,7 @@ body.pruhledne .pozadi{display:none}
 
 /* Maskot */
 .maskot{position:absolute;left:48px;top:150px;width:470px;height:770px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
-.pulsik{width:430px;height:auto;overflow:visible}
+.robot{width:430px;height:auto;overflow:visible}
 .bublina{position:relative;width:440px;border-radius:30px;padding:26px 30px;font:500 27px/1.4 Rubik,sans-serif;margin-bottom:18px;min-height:150px}
 .bublina::after{content:"";position:absolute;left:50%;bottom:-16px;width:32px;height:32px;background:inherit;border-right:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12);transform:translateX(-50%) rotate(45deg);backdrop-filter:none}
 .p-stin{fill:#000;opacity:.4;transform-box:fill-box;transform-origin:center;animation:stin 3.2s ease-in-out infinite}

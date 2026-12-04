@@ -1,5 +1,5 @@
 // Herní puls TV – overlay pro OBS (2026-12-04). Jen čte veřejná data webu (/api/...), nic nezapisuje.
-// Bloky se střídají: zprávy dne → zdarma → slevy → vychází → aktualizace → esport. Pulsík u každé karty „mluví“ (bublina).
+// Bloky se střídají: zprávy dne → zdarma → slevy → vychází → aktualizace → esport. Puls u každé karty „mluví“ (bublina).
 // Text z API se vkládá jen přes textContent (žádné innerHTML), obrázky jen https.
 (() => {
   "use strict";
@@ -29,7 +29,7 @@
     const bloky = [];
     const zpravy = (ranni?.body || []).slice(0, 5).map((b, i, a) => ({ stitek: `Zpráva ${i + 1} z ${a.length} · sestavila AI`, druh: "ai", nadpis: b.nadpis, text: b.text,
       meta: [b.zdroj && `Zdroj: ${b.zdroj}`], rec: `${b.nadpis}. ${b.text}`, fronta: { nazev: b.nadpis, info: b.zdroj || "" } }));
-    if (zpravy.length) bloky.push({ nazev: "Zprávy dne", uvod: "Dobrý den, tady Pulsík. Tohle jsou herní zprávy dne.", karty: zpravy });
+    if (zpravy.length) bloky.push({ nazev: "Zprávy dne", uvod: "Dobrý den, tady Puls. Tohle jsou herní zprávy dne.", karty: zpravy });
     const zdarma = [...(katalog?.epic_zdarma || []), ...(katalog?.steam_zdarma || [])].slice(0, 5).map((h) => ({ stitek: "Zdarma teď", druh: "zdarma", nadpis: h.nazev,
       obrazek: h.obrazek, velke: "Zdarma", meta: [h.obchod === "steam" ? "Steam" : "Epic Games Store", h.do && zbyva(h.do)], rec: `${h.nazev} je teď zdarma${h.do ? `, ${zbyva(h.do)}` : ""}.`,
       nalada: "radost", fronta: { nazev: h.nazev, info: "zdarma", obrazek: h.obrazek, druh: "zdarma" } }));
@@ -57,19 +57,19 @@
     return { bloky, titulky };
   }
 
-  // ---------- Pulsík ----------
-  const pulsik = $("pulsik"), bublina = $("bublina-text");
+  // ---------- Puls ----------
+  const robot = $("robot"), bublina = $("bublina-text");
   let psani = null;
   function rekni(text, nalada = "") {
-    pulsik.classList.remove("radost", "premysli", "ukazuje");
-    if (nalada) pulsik.classList.add(nalada);
-    pulsik.classList.add("mluvi");
+    robot.classList.remove("radost", "premysli", "ukazuje");
+    if (nalada) robot.classList.add(nalada);
+    robot.classList.add("mluvi");
     clearInterval(psani);
     const cele = String(text || ""); let i = 0;
     bublina.textContent = "";
     psani = setInterval(() => {
       i = Math.min(cele.length, i + 2); bublina.textContent = cele.slice(0, i);
-      if (i >= cele.length) { clearInterval(psani); setTimeout(() => pulsik.classList.remove("mluvi"), 600); }
+      if (i >= cele.length) { clearInterval(psani); setTimeout(() => robot.classList.remove("mluvi"), 600); }
     }, 38);
   }
 
