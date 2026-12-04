@@ -11,6 +11,13 @@
 
 
 
+## 2026-12-04 – oprava: záložky stránek podle nových karet
+
+- Záložky pod nadpisem stránek (`hubHry`) se teď berou z menu karty v liště (`MENU_KARET`), ne ze starých skupin rozcestníku.
+  Dřív např. Kalendář ukazoval záložky Aktualizace a Akce, které jsou teď pod Novinkami a Slevami. Odkaz „← Všechno o hrách“
+  jen u stránek karty Hry. Rozcestník `/pruvodce` beze změny.
+- `/esport`: ochrana proti chybě, když API vrátí neúplná data.
+
 ## 2026-12-04 – nová navigace: 6 hlavních karet + dlaždice na Domů (varianty A + C, schváleno Michalem)
 
 - **Hlavní lišta** (`public/index.html`): místo 9 položek (Domů, Novinky, Radar, Slevy, Kalendář, Aktualizace, Databáze, Hry, Streameři)

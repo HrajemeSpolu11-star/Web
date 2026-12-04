@@ -593,9 +593,13 @@
   function hubHry(aktivni, nadpis, perex) {
     const sk = SKUPINY_HER.find((g) => g.polozky.some(([k]) => k === aktivni));
     const ik = IKONY[IKONA_STRANKY[aktivni]];
-    return `<a class="zpet-hub" href="/pruvodce">← Všechno o hrách</a>
+    // Záložky pod nadpisem = stejné položky jako menu karty v liště (2026-12-04), aby stránka a menu říkaly totéž.
+    const karta = KARTA_SEKCE[aktivni] || "hry", mk = MENU_KARET[karta];
+    const zalozky = mk ? mk.polozky.map(([, h, t]) => [h, t]) : [];
+    const ted = location.pathname.replace(/\/+$/, "") || "/";
+    return `${karta === "hry" ? `<a class="zpet-hub" href="/pruvodce">← Všechno o hrách</a>` : ""}
       <div class="cesko-head kanal"${sk ? ` data-barva="${sk.barva}"` : ""}>${ik ? `<span class="kanal-ikona" aria-hidden="true">${ik}</span>` : ""}<div><h1>${esc(nadpis)}</h1>${perex ? `<p>${perex}</p>` : ""}</div></div>
-      ${sk && sk.polozky.length > 1 ? `<nav class="hub-tabs" aria-label="${esc(sk.nazev)}">${sk.polozky.map(([k, h, t]) => `<a href="${h}" class="${k === aktivni ? "on" : ""}">${t}</a>`).join("")}</nav>` : ""}`;
+      ${zalozky.length > 1 ? `<nav class="hub-tabs" aria-label="${esc(nadpis)}">${zalozky.map(([h, t]) => `<a href="${h}" class="${h === ted ? "on" : ""}">${t}</a>`).join("")}</nav>` : ""}`;
   }
   function strankaPruvodce() {
     nastavTitulek("Všechno o hrách – nástroje, slevy, kalendář, studia");
@@ -1865,6 +1869,7 @@
     let d;
     try { d = await nacti("esport"); } catch { d = null; }
     if (location.pathname.replace(/\/+$/, "") !== "/esport") return;
+    if (d) for (const k of ["zive", "pristi", "vysledky", "tymy"]) if (!Array.isArray(d[k])) d[k] = [];
     const prazdno = !d || (!d.zive.length && !d.pristi.length && !d.vysledky.length);
     app.innerHTML = `${hubHry("esport", "České esportové týmy", perex)}
       ${prazdno ? `<p class="empty">${!d?.zapnuto ? "Tuhle sekci právě zapojujeme – zápasy tu budou brzy." : d?.cas ? "Teď nemáme žádné zápasy českých ani slovenských týmů (za posledních 30 dní ani v plánu)." : "Zápasy se načítají – zkus to za chvíli."}</p>` : `
