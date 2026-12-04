@@ -1789,3 +1789,8 @@ h1,h2,h3,.section-title{overflow-wrap:anywhere}
 .mesto-ctvrt span{font-size:12.5px;color:var(--muted)}
 .mesto-ctvrt:hover{background:var(--card2)}
 @media(max-width:640px){.mesto-plocha{height:62vh;min-height:300px}.mesto-ovladani button{padding:6px 10px;font-size:12px}}
+
+/* Pruh „Právě teď“ – profilovky streamerů (2026-12-04) */
+.pruh-av{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;background:var(--card2);box-shadow:0 0 0 1.5px var(--line)}
+.pruh-av-live{box-shadow:0 0 0 2px var(--live)}
+@media(max-width:640px){.pruh-av{width:20px;height:20px}}

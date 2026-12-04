@@ -3850,14 +3850,14 @@
     const ted = Date.now(), zive = (state.zive?.streamy || []).filter((s) => s.hra);
     const nove = zive.filter((s) => s.zacatek && ted - Date.parse(s.zacatek) < 20 * 60e3).slice(0, 3);
     const live = [
-      ...nove.map((s) => ({ ikona: "🔴", stitek: "Nově živě", jmeno: s.jmeno, text: `hraje ${s.hra} · ${num(s.divaci)} diváků`, odkaz: profilUrl(s), zivy: true })),
-      ...zive.filter((s) => !nove.includes(s)).slice(0, 4).map((s) => ({ ikona: "📺", jmeno: s.jmeno, text: `hraje ${s.hra} · ${num(s.divaci)} diváků`, odkaz: profilUrl(s) })),
+      ...nove.map((s) => ({ ikona: "🔴", foto: s.profilovka, stitek: "Nově živě", jmeno: s.jmeno, text: `hraje ${s.hra} · ${num(s.divaci)} diváků`, odkaz: profilUrl(s), zivy: true })),
+      ...zive.filter((s) => !nove.includes(s)).slice(0, 4).map((s) => ({ ikona: "📺", foto: s.profilovka, jmeno: s.jmeno, text: `hraje ${s.hra} · ${num(s.divaci)} diváků`, odkaz: profilUrl(s) })),
     ];
     const n = {};
     const radar = (state.radar?.udalosti || []).filter((u) => IKONA_PRUHU[u.typ] && ted - Date.parse(u.cas) < 48 * 3600e3
       && (n[u.typ] = (n[u.typ] || 0) + 1) <= (u.typ === "aktualizace" ? 2 : 3)).slice(0, 7).map((u) => {
       const venku = /^https?:/i.test(u.odkaz || "");
-      return { ikona: IKONA_PRUHU[u.typ], text: textRadaru(u)[0], odkaz: venku ? bezpecnaUrl(u.odkaz) : vnitrni(u.odkaz, "/radar"), venku };
+      return { ikona: IKONA_PRUHU[u.typ], foto: u.streamer?.profilovka, text: textRadaru(u)[0], odkaz: venku ? bezpecnaUrl(u.odkaz) : vnitrni(u.odkaz, "/radar"), venku };
     });
     // Střídavě živé streamy a dění ve hrách, ať pruh není jednotvárný.
     const vse = [];
@@ -3872,7 +3872,7 @@
     pruhKlic = klic;
     if (pol.length < 2) { el.hidden = true; el.textContent = ""; return; }
     const html = (kopie) => pol.map((p) => `<a class="pruh-p${p.zivy ? " pruh-novy" : ""}" href="${esc(p.odkaz)}"${p.venku ? ` target="_blank" rel="noopener noreferrer"` : ""}${kopie ? ` tabindex="-1"` : ""}>
-      <span class="pruh-ik" aria-hidden="true">${p.ikona}</span>${p.stitek ? `<span class="pruh-st">${esc(p.stitek)}</span>` : ""}${p.jmeno ? `<b>${esc(p.jmeno)}</b>` : ""}<span>${esc(p.text)}</span></a>`).join("");
+      ${https(p.foto) ? `<img class="pruh-av${p.zivy || p.ikona === "📺" ? " pruh-av-live" : ""}" src="${esc(p.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer" width="22" height="22">` : `<span class="pruh-ik" aria-hidden="true">${p.ikona}</span>`}${p.stitek ? `<span class="pruh-st">${esc(p.stitek)}</span>` : ""}${p.jmeno ? `<b>${esc(p.jmeno)}</b>` : ""}<span>${esc(p.text)}</span></a>`).join("");
     let stoji = false;
     try { stoji = localStorage.getItem("hp_pruh_stop") === "1"; } catch {}
     el.innerHTML = `<span class="pruh-stitek"><span class="zivy-bod" aria-hidden="true"></span><span class="pruh-stitek-t">Právě teď</span></span>

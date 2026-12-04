@@ -11,6 +11,9 @@
 
 
 
+## 2026-12-04 – pruh „Právě teď“: profilovky streamerů
+- U streamerů (živě i rekordy z radaru) se místo ikonky ukazuje jejich profilovka (živí s červeným kroužkem). Bez profilovky zůstává ikonka.
+
 ## 2026-12-04 – AI psaní: stačí jeden plný text (rozhodnutí Michala)
 - Článek se sám zveřejní, když má plný text aspoň jednoho zdroje, zprávu potvrzuje druhý jiný web (aspoň nadpisem a perexem) a projde kontrola faktů od Groq a kontrola čísel. Dřív byl nutný plný text ze dvou webů. Výjimka pro oficiální zdroje platí dál.
 
