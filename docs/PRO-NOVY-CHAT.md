@@ -204,3 +204,9 @@ Nápad na později: IsThereAnyDeal API (zdarma s klíčem) pro ceny v dalších 
 - **Nepřijato a proč:** „nespolehlivé měření D1“ – zpoždění počítadla je max. desítky až stovky řádků při rozpočtu 1,5 mil. (zanedbatelné);
   GitHub Actions/CI/ochrana větve – Michal Actions nechce, roli plní `tools/kontrola.sh` + Cloudflare nenasadí vadné sestavení;
   zámek mezipaměti 60 s – nízké riziko (nejvýš dvojí výpočet); „veřejné provozní informace“ – deník už od 3. 12. skrývá detaily chyb.
+
+## Akce a odpočty – pravidla (od 4. 12. 2026)
+- Pevné akce jsou v `src/akce.js` (`AKCE`). Každá musí mít `zdroj` (oficiální stránka s termínem), `web` (stránka AKCE, ne titulka obchodu)
+  a `overit` (text data, který na zdroji musí být). Zrušenou akci označ `zruseno: "vysvětlení"` – nemaž ji před původním termínem.
+- `overAkce` (Cron psaní, 1× denně) hlídá zrušení/změnu termínu a nefunkční odkazy → upozornění na kartě a v deníku `/stav` (úloha „akce“).
+- Únorový Steam Next Fest 2027 Valve zrušil 30. 11. 2026 – na webu označen jako zrušený.
