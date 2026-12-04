@@ -11,6 +11,9 @@
 
 
 
+## 2026-12-04 – kontrola faktů píše výtky česky
+- GPT OSS přes Groq psal výtky kontroly anglicky („Claim that…“); zadání teď žádá krátké české věty.
+
 ## 2026-12-04 – strop zálohy Workers AI (Paid by jinak účtoval nad 10 000 neuronů)
 - `zeptejSe`: záloha Cloudflare Workers AI nejvýš `CF_AI_DENNE` (40) volání denně; pak se nevolá (zapisuje `cf_strop`). Spend limit Workers v Cloudflare Workers AI nezahrnuje. Admin ukazuje zálohu z 40.
 
