@@ -11,6 +11,14 @@
 
 
 
+## 2026-12-04 – oprava nových sběrů po první kontrole (16:32)
+
+- **Historie hráčů se neukládala** (0 řádků): Steam žebříček `GetMostPlayedGames` už neposílá `concurrent_in_game`, jen 24h špičku.
+  Nově se počet hráčů teď zjistí pro top 100 her přes `GetNumberOfCurrentPlayers` (`hraciTed` v `src/hraci.js`, 100 požadavků/h po 20).
+- **Speedrun.com nás odmítl** (HTTP 420) po 10 hrách z 50. Sběr teď běží každou hodinu, 10 her po jedné s pauzou 1,5 s, nejdéle neobnovené
+  první, při odmítnutí se hned ukončí. Záznamy se ukládají u každé hry zvlášť (`katalog.speedrun.hry[].zaznamy`). „Mafia“ → „Mafia: The City of Lost Heaven“.
+- Esport (PandaScore) funguje: 109 týmů CZ/SK, 60 výsledků za 30 dní.
+
 ## 2026-12-04 – jedna stránka hry a svislé obaly (návrhy 1 a 2, schválil Michal)
 
 - **Jedna stránka hry:** `/hra/<slug>` a `/hra/steam/<id>` otevřou `/databaze/<igdb_slug>`, když hru známe v databázi her (adresa se přepíše

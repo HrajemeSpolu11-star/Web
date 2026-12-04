@@ -3,7 +3,9 @@
 // API neumí hledat hráče podle země, proto procházíme pevný seznam her (populární speedrunové hry + české hry)
 // a v jejich žebříčcích (top 100 každé hlavní kategorie, celá hra) hledáme hráče, kteří mají v profilu zemi CZ nebo SK.
 // Země je to, co si hráč sám vyplnil na speedrun.com – nic nedomýšlíme.
-// Rozpočet: 1× denně, ~1 požadavek na hru (+1 při prvním dohledání ID hry) → ~45 požadavků denně, 1 zápis do D1 (katalog).
+// Rozpočet: speedrun.com nás po ~25 rychlých požadavcích odmítal (420, 2026-12-04) → každou hodinu jen PO_HRACH her, po jedné
+// s pauzou, nejdéle neobnovené první; při odmítnutí se běh hned ukončí. Celý seznam se tak projde zhruba za 5 hodin.
+// 1 zápis do D1 za hodinu (katalog.speedrun – u každé hry její záznamy a čas obnovy).
 
 import { normNazev } from "./hra-data.js";
 import { nactiKatalog } from "./trendy.js";
@@ -16,7 +18,7 @@ const https = (u) => (/^https:\/\//.test(String(u || "")) ? String(u) : "");
 // Názvy přesně podle speedrun.com (párování podle normalizovaného názvu – raději nic než špatná hra).
 export const HRY_SPEEDRUN = [
   // české hry
-  "Kingdom Come: Deliverance", "Kingdom Come: Deliverance II", "Mafia", "Mafia II", "Mafia: Definitive Edition", "Mafia III",
+  "Kingdom Come: Deliverance", "Kingdom Come: Deliverance II", "Mafia: The City of Lost Heaven", "Mafia II", "Mafia: Definitive Edition", "Mafia III",
   "Machinarium", "Samorost 3", "Botanicula", "Creaks", "Chuchel", "Factorio", "Beat Saber", "Vietcong", "Hidden & Dangerous",
   "Arma 3", "DayZ", "Silent Hill: The Short Message",
   // populární speedrunové hry
@@ -74,41 +76,59 @@ function zaznamyZHry(hra, zebricky) {
   return out;
 }
 
+const PO_HRACH = 10;
+const pauza = (ms) => new Promise((r) => setTimeout(r, ms));
+
 export async function sberSpeedrun(env) {
   const db = env.DB;
   const pred = await nactiKatalog(db, "speedrun").catch(() => null);
-  const znameId = new Map((pred?.hry || []).map((h) => [normNazev(h.hledano || h.nazev), h]));
-  const nenalezeno = [], chyby = [], hry = [], zaznamy = [];
-  // Po třech hrách najednou (API speedrun.com má limit ~100 požadavků za minutu).
-  for (let i = 0; i < HRY_SPEEDRUN.length; i += 3) {
-    await Promise.all(HRY_SPEEDRUN.slice(i, i + 3).map(async (nazev) => {
-      try {
-        let hra = znameId.get(normNazev(nazev)) || null;
-        if (!hra) { hra = await najdiHru(nazev); if (!hra) { nenalezeno.push(nazev); return; } }
-        hra = { ...hra, hledano: nazev };
-        const d = await json(`${API}/games/${encodeURIComponent(hra.id)}/records?top=100&scope=full-game&miscellaneous=no&skip-empty=true&max=8&embed=players,category`);
-        hry.push(hra);
-        zaznamy.push(...zaznamyZHry(hra, d?.data));
-      } catch (e) { chyby.push(`${nazev}: ${String(e.message || e).slice(0, 60)}`); }
-    }));
+  // Uložené hry (i s jejich záznamy); starší formát (záznamy zvlášť) se převede.
+  const hry = new Map((pred?.hry || []).map((h) => [normNazev(h.hledano || h.nazev), { ...h,
+    zaznamy: Array.isArray(h.zaznamy) ? h.zaznamy : (pred?.zaznamy || []).filter((z) => z.hra === h.nazev), cas: h.cas || 0 }]));
+  const nenalezeno = new Set(pred?.nenalezeno || []);
+  const chyby = [];
+  // Nejdéle neobnovené hry první (nové hry mají cas 0); nenalezené zkusíme znovu nejdřív za den.
+  const fronta = HRY_SPEEDRUN.filter((n) => !nenalezeno.has(n) || Date.now() - (pred?.nenalezeno_cas || 0) > 86400e3)
+    .sort((a, b) => (hry.get(normNazev(a))?.cas || 0) - (hry.get(normNazev(b))?.cas || 0)).slice(0, PO_HRACH);
+  let hotovo = 0;
+  for (const nazev of fronta) {
+    try {
+      let hra = hry.get(normNazev(nazev)) || null;
+      if (!hra?.id) { hra = await najdiHru(nazev); await pauza(1500); if (!hra) { nenalezeno.add(nazev); continue; } }
+      nenalezeno.delete(nazev);
+      const d = await json(`${API}/games/${encodeURIComponent(hra.id)}/records?top=100&scope=full-game&miscellaneous=no&skip-empty=true&max=8&embed=players,category`);
+      const zaklad = { id: hra.id, nazev: hra.nazev, url: hra.url, obrazek: hra.obrazek, hledano: nazev };
+      hry.set(normNazev(nazev), { ...zaklad, cas: Date.now(), zaznamy: zaznamyZHry(zaklad, d?.data).slice(0, 80) });
+      hotovo++;
+      await pauza(1500);
+    } catch (e) {
+      chyby.push(`${nazev}: ${String(e.message || e).slice(0, 60)}`);
+      if (/příliš mnoho/.test(String(e.message))) break; // odmítnutí = dnes už nezatěžovat, zbytek příští hodinu
+    }
   }
-  // Propojení s českými streamery (Twitch účet uvedený na speedrun.com = login u nás).
-  const loginy = [...new Set(zaznamy.map((z) => z.twitch).filter(Boolean))];
+  // Propojení s českými streamery (Twitch účet uvedený na speedrun.com = login u nás) – přes všechny uložené záznamy.
+  const vse = [...hry.values()].flatMap((h) => h.zaznamy || []);
+  const loginy = [...new Set(vse.map((z) => z.twitch).filter(Boolean))].slice(0, 90);
+  const nasi = new Set();
   if (loginy.length) {
-    const { results } = await db.prepare(`SELECT login, jmeno FROM streameri WHERE platforma = 'twitch' AND skryty = 0 AND lower(login) IN (${loginy.map(() => "?").join(",")})`)
+    const { results } = await db.prepare(`SELECT lower(login) AS login FROM streameri WHERE platforma = 'twitch' AND skryty = 0 AND lower(login) IN (${loginy.map(() => "?").join(",")})`)
       .bind(...loginy).all().catch(() => ({ results: [] }));
-    const nasi = new Map(results.map((r) => [String(r.login).toLowerCase(), r.jmeno || r.login]));
-    for (const z of zaznamy) if (z.twitch && nasi.has(z.twitch)) z.streamer = z.twitch; else delete z.twitch;
+    for (const r of results) nasi.add(r.login);
   }
-  zaznamy.sort((a, b) => a.misto - b.misto || a.hra.localeCompare(b.hra));
-  if (!hry.length && chyby.length) throw new Error(chyby.slice(0, 3).join("; "));
-  const data = { hry, zaznamy: zaznamy.slice(0, 400), nenalezeno, chyby };
+  for (const z of vse) z.streamer = z.twitch && nasi.has(z.twitch) ? z.twitch : "";
+  if (!hotovo && chyby.length && !hry.size) throw new Error(chyby.slice(0, 3).join("; "));
+  const data = { hry: [...hry.values()], nenalezeno: [...nenalezeno], nenalezeno_cas: nenalezeno.size ? (pred?.nenalezeno_cas && [...nenalezeno].every((n) => (pred.nenalezeno || []).includes(n)) ? pred.nenalezeno_cas : Date.now()) : 0, chyby };
   await db.prepare("INSERT OR REPLACE INTO katalog (klic, data, cas) VALUES ('speedrun', ?, ?)").bind(JSON.stringify(data), Date.now()).run();
-  return { her: hry.length, zaznamu: zaznamy.length, hracu: new Set(zaznamy.map((z) => z.hrac_url)).size, rekordu: zaznamy.filter((z) => z.misto === 1).length, nenalezeno, chyby };
+  const zaznamy = vse;
+  return { her: hotovo, hracu: new Set(zaznamy.map((z) => z.hrac_url)).size, rekordu: zaznamy.filter((z) => z.misto === 1).length, nenalezeno: [...nenalezeno], chyby };
 }
 
 export async function apiSpeedrun(env) {
   const d = await nactiKatalog(env.DB, "speedrun");
   if (!d) return { zaznamy: [], hry: [], cas: null };
-  return { zaznamy: d.zaznamy || [], hry: (d.hry || []).map((h) => ({ nazev: h.nazev, url: h.url })), cas: d.cas };
+  const hry = (d.hry || []).filter((h) => h.cas || (h.zaznamy || []).length);
+  const zaznamy = hry.flatMap((h) => (h.zaznamy || []).map(({ twitch, ...z }) => z))
+    .concat(d.zaznamy && !hry.some((h) => Array.isArray(h.zaznamy)) ? d.zaznamy : [])
+    .sort((a, b) => a.misto - b.misto || String(a.hra).localeCompare(String(b.hra)));
+  return { zaznamy: zaznamy.slice(0, 500), hry: hry.map((h) => ({ nazev: h.nazev, url: h.url })), cas: d.cas };
 }

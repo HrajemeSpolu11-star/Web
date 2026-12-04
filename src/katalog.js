@@ -6,7 +6,7 @@
 // každý obchod se zpracovává zvlášť, takže výpadek jednoho nerozbije ostatní.
 
 import { SCHEMA_HRACI, prikazyHraciDen } from "./trendy.js";
-import { zajistiSchemaHraci, prikazyHraciHodiny } from "./hraci.js";
+import { zajistiSchemaHraci, prikazyHraciHodiny, hraciTed } from "./hraci.js";
 import { zajistiSchemaHlidac, prikazyUlozHry, doplnSteamUdaje } from "./hlidac.js";
 import { katalogCen } from "./cheapshark.js";
 
@@ -185,7 +185,11 @@ export async function sberKatalogu(env) {
   if (hrane?.length) { await db.batch(SCHEMA_HRACI.map((x) => db.prepare(x))); prikazy.push(...prikazyHraciDen(db, hrane, ted)); }
   // Historie počtu hráčů po hodinách – top 100 her ze stejné odpovědi Steamu (2026-12-04, žádný požadavek navíc).
   const zebricek = casti[1]?.status === "fulfilled" ? casti[1].value._hodiny : null;
-  if (zebricek?.length) { await zajistiSchemaHraci(db); prikazy.push(...prikazyHraciHodiny(db, zebricek, ted)); }
+  if (zebricek?.length) {
+    await zajistiSchemaHraci(db);
+    const ted100 = await hraciTed(zebricek).catch((e) => { chyby.push(`Počet hráčů: ${String(e.message || e).slice(0, 80)}`); return []; });
+    prikazy.push(...prikazyHraciHodiny(db, ted100, ted));
+  }
   await db.batch(prikazy);
   return { ulozeno: prikazy.length - 1, chyby };
 }

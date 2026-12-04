@@ -769,9 +769,9 @@ const aplikace = {
       // Ověření pevných akcí (zrušení, změna termínu, nefunkční odkazy) – 1× denně, ~10 požadavků (2026-12-04).
       ctx.waitUntil(behUlohy(env, "akce", async () => (await zamekNa(env.DB, "akce_beh", 20 * 3600e3)) ? overAkce(env) : null,
         (v) => v ? (v.problemy.length ? `Kontrola akcí našla problém: ${v.problemy.join("; ")}` : `Ověřila termíny a odkazy ${pl(v.akci, "akce", "akcí", "akcí")} – vše sedí.`) : null));
-      // Čeští speedrunneři (speedrun.com): 1× denně, ~45 požadavků, 1 zápis (2026-12-04).
-      ctx.waitUntil(behUlohy(env, "speedrun", async () => (await zamekNa(env.DB, "speedrun_beh", 20 * 3600e3)) ? sberSpeedrun(env) : null,
-        (v) => v ? `Prošla žebříčky ${pl(v.her, "hry", "her", "her")} na speedrun.com a našla ${pl(v.hracu, "českého nebo slovenského speedrunnera", "české nebo slovenské speedrunnery", "českých a slovenských speedrunnerů")}` +
+      // Čeští speedrunneři (speedrun.com): každou hodinu 10 her po jedné (speedrun.com odmítá rychlé dávky), 1 zápis (2026-12-04).
+      ctx.waitUntil(behUlohy(env, "speedrun", async () => (await zamekNa(env.DB, "speedrun_beh", 50 * 60e3)) ? sberSpeedrun(env) : null,
+        (v) => v ? `Obnovila žebříčky ${pl(v.her, "hry", "her", "her")} na speedrun.com – celkem ${pl(v.hracu, "český nebo slovenský speedrunner", "čeští a slovenští speedrunneři", "českých a slovenských speedrunnerů")}` +
           `${v.rekordu ? ` (${pl(v.rekordu, "světový rekord", "světové rekordy", "světových rekordů")})` : ""}.${v.nenalezeno.length ? ` Na speedrun.com nenalezeno: ${v.nenalezeno.slice(0, 8).join(", ")}${v.nenalezeno.length > 8 ? "…" : ""}.` : ""}` +
           `${v.chyby.length ? ` Chyby: ${v.chyby.slice(0, 3).join("; ")}.` : ""}` : null));
       // Esport – zápasy českých a slovenských týmů (PandaScore): každou hodinu, jen s klíčem PANDASCORE_TOKEN (2026-12-04).

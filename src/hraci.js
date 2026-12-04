@@ -1,7 +1,8 @@
 // Historie počtu hráčů (2026-12-04, přání Michala).
-// Zdroj: oficiální Steam žebříček ISteamChartsService/GetMostPlayedGames – JEDEN požadavek vrátí 100 nejhranějších her
-// a u každé počet hráčů právě teď (concurrent_in_game). Žebříček už stahuje Cron obchodů každou hodinu (katalog.js),
-// tady se jen ukládá: 100 řádků za hodinu = ~2 400 zápisů denně (+ stejně mazání starých), tj. pod 0,5 % denního rozpočtu.
+// Zdroj: oficiální Steam žebříček ISteamChartsService/GetMostPlayedGames určí 100 nejhranějších her (stahuje ho už Cron obchodů,
+// katalog.js). Žebříček ale od 12/2026 neposílá počet hráčů „teď“ (concurrent_in_game), jen 24h špičku – proto se počet hráčů
+// zjistí zvlášť přes ISteamUserStats/GetNumberOfCurrentPlayers (oficiální, bez klíče): 100 požadavků za hodinu po 20 najednou.
+// Ukládá se 100 řádků za hodinu = ~2 400 zápisů denně (+ stejně mazání starých), tj. pod 0,5 % denního rozpočtu.
 // Uchovává se 90 dní. Hra, která z top 100 vypadne, se dál neměří – graf u ní skončí (neznamená to 0 hráčů).
 // Tabulka je nová a malá → primární klíč (id, hod) stačí pro čtení jedné hry; žádný další index (pravidlo 5).
 
@@ -10,7 +11,22 @@ const DNI = 90;
 
 export const SCHEMA_HRACI_HODINY = `CREATE TABLE IF NOT EXISTS hraci_hodiny (id TEXT NOT NULL, hod INTEGER NOT NULL, hraci INTEGER NOT NULL, PRIMARY KEY (id, hod))`;
 
-// ranks = odpověď Steamu (response.ranks). Vrací příkazy pro db.batch.
+// Počet hráčů právě teď pro seznam her (appid). Chyba u jedné hry = hra se tuhle hodinu přeskočí.
+export async function hraciTed(ranks) {
+  const ids = (ranks || []).map((r) => String(r?.appid || "")).filter((id) => /^\d{1,10}$/.test(id)).slice(0, 100);
+  const out = [];
+  for (let i = 0; i < ids.length; i += 20) {
+    const casti = await Promise.allSettled(ids.slice(i, i + 20).map(async (id) => {
+      const r = await fetch(`https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=${id}`, { signal: AbortSignal.timeout(6000) });
+      const d = r.ok ? await r.json() : null;
+      return d?.response?.result === 1 ? { appid: id, concurrent_in_game: Number(d.response.player_count) } : null;
+    }));
+    for (const c of casti) if (c.status === "fulfilled" && c.value) out.push(c.value);
+  }
+  return out;
+}
+
+// ranks = [{ appid, concurrent_in_game }]. Vrací příkazy pro db.batch.
 export function prikazyHraciHodiny(db, ranks, ted = Date.now()) {
   const hod = Math.floor(ted / HODINA);
   const p = (ranks || []).filter((r) => r && /^\d{1,10}$/.test(String(r.appid)) && Number.isFinite(r.concurrent_in_game) && r.concurrent_in_game > 0)
