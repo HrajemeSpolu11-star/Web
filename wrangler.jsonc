@@ -49,7 +49,8 @@
 
   // Nastavení. Tajné klíče (GROQ_API_KEY) sem NEPATŘÍ – ty jsou v Cloudflare jako Secret.
   "vars": {
-    "PUBLIKOVAT": "auto",           // "auto" = zveřejnit, když projde kontrolou; "schvalit" = vždy čeká na schválení
+    "PUBLIKOVAT": "auto",
+    "D1_DENNI_LIMIT": "1500000",    // denní rozpočet zápisů D1: Workers Paid (50 mil./měsíc → 1,5 mil./den bez doplácení); Free = 100000           // "auto" = zveřejnit, když projde kontrolou; "schvalit" = vždy čeká na schválení
     "CLANKU_DENNE": "5",
     "HODINY": "8,11,14,17,20",       // hodiny (pražský čas), kdy AI píše
     "GROQ_MODEL": "openai/gpt-oss-120b",

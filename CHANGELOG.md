@@ -11,6 +11,10 @@
 
 
 
+## 2026-12-04 – Workers Paid (Michal zaplatil 5 $/měsíc): pojistky podle nového rozpočtu
+- Nová proměnná `D1_DENNI_LIMIT` (wrangler.jsonc) = 1 500 000 zápisů/den, tj. 46,5 mil./měsíc < 50 mil. v ceně – nikdy se nedoplácí. Pojistky se počítají jako procenta: 70 % úsporný sběr, 80 % stop formulářům, 90 % stop vedlejším Cronům (dřív napevno 70/80/90 tisíc).
+- Admin a deník `/stav` ukazují rozpočet podle nastavení. CLAUDE.md pravidlo 5 aktualizováno.
+
 ## 2026-12-04 – oprava: sběr streamerů na vyžádání zdvojnásoboval zápisy do D1
 - Rozpis v adminu ukázal, že 46 % zápisů dělá `/api/zive`: každá návštěva po 10 min od posledního sběru spustila celý sběr Twitch + Kick navíc mezi 15min Crony. Teď jen jako záchrana, když Cron vynechá (data starší než 35 min). Živý seznam je dál čerstvý (bere se přímo z API). Očekávaná úspora: zhruba třetina až polovina denních zápisů.
 

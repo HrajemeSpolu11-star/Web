@@ -45,7 +45,7 @@ Logy: Cloudflare → Workers & Pages → web → **Logs** (observability je zapn
 - **Měří se všechny zápisy** (`src/mereni.js` obaluje `env.DB` u každého požadavku i Cronu, sčítá `meta.rows_written`
   vč. indexů). Součet dne je v `nastaveni.d1_zapisy_<YYYY-MM-DD>` – **UTC den**, protože D1 nuluje limit v 00:00 UTC (01:00 u nás v zimě).
   Instance drží neuložené zápisy v paměti nejvýš ~30 s / 50 řádků, po Cronu se ukládá vždy → součet může chvíli zaostávat o desítky řádků.
-- **Hranice** (`src/ochrana.js`, `src/prehled.js`): **70 000** úsporný sběr streamerů · **80 000** `VEREJNE_STOP` – formuláře a importy
+- **Hranice** (od 4. 12. procenta z `D1_DENNI_LIMIT`, na Workers Paid 1 500 000; níže čísla pro Free 100 000) (`src/ochrana.js`, `src/prehled.js`): **70 000** úsporný sběr streamerů · **80 000** `VEREJNE_STOP` – formuláře a importy
   odmítnuty (503), stránky her se zobrazí bez ukládání · **90 000** `CRONY_STOP` – vedlejší Crony se přeskočí, běží jen sběr streamerů.
 - **Atomická rezervace** (`rezervujVerejneZapisy`): anketa, všechny POST trasy upozornění, import seznamu přání (1 000) a knihovny (250)
   si nejdřív podmíněným `UPDATE` rezervují jednotky v `nastaveni.d1_rezervace_<UTC den>`; podmínka = změřeno + rezervace ≤ 80 000.

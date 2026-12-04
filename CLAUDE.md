@@ -17,9 +17,12 @@ Majitel: Michal (GitHub `HrajemeSpolu11-star`). Komunikace **vždy česky**.
    Veřejná ID (Twitch/Kick Client ID) jsou ve `wrangler.jsonc`. Stejný název nesmí být zároveň ve `vars` a jako Secret.
 4. **Bezpečnost**: veškerý text z databáze/API se do HTML vkládá přes `esc()`, odkazy přes `bezpecnaUrl()`/`https()`,
    SQL jen přes `.bind()`. Žádné inline skripty ani styly (CSP je přísná – viz `public/_headers`); barvy a šířky se nastavují přes JS (CSSOM).
-5. **Limity Cloudflare Free**: 50 podrequestů a 10 ms CPU na běh, D1 ~100 tis. zápisů řádků denně, 5 Cron Triggerů.
+5. **Limity Cloudflare** – od 4. 12. 2026 **Workers Paid** (5 $/měsíc): D1 50 mil. zápisů/měsíc v ceně (pak 1 $/milion),
+   CPU až 30 s na požadavek, víc podrequestů a Cronů. Denní rozpočet zápisů je `D1_DENNI_LIMIT` ve `wrangler.jsonc` (1 500 000 = měsíc
+   se vejde do ceny); pojistky se z něj počítají: 70 % úsporný sběr, 80 % stop veřejným zápisům, 90 % stop vedlejším Cronům.
+   Při návratu na Free nastav `D1_DENNI_LIMIT` na 100000 (tam platí i 50 podrequestů a 10 ms CPU na běh, 5 Cronů).
    Všechny zápisy do D1 se měří (`src/mereni.js` obaluje `env.DB`, součet dne je v `nastaveni.d1_zapisy_<UTC den>`);
-   pojistky v `src/ochrana.js`: 80 000 = stop veřejným zápisům, 90 000 = stop vedlejším Cronům, 70 000 = úsporný sběr streamerů.
+   pojistky v `src/ochrana.js` (procenta z `D1_DENNI_LIMIT`, viz výše).
    Při každé změně sběru spočítej požadavky a zápisy (viz `docs/ARCHITEKTURA.md`).
    **Nikdy automaticky nezakládej index nad velkou existující tabulkou** (snimky, hry_den, ceny_historie, scena, hry_streamera…):
    D1 počítá založení indexu jako zápis za každý řádek a vyčerpá denní limit (stalo se 2026-11-27 – sběr streamerů přestal fungovat).

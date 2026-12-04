@@ -41,8 +41,18 @@ export async function smiIp(env, binding, request, druh, pokudChybi = false) {
 // a stránky her se jen zobrazí bez ukládání. Nad CRONY_STOP se pozastaví i vedlejší Crony (obchody, RSS, patche…),
 // aby zbylo na sběr streamerů. (Audit 2026-12-03: předchozí verze počítala jen zápisy sběru streamerů.)
 import { zapisyCelkem, zapisyCelkemOdhad, denUtc } from "./mereni.js";
-export const VEREJNE_STOP = 80000;
-export const CRONY_STOP = 90000;
+import { nastavUsporu } from "./prehled.js";
+// Hranice se odvozují od denního rozpočtu D1_DENNI_LIMIT (wrangler.jsonc). Free plán: 100 000/den (tvrdý limit).
+// Workers Paid (Michal 2026-12-04): v ceně 50 mil. zápisů/měsíc, pak 1 $ za milion – rozpočet 1 500 000/den
+// (31 × 1,5 mil. = 46,5 mil.) zaručí, že se nikdy nic nedoplácí. Nastavuje nastavLimity() na začátku požadavku/Cronu.
+export let D1_LIMIT = 100000;
+export let VEREJNE_STOP = 80000;
+export let CRONY_STOP = 90000;
+export function nastavLimity(env) {
+  const L = Math.max(10000, Math.round(Number(env?.D1_DENNI_LIMIT) || 100000));
+  D1_LIMIT = L; VEREJNE_STOP = Math.round(L * 0.8); CRONY_STOP = Math.round(L * 0.9);
+  nastavUsporu(L);
+}
 
 // Kontrola bez rezervace (malé operace, 1 řádek). Když počítadlo nejde přečíst → false (radši odmítnout).
 export async function verejneZapisyPovoleny(db, odhad = 1) {

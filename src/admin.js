@@ -1,6 +1,6 @@
 import { klicAi } from "./ai.js";
 import { denUtc, zapisyCelkem, KLIC_ROZPIS } from "./mereni.js";
-import { VEREJNE_STOP, CRONY_STOP } from "./ochrana.js";
+import { VEREJNE_STOP, CRONY_STOP, D1_LIMIT } from "./ochrana.js";
 // API administrace – volá se jen po úspěšném ověření přes Cloudflare Access.
 import { napisClanek, PLATFORMY, TYPY, noveId, denPraha } from "./psani.js";
 import { zajistiSchema } from "./sber.js";
@@ -71,7 +71,7 @@ export async function adminApi(request, env, ctx, uzivatel) {
     const ai = (d) => { try { return JSON.parse(m.get(klicAi(d)) || "{}"); } catch { return {}; } };
     return json({
       den: dny[0], groq: !!env.GROQ_API_KEY, model: env.GROQ_MODEL || "openai/gpt-oss-120b",
-      limity: { d1: 100000, groqPoz: 1000, groqTok: 200000, cfNeurony: 10000, verejneStop: VEREJNE_STOP, cronyStop: CRONY_STOP },
+      limity: { d1: D1_LIMIT, placeny: D1_LIMIT > 100000, groqPoz: 1000, groqTok: 200000, cfNeurony: 10000, verejneStop: VEREJNE_STOP, cronyStop: CRONY_STOP },
       dny: dny.map((d) => ({ den: d, d1: Number(m.get(`d1_zapisy_${d}`)) || 0, ai: ai(d), rozpis: (() => { try { return JSON.parse(m.get(KLIC_ROZPIS(d)) || "{}"); } catch { return {}; } })() })),
       d1Ted: await zapisyCelkem(db).catch(() => null),
     });

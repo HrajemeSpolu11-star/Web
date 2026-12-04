@@ -216,7 +216,7 @@
       $("limity-souhrn").textContent = `· D1 ${Math.round((d1 / L.d1) * 100)} % · Groq ${Math.round(((ai.groq_tok || 0) / L.groqTok) * 100)} %`;
       $("limity-obsah").innerHTML = `
         <h3>Cloudflare – databáze D1</h3>
-        ${radek("Zápisy do databáze", d1, L.d1, `Pojistky: ${cislo(L.verejneStop)} = stop formulářům, ${cislo(L.cronyStop)} = stop vedlejším úlohám. Nuluje se v 1:00 (půlnoc UTC).`)}
+        ${radek("Zápisy do databáze", d1, L.d1, `${L.placeny ? "Workers Paid: denní rozpočet tak, aby se nepřekročilo 50 mil. zápisů v ceně za měsíc. " : ""}Pojistky: ${cislo(L.verejneStop)} = stop formulářům, ${cislo(L.cronyStop)} = stop vedlejším úlohám. Nuluje se v 1:00 (půlnoc UTC).`)}
         ${(() => {
           const r = Object.entries(dnes.rozpis || {}).sort((a, b) => b[1] - a[1]), suma = r.reduce((a, [, v]) => a + v, 0);
           if (!r.length) return `<p class="lim-pozn">Rozpis podle úloh se začal měřit 4. 12. dopoledne – za chvíli tu bude.</p>`;

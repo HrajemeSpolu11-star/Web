@@ -44,7 +44,7 @@ import { apiHitparada, poziceStreamera, historieHryVHitparade } from "./hitparad
 import { apiZprava } from "./zprava.js";
 import { pondeli, isoTyden } from "./statistiky.js";
 import { apiWishlist } from "./wishlist.js";
-import { smiIp, rezervujVerejneZapisy, verejneZapisyPovoleny, usporaVerejnych, pridejHlavicky, CRONY_STOP } from "./ochrana.js";
+import { smiIp, rezervujVerejneZapisy, verejneZapisyPovoleny, usporaVerejnych, pridejHlavicky, CRONY_STOP, D1_LIMIT, nastavLimity } from "./ochrana.js";
 import { meranaDB, ulozMereni, zapisyCelkem, sStitkem } from "./mereni.js";
 import { kratkyUryvek } from "./rss.js";
 
@@ -743,13 +743,13 @@ const aplikace = {
         behUlohy(env, "twitch", async () => { await sberTwitch(env); return stav("twitch_stav"); }, (s) => {
           if (s.ok === false) throw new Error(s.chyba || "neznámá chyba");
           return `Na Twitchi našla ${pl(s.zivych || 0, "živý český stream", "živé české streamy", "živých českých streamů")}, obnovila ${pl(s.profilu || 0, "profil", "profily", "profilů")}.` +
-            (s.zapisy_dnes || s.zapisy_celkem ? ` Zápisy do databáze dnes: celkem ${Number(s.zapisy_celkem || s.zapisy_dnes).toLocaleString("cs-CZ")} ze 100 000 (z toho sběr streamerů ${Number(s.zapisy_dnes || 0).toLocaleString("cs-CZ")})${s.uspora ? " – úsporný režim" : ""}.` : "");
+            (s.zapisy_dnes || s.zapisy_celkem ? ` Zápisy do databáze dnes: celkem ${Number(s.zapisy_celkem || s.zapisy_dnes).toLocaleString("cs-CZ")} z ${D1_LIMIT.toLocaleString("cs-CZ")} (z toho sběr streamerů ${Number(s.zapisy_dnes || 0).toLocaleString("cs-CZ")})${s.uspora ? " – úsporný režim" : ""}.` : "");
         }),
         behUlohy(env, "kick", async () => { await sberKick(env); return stav("kick_stav"); }, (s) => {
           if (s.ok === false) throw new Error(s.chyba || "neznámá chyba");
           return `Na Kicku našla ${pl(s.zivych || 0, "živý český stream", "živé české streamy", "živých českých streamů")}` +
             `${s.api ? ` (API ${s.api}${s.uplne === false ? ", možná ne všechny – API víc nevrátí" : ""})` : ""}.` +
-            (s.zapisy_dnes || s.zapisy_celkem ? ` Zápisy do databáze dnes: celkem ${Number(s.zapisy_celkem || s.zapisy_dnes).toLocaleString("cs-CZ")} ze 100 000 (z toho sběr streamerů ${Number(s.zapisy_dnes || 0).toLocaleString("cs-CZ")})${s.uspora ? " – úsporný režim" : ""}.` : "");
+            (s.zapisy_dnes || s.zapisy_celkem ? ` Zápisy do databáze dnes: celkem ${Number(s.zapisy_celkem || s.zapisy_dnes).toLocaleString("cs-CZ")} z ${D1_LIMIT.toLocaleString("cs-CZ")} (z toho sběr streamerů ${Number(s.zapisy_dnes || 0).toLocaleString("cs-CZ")})${s.uspora ? " – úsporný režim" : ""}.` : "");
         }),
       ]));
     } else if (event.cron === CRON_PSANI) {
@@ -829,12 +829,14 @@ function obalKontext(ctx) {
 }
 export default {
   async fetch(request, env, ctx) {
+    nastavLimity(env);
     const e = { ...env, DB: meranaDB(env.DB) }, k = obalKontext(ctx);
     const cesta = new URL(request.url).pathname, seg = /^\/api\/([a-z0-9-]+)/i.exec(cesta)?.[1];
     try { return await sStitkem(seg ? `api_${seg}` : "web_stranky", () => aplikace.fetch(request, e, k.ctx)); }
     finally { ctx.waitUntil(Promise.allSettled(k.sliby).then(() => ulozMereni(e.DB))); }
   },
   async scheduled(event, env, ctx) {
+    nastavLimity(env);
     const e = { ...env, DB: meranaDB(env.DB) }, k = obalKontext(ctx);
     // Blízko denního limitu zápisů běží jen sběr streamerů (ten má vlastní úsporný režim); ostatní Crony počkají na nový den.
     // Počítadlo nejde přečíst (D1 nedostupná) = taky přeskočit – vedlejší Cron by stejně nic nezapsal (fail-closed).
