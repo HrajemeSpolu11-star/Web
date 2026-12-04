@@ -222,10 +222,12 @@ async function napisClanekBezZamku(env, db, ted, limit, vynutit) {
   // stačí sám – výrobce je primární zdroj. Ostatní zprávy dál potřebují plný text ze dvou různých webů.
   const oficialniPlny = polozky.slice(0, 2).some((p, i) => OFICIALNI.has(p.zdroj_id) && (texty[i] || "").length >= 800);
   if (!oficialniPlny) {
-    if (texty.filter((t) => t && t.length >= 800).length < 2) {
+    // Rozhodnutí Michala 2026-12-04 (od té doby píše Groq, kontrola faktů je spolehlivější): stačí JEDEN plný text,
+    // pokud zprávu potvrzuje i druhý, jiný web (aspoň nadpisem a perexem – hlídá řádek o „jen jednom webu“ níže).
+    if (texty.filter((t) => t && t.length >= 800).length < 1) {
       // Pro adminy: u kterého webu se plný text nepodařilo stáhnout (2026-12-04) – podle toho se dá opravit čtení webu.
       const chybi = polozky.slice(0, 2).map((p, i) => (texty[i] || "").length < 800 ? `${ZDROJ[p.zdroj_id]?.nazev || p.zdroj_id} (${(texty[i] || "").length} znaků)` : "").filter(Boolean);
-      problemy.push(`podklady: plný text nemají aspoň dva zdroje (jen nadpis a perex)${chybi.length ? ` – nepodařilo se načíst: ${chybi.join(", ")}` : ""}`);
+      problemy.push(`podklady: plný text nemá ani jeden zdroj (jen nadpis a perex)${chybi.length ? ` – nepodařilo se načíst: ${chybi.join(", ")}` : ""}`);
     }
     if (new Set(polozky.slice(0, 2).map((p) => p.zdroj_id)).size < 2) problemy.push("podklady: zprávu potvrzuje jen jeden web");
   }

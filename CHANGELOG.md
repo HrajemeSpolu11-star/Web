@@ -11,6 +11,9 @@
 
 
 
+## 2026-12-04 – AI psaní: stačí jeden plný text (rozhodnutí Michala)
+- Článek se sám zveřejní, když má plný text aspoň jednoho zdroje, zprávu potvrzuje druhý jiný web (aspoň nadpisem a perexem) a projde kontrola faktů od Groq a kontrola čísel. Dřív byl nutný plný text ze dvou webů. Výjimka pro oficiální zdroje platí dál.
+
 ## 2026-12-04 – AI psaní: přesnější kontrola čísel a důvod u chybějících podkladů
 - Kontrola čísel bere desetiletí ze zdroje („1930s and '40s“ → smí být 1940). Dřív falešný poplach.
 - Poznámka „plný text nemají aspoň dva zdroje“ nově říká, u kterého webu se text nepodařilo načíst a kolik znaků přišlo.
