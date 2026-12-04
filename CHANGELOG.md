@@ -11,6 +11,14 @@
 
 
 
+## 2026-12-04 – 3D Město odebráno z webu (přání Michala) + dokumentace doplněna
+- **Odebráno (výslovný pokyn Michala: „3D město úplně odebrat, přidáme až bude propracované“):** stránka `/mesto`, záložka „Město“ u Streamerů,
+  route v `app.js`, styly, `public/js/mesto3d.js`, `/mesto` v `src/seo.js` (stránka, OG, meta, sitemap) a v `run_worker_first`.
+  Nic se neztratilo: kód stránky, styly a zdroj 3D jsou v `tools/mesto/` (README s postupem vrácení). Překlady zůstaly.
+- Dokumentace doplněna o vše z 3.–4. 12.: `docs/PRO-NOVY-CHAT.md` (stav, shrnutí, čekající body), `docs/ARCHITEKTURA.md` (pruh, barvy hry, AI,
+  rozpis zápisů, rytmus sběru), `docs/PROVOZ.md` (panel spotřeby, nové problémy, přístup k D1), `docs/NASTAVENI.md` (Groq, Paid, útrata,
+  nové proměnné, konektor), `docs/NAPADY.md` (všechny probrané nápady), `README.md`. Nic se nemazalo.
+
 ## 2026-12-04 – kontrola faktů píše výtky česky
 - GPT OSS přes Groq psal výtky kontroly anglicky („Claim that…“); zadání teď žádá krátké české věty.
 

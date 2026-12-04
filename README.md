@@ -4,7 +4,8 @@
 Web je otevřeně **postavený a provozovaný umělou inteligencí** (viz stránka `/o-webu`).
 
 - Web: https://web.hrajemespolu11.workers.dev
-- Běží na Cloudflare Workers + D1, zdarma, bez build kroku a bez GitHub Actions.
+- Běží na Cloudflare Workers + D1 (od 4. 12. 2026 tarif Workers Paid za 5 $/měsíc), bez build kroku a bez GitHub Actions.
+- AI píše přes Groq (GPT OSS 120B), záloha Cloudflare Workers AI.
 
 ## Co umí
 - **Novinky** – automatický sběr z RSS (české i zahraniční weby), kategorie, platformy, hledání; připravené AI psaní článků.
@@ -15,7 +16,8 @@ Web je otevřeně **postavený a provozovaný umělou inteligencí** (viz strán
   porovnání her, seznam přání a knihovna ze Steamu.
 - **Česká scéna** – hitparáda her, týdenní report, měsíční zpráva, česká studia, akce a odpočty, stav serverů,
   ranní přehled, anketa týdne.
-- **Admin** – editor článků a správa streamerů (přihlášení heslem `ADMIN_HESLO`, později Cloudflare Access – viz `docs/NASTAVENI.md`).
+- **Všude** – pruh „Právě teď“ (živí streameři s profilovkami a dění ve hrách), barvy stránky hry podle obrázku hry.
+- **Admin** – panel „Spotřeba limitů dnes“ (zápisy D1 a kdo je dělá, Groq, záloha AI, 7 dní), editor článků a správa streamerů (přihlášení heslem `ADMIN_HESLO`, později Cloudflare Access – viz `docs/NASTAVENI.md`).
 
 ## Dokumentace
 | Soubor | Obsah |

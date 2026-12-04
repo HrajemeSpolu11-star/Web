@@ -55,3 +55,27 @@ Logy: Cloudflare → Workers & Pages → web → **Logs** (observability je zapn
 - Rate-limit bindingy: `LIMIT_ZAPIS` (formuláře, hesla do adminu) při chybě odmítá; `LIMIT_DRAHE` (stránky her, hledání) při chybě pustí
   dál, aby výpadek limitu nezablokoval web.
 - Kontrola stavu: `/stav` → řádek Twitch/Kick „Zápisy do databáze dnes: celkem X ze 100 000 (z toho sběr streamerů Y)“.
+
+
+## Spotřeba limitů v adminu (od 2026-12-04)
+Admin → rozbalit **Spotřeba limitů dnes**:
+- **Zápisy do databáze** z denního rozpočtu (`D1_DENNI_LIMIT`), pojistky 80 % / 90 %.
+- **Kdo dnes zapisoval** – rozpis po úlohách (od začátku měření). Když jedna úloha nečekaně roste, je to první místo, kam se podívat.
+- **Groq** – požadavky z 1 000, tokeny z 200 000, „Groq sám hlásí: zbývá X“, chyby/limit.
+- **Workers AI (záloha)** – volání z 40 (strop), tokeny; přesné neurony: Cloudflare → AI → Workers AI.
+- **Na co se AI použila** a **tabulka 7 dní**.
+Když panel ukazuje starý vzhled: zavřít záložku a otevřít admin znovu (rozbalení načte jen čísla, ne nový kód).
+
+## Časté problémy (doplněno 2026-12-04)
+| Příznak | Příčina / řešení |
+|---|---|
+| Zápisy D1 rostou nečekaně rychle | Admin → „Kdo dnes zapisoval“. 4. 12. to byl sběr na vyžádání v `/api/zive` (opraveno). |
+| Článek má model `cf:…` místo `groq:…` | Groq selhal (limit, klíč). Admin → Groq řádek „selhal X×“; ověř `GROQ_API_KEY`. |
+| Výtky kontroly faktů anglicky | Starší články (před 4. 12. 10:25); nové jsou česky. |
+| Článek čeká „plný text nemá ani jeden zdroj“ | V poznámce je web, ze kterého se text nenačetl – oprav čtení webu (`textStranky` v `src/psani.js`) nebo zveřejni ručně po kontrole. |
+| AI záloha „Denní strop dosažen“ | Workers AI se 40× denně nepovolá kvůli nákladům; zítra se obnoví, případně zvednout `CF_AI_DENNE`. |
+| Admin hlásí Groq 0 % ale D1 vysoko | Jsou to dva různé limity – D1 = databáze, Groq = AI. |
+
+## Přímý přístup k D1 z Claude (od 2026-12-04)
+Konektor „Cloudflare Developer Platform“: `d1_database_query` s id `c2962ce9-e393-4606-8734-b517dff06679`. Jen čtecí dotazy, např.:
+`SELECT klic, hodnota FROM nastaveni WHERE klic IN ('d1_zapisy_<den>','d1_rozpis_<den>','ai_<den>','twitch_stav','kick_stav')`.

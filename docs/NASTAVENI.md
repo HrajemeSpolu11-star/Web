@@ -2,7 +2,10 @@
 
 ## Kde co je
 - **Veřejné nastavení** – `wrangler.jsonc` → `vars` (mění se commitem): `PUBLIKOVAT`, `CLANKU_DENNE`, `HODINY`,
-  `GROQ_MODEL`, `CF_MODEL`, `TWITCH_CLIENT_ID`, `KICK_CLIENT_ID`, `SITE_URL`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`.
+  `GROQ_MODEL`, `CF_MODEL`, `TWITCH_CLIENT_ID`, `KICK_CLIENT_ID`, `SITE_URL`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`,
+  od 4. 12. 2026 i `D1_DENNI_LIMIT` (denní rozpočet zápisů D1: 1500000 na Workers Paid, 100000 na Free) a `CF_AI_DENNE`
+  (strop volání zálohy Workers AI denně, 40). Volitelně `GROQ_TPM` (limit tokenů za minutu u Groq, výchozí 8000).
+- `compatibility_flags: ["nodejs_als"]` – AsyncLocalStorage pro rozpis zápisů D1 podle úloh (`src/mereni.js`).
 - **Tajné klíče** – Cloudflare → Workers & Pages → **web** → Settings → **Runtime variables and secrets** → Add variable → typ **Secret**.
   ⚠️ Ne do sekce *Build → Variables and secrets* (ty Worker nevidí).
   ⚠️ Stejný název nesmí být zároveň ve `vars` i jako Secret (nasazení by selhalo).
@@ -11,10 +14,10 @@
 |---|---|---|
 | `TWITCH_CLIENT_SECRET` | Twitch API | nastaveno |
 | `KICK_CLIENT_SECRET` | Kick API | nastaveno |
-| `GROQ_API_KEY` | AI psaní (Groq) | nenastaveno |
+| `GROQ_API_KEY` | AI psaní (Groq, GPT OSS 120B) – hlavní AI | nastaveno (4. 12. 2026) |
 | `DISCORD_WEBHOOK_URL` | Oznámení nových článků na Discord | nenastaveno (nepovinné) |
 | `ADMIN_EMAIL` | Dodatečná kontrola e-mailu v adminu | nepovinné |
-| `ADMIN_HESLO` | Přihlášení do adminu heslem, dokud není Cloudflare Access (aspoň 16 znaků) | nenastaveno (od 29. 11.) |
+| `ADMIN_HESLO` | Přihlášení do adminu heslem, dokud není Cloudflare Access (aspoň 16 znaků) | nastaveno (3. 12. 2026) |
 | `ANKETA_SUL` | Tajná sůl pro otisk IP v anketě | nepovinné – bez něj se sůl vygeneruje sama a uloží do D1 |
 
 ## Twitch aplikace
@@ -43,3 +46,21 @@ Server → Nastavení kanálu → Integrace → Webhooky → Nový webhook → z
 
 ## Přejmenování webu
 Název je v `public/js/config.js` (`nazev`), v `src/seo.js` (`NAZEV`), v `public/index.html`, `o-webu.html`, `soukromi.html` a admin.
+
+
+## Groq (AI psaní) – od 4. 12. 2026
+1. console.groq.com → **Create API Key** → zkopírovat (ukáže se jen jednou).
+2. Cloudflare → Workers & Pages → `web` → **Settings** → **Variables and Secrets** → **+ Add** → **Secret**, název `GROQ_API_KEY` → **Deploy**.
+3. Admin nahoře ukáže „AI: Groq“; u článku model `groq:openai/gpt-oss-120b`.
+- Free limity Groq (gpt-oss-120b): 30 požadavků/min, 1 000/den, 8 000 tokenů/min, 200 000 tokenů/den. Spotřeba: admin → „Spotřeba limitů dnes“.
+
+## Tarif Cloudflare a útrata – od 4. 12. 2026 Workers Paid (5 $/měsíc)
+- D1: 50 mil. zapsaných řádků/měsíc v ceně (pak 1 $/milion) → `D1_DENNI_LIMIT` 1 500 000 drží měsíc v ceně.
+- Workers AI: i na Paid jen 10 000 neuronů/den zdarma, nad to 0,011 $/1 000 neuronů → web volá zálohu nejvýš `CF_AI_DENNE`× denně.
+- **Spend limit** (Billing → Spend Management): nastaven pro Workers 1 $ – hlídá jen požadavky a CPU Workerů (ne D1, ne Workers AI).
+  Durable Objects „No limit set“ nevadí – web je nepoužívá.
+- Doporučeno: **Budget alert** (Billing → Billable Usage → Create budget alert) – e-mail při útratě nad částku, nic nevypíná.
+- Návrat na Free: `D1_DENNI_LIMIT` = 100000 (pak platí 50 podrequestů, 10 ms CPU, 5 Cronů, sběr streamerů se sám vrátí k úspornému rytmu).
+
+## Konektor Cloudflare v Claude (od 4. 12. 2026)
+Michal připojil „Cloudflare Developer Platform“ – AI vidí Workery a může číst D1 (`herni-puls-db`). Zásada: jen čtení, změny jen se souhlasem.

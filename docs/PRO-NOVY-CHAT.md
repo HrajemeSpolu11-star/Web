@@ -4,6 +4,27 @@ Tento dokument vlož (nebo odkaž) na začátek nového chatu s AI. Obsahuje vš
 navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo rozhodnutí.**
 
 
+> **Stav 4. 12. 2026 (dopoledne) – PŘEČTI PRVNÍ, přepisuje starší údaje níže:**
+> - **Workers Paid** (5 $/měsíc, Michal zaplatil 4. 12.). Denní rozpočet zápisů D1 = `D1_DENNI_LIMIT` 1 500 000 (měsíc se vejde do
+>   50 mil. v ceně). Pojistky v procentech: 70 % úsporný sběr, 80 % stop formulářům, 90 % stop vedlejším Cronům.
+>   Spend limit Workers v Cloudflare = 1 $ (hlídá jen požadavky a CPU Workerů, NE D1 ani Workers AI).
+> - **AI = Groq** (`GROQ_API_KEY` nastaven 4. 12., model GPT OSS 120B). Cloudflare Workers AI jen záloha, nejvýš `CF_AI_DENNE` (40) volání/den,
+>   aby se nic neplatilo (na Paid se nad 10 000 neuronů/den účtuje a spend limit to nehlídá).
+> - **Měření spotřeby v adminu**: panel „Spotřeba limitů dnes“ (D1 zápisy, rozpis „Kdo dnes zapisoval“ po úlohách, Groq požadavky/tokeny,
+>   záloha, 7 dní). Data: `nastaveni.d1_zapisy_<UTC den>`, `d1_rozpis_<den>`, `ai_<den>`.
+> - **Nalezený žrout zápisů (4. 12.)**: `/api/zive` spouštěl sběr streamerů navíc každých 10 min (46 % zápisů). Teď jen záchrana po 35 min.
+>   Sběr streamerů zase zapisuje každých 15 min (Paid). Odhad ~60–80 tis. zápisů/den.
+> - **AI články**: k automatickému zveřejnění stačí 1 plný text + potvrzení druhým webem + kontrola faktů (rozhodnutí Michala 4. 12.);
+>   oficiální zdroj (PS Blog, Xbox Wire) s plným textem stačí sám (3. 12.). Výtky kontroly jsou česky.
+> - **Nové na webu 3.–4. 12.**: pruh „Právě teď“ s profilovkami streamerů (všechny stránky), barvy stránky hry podle obrázku hry.
+>   **3D Město bylo 4. 12. na přání Michala úplně odebráno** – archiv v `tools/mesto/` (vrátí se, až bude propracované).
+> - **Michal má připojený konektor „Cloudflare Developer Platform“** – AI může přímo číst D1 (`d1_database_query`, id níže) a seznam
+>   Workerů. V D1 jen ČÍST, nic neměnit bez souhlasu. Cloudflare konektor označuje za zastaralý (nástupce: Cloudflare API MCP).
+> - **Čeká na Michala**: příjmení správce na `/soukromi` (GDPR), projít 5 zveřejněných AI článků s výtkou kontroly (Dispatch – opsaný text,
+>   Maximum Thunderness – coop lokálně/online), případně Budget alert v Cloudflare (Billing → Billable Usage → Create budget alert),
+>   rozhodnutí o tlačítku „Nahlásit chybu“ pro testery. Web je podle kontroly 4. 12. připravený na testovací diváky (po těchto bodech).
+> - Podrobný seznam všech změn a důvodů: `CHANGELOG.md` (záznamy 3.–4. 12.), shrnutí v sekci „Co se řešilo 3.–4. 12. 2026“ níže.
+
 > **Stav 3. 12. 2026:** pushe od 1. 12. (z jiného AI nástroje) nešly sestavit – chyběly exporty v `src/ochrana.js`.
 > Opraveno, přidán `tools/kontrola.sh` (spouštět před každým pushem). Zápisy do D1 se nově měří všechny (`src/mereni.js`).
 
@@ -54,7 +75,7 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
 ## Nastavené tajné klíče (Cloudflare → Worker `web` → Settings → Runtime variables and secrets)
 - `TWITCH_CLIENT_SECRET` ✅ (Client ID je ve `wrangler.jsonc`)
 - `KICK_CLIENT_SECRET` ✅ (Client ID je ve `wrangler.jsonc`)
-- `GROQ_API_KEY` ❌, `DISCORD_WEBHOOK_URL` ❌ (nepovinné)
+- `GROQ_API_KEY` ✅ (od 4. 12. 2026), `ADMIN_HESLO` ✅ (od 3. 12.), `DISCORD_WEBHOOK_URL` ❌ (nepovinné)
 - Pozor: uživatel jednou omylem dal proměnné do sekce **Build** – ty Worker nevidí.
 
 ## Rozhodnutí a přání uživatele (důležité)
@@ -129,10 +150,46 @@ Nápad na později: IsThereAnyDeal API (zdarma s klíčem) pro ceny v dalších 
 ## Rozpracované / další možné kroky
 - Vlastní doména → Cloudflare Access pro admin (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` ve `wrangler.jsonc`).
 - Konzolista.cz a BonusWeb – RSS se nepodařilo ověřit (Konzolista vrací chybu, BonusWeb blokuje).
-- Vybrat AI pro psaní článků (OpenRouter / Claude Haiku) a doplnit podporu v `src/ai.js`.
+- ~~Vybrat AI pro psaní článků~~ – hotovo 4. 12.: Groq (GPT OSS 120B), záloha Workers AI.
 - Nápady na odlišení webu – viz `docs/NAPADY.md`.
 
 ## Jak s uživatelem pracovat
 - Krátké odpovědi, kroky s přesnými názvy tlačítek (je na mobilu, často posílá screenshoty).
 - Když něco nastavuje v Cloudflare, ať pošle screenshot a ověř podle něj.
 - Na web `workers.dev` se z prostředí AI nedá přistoupit (proxy blokuje) – stav ověřuj přes screenshot `/api/stav`.
+  Od 4. 12. lze místo toho číst D1 přes konektor Cloudflare (jen čtení) – např. `SELECT klic, hodnota FROM nastaveni WHERE klic LIKE 'd1_%'`.
+- Michal chce nejdřív návrh, pak nasazení; u nápadů chce opravdu nové věci (neopakovat už nabídnuté – viz `docs/NAPADY.md`).
+
+
+## Co se řešilo 3.–4. 12. 2026 (shrnutí; podrobně v CHANGELOG.md)
+**Bezpečnost a právo (3. 12.)**
+- Kontakt správce `moonarch@seznam.cz` na `/soukromi` a `/o-webu`; sekce správce, právní základ, příjemci (Cloudflare, Groq), práva (ÚOOÚ).
+- Admin heslem (`ADMIN_HESLO`, Basic auth, porovnání v konstantním čase, limit špatných pokusů).
+- AI psaní: podklady jako nedůvěryhodná data (obrana proti prompt injection), čištění menu/reklam ze stažených stránek, krátké úryvky perexů (§87b).
+- Claude Doc „Herní puls – bezpečnost a právní přehled“ (mimo repo).
+
+**Druhý audit od ChatGPT (3. 12.) – ověřeno a opraveno**
+- Platilo a opraveno: ochrana D1 se při chybě otevírala (teď fail-closed), velké importy si nerezervovaly rozpočet atomicky
+  (teď `rezervujVerejneZapisy` s podmíněným UPDATE nad `d1_rezervace_<den>`), migrace ignorovaly všechny chyby (`src/migrace.js`
+  toleruje jen „duplicate column“), veřejný deník mohl ukázat tajné části chyb (`verejnyText`), zastaralé `docs/PROVOZ.md`, pevná verze Wrangleru.
+- Neplatilo: `/o-webu` funguje (Cloudflare doplní `.html`), stránky her se mají zobrazit vždy (záměr), GitHub Actions projekt nechce,
+  zámek mezipaměti 60 s je malé riziko, rozdělení `app.js` není teď nutné.
+
+**Nové funkce**
+- Pruh „Právě teď“ (živí streameři s profilovkou + dění z radaru), zastavitelný, bez zápisů do D1.
+- Barvy stránky hry podle obrázku hry (`barvyHry`), pomalý pohyb pozadí, náhradní pozadí z obalu hry.
+- 3D Město (3. 12.) – 4. 12. odebráno, archiv `tools/mesto/`.
+
+**AI (4. 12.)**
+- Groq hlavní: zkracování podkladů do 8 000 tokenů/min, čekání při 429 (retry-after ≤ 25 s), při 413 zkrácení; denní limit → záloha.
+- Měření každého volání AI (`src/ai.js`, `nastaveni.ai_<den>`), účely: články, patche, překlady, ranní přehled.
+- Kontrola čísel bere desetiletí („1930s and '40s“ → 1940); poznámka říká, ze kterého webu se nenačetl text.
+- `/o-webu` a `/soukromi` uvádějí GPT OSS 120B přes Groq.
+
+**Limity a náklady (4. 12.)**
+- Rozpis zápisů D1 podle úloh (AsyncLocalStorage, `compatibility_flags: ["nodejs_als"]`) → nalezen sběr na vyžádání v `/api/zive`.
+- Workers Paid, `D1_DENNI_LIMIT`, sběr každých 15 min, strop zálohy AI. Groq zdarma: 1 000 požadavků a 200 000 tokenů denně.
+- Probrané alternativy (nezvoleno): Turso zdarma (10 mil. zápisů/měsíc, ale každý dotaz = podrequest), Oracle Always Free VPS
+  (od 6/2026 jen 2 jádra/12 GB, vlastní správa serveru).
+
+**Nápady probrané s Michalem (zatím nerealizované)** – viz `docs/NAPADY.md`, sekce 2026-12-03/04.

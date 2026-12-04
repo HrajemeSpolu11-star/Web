@@ -259,3 +259,34 @@ Když se tam objeví, rozložit úlohy Cronu `7` podle sudé/liché hodiny.
 - Výkon: domy jsou 2 sloučené geometrie (svítící / tmavé), majáky InstancedMesh, světla Points – pár vykreslovacích volání.
   Smyčka se zastaví, když město není vidět nebo je karta na pozadí; po odchodu ze stránky se vše uvolní (`zrus`).
 - 2D náhrada (SVG v app.js) při ≤2 jádrech/≤2 GB paměti, chybějícím WebGL, „omezit pohyb“ nebo volbě návštěvníka (`hp_mesto_2d`).
+
+
+## Pruh „Právě teď“ (2026-12-03/04)
+- Prvek `#pruh` v `public/index.html`, logika `polozkyPruhu`/`vykresliPruh` v `app.js`. Data: `state.zive` (obnova 2 min) a `/api/radar`
+  (stahuje se bez `no-store`, prohlížeč drží 10 min). Žádné zápisy do D1. Profilovky streamerů (živí s červeným kroužkem), jinak ikony.
+- Pohyb přes CSS animaci, délka nastavená přes CSSOM; zastavení tlačítkem (`hp_pruh_stop`), myší/fokusem; při „omezit pohyb“ bez animace.
+
+## Barvy podle hry (2026-12-03)
+- `barvyHry()` v `app.js` po vykreslení stránky hry: barva z obrázku hry přes canvas (CORS), jinak z `data-a` (barva z názvu).
+  Nastaví `--accent`/`--accent2` na `.hra-stranka` (CSSOM), pomalý pohyb pozadí, náhradní rozmazané pozadí z obalu.
+
+## AI (stav 2026-12-04)
+- `src/ai.js` `zeptejSe(env, messages, { ucel })`: 1) Groq (`GROQ_MODEL`), 2) Workers AI záloha (nejvýš `CF_AI_DENNE`/den).
+- Groq: odhad tokenů (znaky/3), rovnoměrné zkrácení bloků „Text článku:“ (`zkratPodklady`), `max_completion_tokens` podle zbytku z `GROQ_TPM`,
+  429 → čekat `retry-after` (≤ 25 s, max 2×), 413 → zkrátit, jinak záloha.
+- Měření: každé volání připíše do `nastaveni.ai_<UTC den>` (JSON, atomicky `json_set`): `groq_poz/tok`, `cf_poz/tok`, `<ucel>_poz/tok`,
+  `groq_zbyva` (z hlavičky Groq), chyby, `cf_strop`. Účely: `clanky`, `patche`, `preklady`, `ranni`, `jine`.
+
+## Rozpis zápisů D1 podle úloh (2026-12-04)
+- `src/mereni.js`: `sStitkem(stitek, fn)` (AsyncLocalStorage) – každý zápis se připíše štítku. Štítky: `behUlohy` = název úlohy
+  (twitch, kick, rss, obsah, katalog, patche…), fetch = `api_<segment>` nebo `web_stranky`, Cron mimo úlohy = `cron_<název>`.
+- Při ukládání měření se součty přičtou do `nastaveni.d1_rozpis_<UTC den>` (+1 zápis). Admin: tabulka „Kdo dnes zapisoval“.
+- Zjištění 4. 12.: `api_zive` 46 % → `sberTwitchPokudStary` spouštěl sběr mezi Crony; práh zvýšen na 35 min.
+
+## Rytmus sběru streamerů (stav 2026-12-04)
+- `rytmusZapisu` (`src/prehled.js`): na Paid (rozpočet > 100 000) plný stav i statistiky v každém 15min běhu, minuty max. 20/běh.
+  Na Free úsporně: plný stav po 30 min, statistiky po hodině.
+- Odhad zápisů: Twitch + Kick ~2 000/h, obsah ~700/h, ostatní stovky → ~60–80 tis./den.
+
+## Odebráno: 3D Město (2026-12-04)
+- Stránka `/mesto` (Three.js) byla na webu 3.–4. 12.; na přání Michala odebrána. Archiv a postup vrácení: `tools/mesto/README.md`.

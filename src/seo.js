@@ -11,7 +11,7 @@ const zkrat = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); retur
 
 // Je cesta stránkou webu (SPA), kterou má Worker vykreslit s meta tagy?
 export function jeStranka(pathname) {
-  return pathname === "/" || /^\/(mesto|novinky|zive|streameri|hry|prehled|porovnat|report|cestina|hlidac|stav|vydani|akce|studia|pruvodce|obchody|ranni|aktualizace|ceska-scena|co-hrat|rozjede-se|vyssi-nizsi|radar|trendy|porovnat-hry|databaze|hitparada|zprava|servery)\/?$/.test(pathname) || /^\/hitparada\/(\d{4}-W\d{2}|aktualni)\/?$/.test(pathname) || /^\/zprava\/\d{4}-\d{2}\/?$/.test(pathname) || /^\/databaze\/[a-z0-9-]{1,100}\/?$/.test(pathname) || /^\/studio\/[a-z0-9-]+\/?$/.test(pathname) || /^\/report\/(\d{4}-W\d{2}|aktualni)\/?$/.test(pathname) ||
+  return pathname === "/" || /^\/(novinky|zive|streameri|hry|prehled|porovnat|report|cestina|hlidac|stav|vydani|akce|studia|pruvodce|obchody|ranni|aktualizace|ceska-scena|co-hrat|rozjede-se|vyssi-nizsi|radar|trendy|porovnat-hry|databaze|hitparada|zprava|servery)\/?$/.test(pathname) || /^\/hitparada\/(\d{4}-W\d{2}|aktualni)\/?$/.test(pathname) || /^\/zprava\/\d{4}-\d{2}\/?$/.test(pathname) || /^\/databaze\/[a-z0-9-]{1,100}\/?$/.test(pathname) || /^\/studio\/[a-z0-9-]+\/?$/.test(pathname) || /^\/report\/(\d{4}-W\d{2}|aktualni)\/?$/.test(pathname) ||
     /^\/(clanek|hra)\/[^/]+\/?$/.test(pathname) || /^\/hra\/steam\/\d{1,10}\/?$/.test(pathname) || /^\/streamer\/(twitch|kick)\/[^/]+\/?$/.test(pathname);
 }
 
@@ -20,7 +20,7 @@ async function metaProStranku(url, env) {
   const db = env.DB;
   // Obrázky pro sdílení (1200×630) z public/og – vyrábí je tools/og-obrazky.py.
   const og = (n) => `${url.origin}/og/${n}.png`;
-  const OG = { "/": "domu", "/novinky": "novinky", "/zive": "streameri", "/mesto": "streameri", "/streameri": "streameri", "/prehled": "streameri", "/porovnat": "streameri",
+  const OG = { "/": "domu", "/novinky": "novinky", "/zive": "streameri", "/streameri": "streameri", "/prehled": "streameri", "/porovnat": "streameri",
     "/hry": "cesko", "/cestina": "cestina", "/hlidac": "hlidac", "/vydani": "domu", "/akce": "domu", "/studia": "domu",
     "/obchody": "domu", "/ranni": "novinky", "/aktualizace": "novinky", "/radar": "novinky", "/trendy": "cesko", "/porovnat-hry": "hra", "/databaze": "hra", "/hitparada": "cesko", "/zprava": "report", "/servery": "domu" };
   let m = { title: `${NAZEV} – herní novinky a čeští streameři`, popis: POPIS, obrazek: og(OG[p] || (p.startsWith("/report") ? "report" : p.startsWith("/hra/") ? "hra" : "domu")),
@@ -29,7 +29,6 @@ async function metaProStranku(url, env) {
     if (p === "/") m = { ...m, title: `${NAZEV} – hry zdarma, slevy, žebříčky a herní novinky`, popis: "Hry zdarma na Epicu a Steamu, největší slevy na Steamu a GOGu, nejhranější hry, novinky v obchodech a herní zprávy – na jednom místě a česky." };
     else if (p === "/novinky") m = { ...m, title: `Herní novinky z Česka i ze světa | ${NAZEV}`, popis: "Nejčerstvější herní zprávy z českých i zahraničních webů na jednom místě. Obnovuje se automaticky." };
     else if (p === "/zive") m = { ...m, title: `Právě živě – čeští streameři na Twitchi a Kicku | ${NAZEV}`, popis: "Kdo z českých streamerů právě vysílá, co hraje a kolik má diváků. Aktualizováno každých 15 minut." };
-    else if (p === "/mesto") m = { ...m, title: `Město české scény – živá 3D mapa streamerů | ${NAZEV}`, popis: "Česká streamovací scéna jako město: čtvrti jsou hry, domy streameři, svítící okna právě vysílají. Data z Twitche a Kicku." };
     else if (p === "/streameri") m = { ...m, title: `Čeští streameři – žebříček | ${NAZEV}`, popis: "Žebříček českých streamerů z Twitche a Kicku podle sledujících, rekordu diváků, odvysílaných hodin a růstu." };
     else if (p === "/prehled") m = { ...m, title: `Přehled české streamovací scény – týden v číslech | ${NAZEV}`, popis: "Kolik Čechů je živě během dne, kdo tento týden nejvíc rostl, rekordy, milníky a kalendář plánovaných streamů." };
     else if (p === "/porovnat") m = { ...m, title: `Porovnat streamery | ${NAZEV}`, popis: "Porovnej dva české streamery vedle sebe: sledující, diváci, odvysílané hodiny a hry.", index: false };
@@ -170,7 +169,7 @@ export async function vykresliStranku(request, env) {
 export async function sitemap(request, env) {
   const o = new URL(request.url).origin;
   const ted = new Date().toISOString().slice(0, 10);
-  const adresy = [["/", ted, "hourly"], ["/novinky", ted, "hourly"], ["/zive", ted, "always"], ["/mesto", ted, "hourly"], ["/streameri", ted, "daily"], ["/hry", ted, "daily"], ["/report", ted, "weekly"], ["/cestina", ted, "daily"], ["/vydani", ted, "daily"], ["/akce", ted, "daily"], ["/studia", ted, "daily"], ...STUDIA.map((x) => [`/studio/${x.slug}`, ted, "daily"]), ["/hlidac", ted, "monthly"], ["/prehled", ted, "daily"],
+  const adresy = [["/", ted, "hourly"], ["/novinky", ted, "hourly"], ["/zive", ted, "always"], ["/streameri", ted, "daily"], ["/hry", ted, "daily"], ["/report", ted, "weekly"], ["/cestina", ted, "daily"], ["/vydani", ted, "daily"], ["/akce", ted, "daily"], ["/studia", ted, "daily"], ...STUDIA.map((x) => [`/studio/${x.slug}`, ted, "daily"]), ["/hlidac", ted, "monthly"], ["/prehled", ted, "daily"],
     ["/pruvodce", ted, "weekly"], ["/obchody", ted, "hourly"], ["/ranni", ted, "daily"], ["/aktualizace", ted, "daily"], ["/radar", ted, "hourly"], ["/trendy", ted, "daily"], ["/porovnat-hry", ted, "weekly"], ["/databaze", ted, "daily"], ["/hitparada", ted, "daily"], ["/zprava", ted, "weekly"], ["/servery", ted, "hourly"], ["/ceska-scena", ted, "daily"],
     ["/co-hrat", ted, "daily"], ["/rozjede-se", ted, "monthly"], ["/vyssi-nizsi", ted, "daily"], ["/o-webu", ted, "monthly"]];
   try {

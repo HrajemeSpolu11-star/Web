@@ -1764,32 +1764,6 @@ h1,h2,h3,.section-title{overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){.hra-pozadi-pohyb img{animation:none}}
 .hra-barvy .hra-hero.s-obr{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 45%,#120d2c),color-mix(in srgb,var(--accent2) 14%,#0e0b24))!important} /* !important přebije barvu z názvu nastavenou přes JS */
 
-/* ---------- Město české scény (2026-12-03) ---------- */
-.mesto-uvod h2{margin:18px 0 4px;font-size:22px}
-.mesto-uvod p{margin:0 0 12px;color:var(--muted);max-width:70ch}
-.mesto-ram{position:relative;border-radius:var(--r-l);overflow:hidden;border:1px solid var(--line);background:#0d0a24}
-.mesto-plocha{height:min(68vh,640px);min-height:340px;position:relative;touch-action:none}
-.mesto-plocha.je-2d{height:auto;min-height:0;touch-action:auto}
-.mesto-canvas{display:block;width:100%;height:100%;cursor:grab}
-.mesto-canvas:active{cursor:grabbing}
-.mesto-2d{display:block;width:100%;height:auto}
-.mesto-nacitani{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--muted)}
-.mesto-tip{position:absolute;z-index:3;pointer-events:none;background:rgba(14,11,36,.92);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:13px;display:grid;gap:2px;max-width:220px}
-.mesto-tip[hidden]{display:none}
-.mesto-tip span{color:var(--muted)}
-.mesto-ovladani{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.mesto-ovladani button{background:rgba(14,11,36,.82);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
-.mesto-ovladani button:hover,.mesto-ovladani button:focus-visible{border-color:var(--accent2)}
-.mesto-ovladani button[hidden]{display:none}
-.mesto-stav{display:flex;align-items:center;gap:8px;margin:12px 0 8px;color:var(--muted);font-size:14px}
-.mesto-stav .zivy-bod{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--live);animation:pruh-blik 1.6s ease-in-out infinite}
-.mesto-ctvrti{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 12px}
-.mesto-ctvrt{display:grid;gap:2px;padding:9px 12px;border-radius:12px;background:var(--card);border:1px solid color-mix(in srgb,var(--sk,#8e83d6) 45%,var(--line));text-decoration:none;color:var(--text);border-left:4px solid var(--sk,#8e83d6)}
-.mesto-ctvrt b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mesto-ctvrt span{font-size:12.5px;color:var(--muted)}
-.mesto-ctvrt:hover{background:var(--card2)}
-@media(max-width:640px){.mesto-plocha{height:62vh;min-height:300px}.mesto-ovladani button{padding:6px 10px;font-size:12px}}
-
 /* Pruh „Právě teď“ – profilovky streamerů (2026-12-04) */
 .pruh-av{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;background:var(--card2);box-shadow:0 0 0 1.5px var(--line)}
 .pruh-av-live{box-shadow:0 0 0 2px var(--live)}

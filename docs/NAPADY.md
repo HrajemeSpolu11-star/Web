@@ -26,3 +26,15 @@ Seřazeno podle toho, jak moc web odliší a kolik práce to dá. ✅ = hotovo.
 - ✅ Oblíbení a upozornění „je živě“, ✅ milníky a rekordy, ✅ týdenní přehled, ✅ graf scény,
   ✅ porovnání, ✅ kategorie a malí streameři, ✅ kalendář z rozvrhů, ✅ události „Teď se děje“,
   ✅ odkazy na sítě (přes admin), ✅ otevřeně AI web.
+
+
+## Probráno s Michalem 3.–4. 12. 2026 (nerealizováno – NEnabízet znovu stejně, Michal chce nové věci)
+**Odlišení / návraty:** denní hádanka „Hádej hru“, odznak/widget „Herní puls“ pro streamery (do popisu kanálu, OBS), karta streamera ke sdílení,
+„Kdo bude asi dnes živě“ (odhad), Můj puls (osobní titulka bez účtu), porovnej mě.
+**Oživení webu:** ✅ pruh „Právě teď“, ✅ barvy podle hry; zbývá: živé bubliny streamerů, náhled streamu po najetí myší, herní adventní kalendář.
+**Inovativní (10):** časostroj české scény (přehrávání večera ze snímků), „Slyš tep“ (scéna jako zvuk), česká scéna jako 3D město
+(zkuseno 3.–4. 12., odloženo – `tools/mesto/`), herní počasí (předpověď), herní burza bez peněz, DNA otisk hry, ozvěna patche
+(dopad aktualizace na sledovanost), herní seismograf, životopis hry, „Zeptej se dat“ (AI nad předdefinovanými dotazy).
+**Velké nové sekce:** Česká herní historie (časová osa), Mapa českých studií, Poběží mi to? (požadavky Steamu vs. sestava),
+Hry pro partu, Síň slávy české scény, Průvodce pro rodiče (PEGI). Doporučeno: historie + mapa studií jako sekce „Česká herní scéna“.
+**Pro testery:** tlačítko „Nahlásit chybu / nápad“ (mailto, bez zápisů) – čeká na rozhodnutí.
