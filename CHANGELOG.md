@@ -11,6 +11,11 @@
 
 
 
+## 2026-12-04 – speedrun ověřen po opravě
+
+- Běh 18:07: 10 her bez odmítnutí (žádné 420), celkem 99 českých a slovenských speedrunnerů, 8 světových rekordů. Seznam „nenalezeno“ už
+  nedrží hry, které ze seznamu zmizely (stará „Mafia“ → teď „Mafia: The City of Lost Heaven“).
+
 ## 2026-12-04 – oprava: hodinový speedrun držel starý 20h zámek
 
 - Kontrola 17:35: historie hráčů funguje (99 her za hodinu). Speedrun se po přechodu na hodinové běhy nespustil, protože zámek `speedrun_beh`

@@ -85,7 +85,7 @@ export async function sberSpeedrun(env) {
   // Uložené hry (i s jejich záznamy); starší formát (záznamy zvlášť) se převede.
   const hry = new Map((pred?.hry || []).map((h) => [normNazev(h.hledano || h.nazev), { ...h,
     zaznamy: Array.isArray(h.zaznamy) ? h.zaznamy : (pred?.zaznamy || []).filter((z) => z.hra === h.nazev), cas: h.cas || 0 }]));
-  const nenalezeno = new Set(pred?.nenalezeno || []);
+  const nenalezeno = new Set((pred?.nenalezeno || []).filter((n) => HRY_SPEEDRUN.includes(n))); // jen hry, které jsou pořád v seznamu
   const chyby = [];
   // Nejdéle neobnovené hry první (nové hry mají cas 0); nenalezené zkusíme znovu nejdřív za den.
   const fronta = HRY_SPEEDRUN.filter((n) => !nenalezeno.has(n) || Date.now() - (pred?.nenalezeno_cas || 0) > 86400e3)
