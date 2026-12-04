@@ -191,8 +191,11 @@ export async function pripisZapisy(db, den, n) {
 //  • statistiky (snímky dne, hodiny u her, hry_den) jen v běhu :05 = jednou za hodinu (minuty se sečtou za celou hodinu),
 //  • v ostatních bězích jen nově zapnuté streamy (kvůli upozornění), rekordy a scéna (1 řádek).
 // Živý seznam na webu bere /api/zive přímo z Twitche/Kicku (mezipaměť 2 min), takže je čerstvý i bez zápisů.
+// Workers Paid (2026-12-04, přání Michala): rozpočet stačí → plný stav i statistiky v KAŽDÉM 15min běhu (přesnější grafy
+// a hodiny). Minuty se počítají nejvýš 20 na běh – výpadek se nedomýšlí. Na Free (rozpočet 100 000) platí úsporný rytmus výše.
 export function rytmusZapisu(ted) {
+  if (USPORA_CELKEM > 70000) return { plny: true, statistiky: true, strop: 20 };
   const m = new Date(ted).getUTCMinutes();
-  return { plny: m < 15 || (m >= 30 && m < 45), statistiky: m < 15 };
+  return { plny: m < 15 || (m >= 30 && m < 45), statistiky: m < 15, strop: 60 };
 }
-export const ZIVE_PLATNOST_DB = 40 * 60e3; // živý stav v D1 se zapisuje po 30 min → platí 40 min
+export const ZIVE_PLATNOST_DB = 40 * 60e3; // živý stav v D1 se zapisuje po 15 (Paid) nebo 30 min (Free) → platí 40 min

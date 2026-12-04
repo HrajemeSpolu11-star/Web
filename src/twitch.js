@@ -161,7 +161,7 @@ export async function sberTwitch(env) {
     const zmeny = vyhodnotZmeny(db, ted, predchozi, streamy, (s) => s.user_id, "twitch");
     // Skutečně uplynulé minuty od minulého započteného běhu (0 = souběžný běh, statistiky nenavyšuje).
     const rytmus = rytmusZapisu(ted);
-    const minut = rytmus.statistiky ? await rezervujMinuty(db, "twitch", ted, 60) : 0;
+    const minut = rytmus.statistiky ? await rezervujMinuty(db, "twitch", ted, rytmus.strop) : 0;
     const dnes = await zapisyDnes(db, den).catch(() => 0), celkem = (await zapisyCelkem(db).catch(() => null)) ?? 0, uspora = dnes > USPORA_OD || celkem > USPORA_CELKEM;
     const prikazy = [...zmeny.prikazy, prikazScena(db, ted, "twitch", streamy), ...prikazyHryDen(db, ted, "twitch", streamy, (s) => s.game_name, minut)];
     const nove = new Set(zmeny.noveZive.map((z) => z.klic));

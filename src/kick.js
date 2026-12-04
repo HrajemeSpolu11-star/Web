@@ -133,7 +133,7 @@ export async function sberKick(env) {
     const predchozi = await nactiPredchozi(db, "kick", ted, ZIVE_PLATNOST_DB);
     const zmeny = vyhodnotZmeny(db, ted, predchozi, streamy, (s) => "k" + s.broadcaster_user_id, "kick");
     const rytmus = rytmusZapisu(ted);
-    const minut = rytmus.statistiky ? await rezervujMinuty(db, "kick", ted, 60) : 0;
+    const minut = rytmus.statistiky ? await rezervujMinuty(db, "kick", ted, rytmus.strop) : 0;
     const dnes = await zapisyDnes(db, den).catch(() => 0), celkem = (await zapisyCelkem(db).catch(() => null)) ?? 0, uspora = dnes > USPORA_OD || celkem > USPORA_CELKEM;
     const prikazy = [...zmeny.prikazy, prikazScena(db, ted, "kick", streamy), ...prikazyHryDen(db, ted, "kick", streamy, (s) => s.category?.name, minut)];
     const videneHry = new Set(), nove = new Set(zmeny.noveZive.map((z) => z.klic));

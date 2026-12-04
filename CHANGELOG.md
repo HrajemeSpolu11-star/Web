@@ -11,6 +11,9 @@
 
 
 
+## 2026-12-04 – sběr streamerů zase zapisuje každých 15 minut (Workers Paid, přání Michala)
+- `rytmusZapisu`: při rozpočtu nad 100 000 (Paid) se plný živý stav i statistiky (snímky, hodiny u her, hry_den) zapisují v každém 15min běhu; minuty nejvýš 20 na běh. Na Free zůstává úsporný rytmus (30 min / 1 h). Odhad: ~150–200 tis. zápisů denně, rozpočet 1,5 mil.
+
 ## 2026-12-04 – Workers Paid (Michal zaplatil 5 $/měsíc): pojistky podle nového rozpočtu
 - Nová proměnná `D1_DENNI_LIMIT` (wrangler.jsonc) = 1 500 000 zápisů/den, tj. 46,5 mil./měsíc < 50 mil. v ceně – nikdy se nedoplácí. Pojistky se počítají jako procenta: 70 % úsporný sběr, 80 % stop formulářům, 90 % stop vedlejším Cronům (dřív napevno 70/80/90 tisíc).
 - Admin a deník `/stav` ukazují rozpočet podle nastavení. CLAUDE.md pravidlo 5 aktualizováno.
