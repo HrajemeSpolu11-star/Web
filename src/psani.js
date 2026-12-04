@@ -76,29 +76,35 @@ function cistyText(text) {
     .filter((r) => r.length >= 40 && !NE_ZPRAVA.test(r)).join("\n");
 }
 export const _test = { cistyText };
+// Diagnostika (2026-12-04): proč se plný text nestáhl – zobrazí se v poznámce článku v adminu.
+export const duvodyTextu = new Map();
 async function textStranky(url, zdrojId) {
+  const duvod = (d) => { duvodyTextu.set(url, d); return ""; };
   try {
     let r, adresa = url;
     for (let krok = 0; krok < 4; krok++) {
-      if (!povolenaAdresa(adresa, zdrojId)) return "";
+      if (!povolenaAdresa(adresa, zdrojId)) return duvod(`adresa mimo web zdroje (${(() => { try { return new URL(adresa).hostname; } catch { return "?"; } })()})`);
       r = await fetch(adresa, { headers: { "User-Agent": UA, Accept: "text/html" }, redirect: "manual", signal: AbortSignal.timeout(10000) });
       if (r.status < 300 || r.status >= 400) break;
       adresa = new URL(r.headers.get("location") || "", adresa).href;
       r = null;
     }
-    if (!r || !r.ok || !(r.headers.get("content-type") || "").includes("html")) return "";
+    if (!r) return duvod("moc přesměrování");
+    if (!r.ok) return duvod(`HTTP ${r.status}`);
+    if (!(r.headers.get("content-type") || "").includes("html")) return duvod(`není HTML (${(r.headers.get("content-type") || "?").slice(0, 30)})`);
     // Menu, patičky, newslettery, komentáře, sdílení a reklamy se přeskakují (audit 2026-12-03: AI je opisovala do článků
     // a kontrola pak článek zastavila jako „výzvu k akci / reklamu“).
-    let vClanku = "", vsude = "", skryte = 0;
+    let vClanku = "", vsude = "", hrube = 0, skryte = 0;
     const rw = new HTMLRewriter()
       .on(SKRYT_CASTI, { element(e) { skryte++; try { e.onEndTag(() => { skryte--; }); } catch { skryte--; } } })
       .on("article p", { text(t) { if (!skryte && vClanku.length < 8000) vClanku += t.text + (t.lastInTextNode ? "\n" : ""); } })
-      .on("p", { text(t) { if (!skryte && vsude.length < 8000) vsude += t.text + (t.lastInTextNode ? "\n" : ""); } });
-    if (Number(r.headers.get("content-length") || 0) > 3_000_000) return "";
+      .on("p", { text(t) { hrube += t.text.length; if (!skryte && vsude.length < 8000) vsude += t.text + (t.lastInTextNode ? "\n" : ""); } });
+    if (Number(r.headers.get("content-length") || 0) > 3_000_000) return duvod("stránka je moc velká");
     await rw.transform(odpovedOmezena(r, 1_500_000)).arrayBuffer(); // obří stránky jen začátek
-    const text = (vClanku.trim().length > 300 ? vClanku : vsude);
-    return cistyText(text).slice(0, 6000);
-  } catch { return ""; }
+    const text = cistyText(vClanku.trim().length > 300 ? vClanku : vsude).slice(0, 6000);
+    if (text.length < 800) duvod(`text ${text.length} znaků (odstavců celkem ${hrube} znaků, po filtru ${vsude.length})`);
+    return text;
+  } catch (e) { return duvod(`chyba: ${String(e?.message || e).slice(0, 60)}`); }
 }
 
 const SYSTEM_PSANI = `Jsi redaktor českého herního webu Herní puls. Píšeš krátké, věcné a čtivé zprávy pro české hráče.
@@ -227,7 +233,7 @@ async function napisClanekBezZamku(env, db, ted, limit, vynutit) {
     // pokud zprávu potvrzuje i druhý, jiný web (aspoň nadpisem a perexem – hlídá řádek o „jen jednom webu“ níže).
     if (texty.filter((t) => t && t.length >= 800).length < 1) {
       // Pro adminy: u kterého webu se plný text nepodařilo stáhnout (2026-12-04) – podle toho se dá opravit čtení webu.
-      const chybi = polozky.slice(0, 2).map((p, i) => (texty[i] || "").length < 800 ? `${ZDROJ[p.zdroj_id]?.nazev || p.zdroj_id} (${(texty[i] || "").length} znaků)` : "").filter(Boolean);
+      const chybi = polozky.slice(0, 2).map((p, i) => (texty[i] || "").length < 800 ? `${ZDROJ[p.zdroj_id]?.nazev || p.zdroj_id} (${duvodyTextu.get(p.url) || `${(texty[i] || "").length} znaků`})` : "").filter(Boolean);
       problemy.push(`podklady: plný text nemá ani jeden zdroj (jen nadpis a perex)${chybi.length ? ` – nepodařilo se načíst: ${chybi.join(", ")}` : ""}`);
     }
     if (new Set(polozky.slice(0, 2).map((p) => p.zdroj_id)).size < 2) problemy.push("podklady: zprávu potvrzuje jen jeden web");
