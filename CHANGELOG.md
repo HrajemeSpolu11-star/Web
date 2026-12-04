@@ -11,6 +11,12 @@
 
 
 
+## 2026-12-04 – Herní puls TV: obrázky her všude (přání Michala)
+
+- Karty mají velký širokoúhlý obrázek hry ze Steamu (`library_hero`, podle čísla hry), jinak obrázek z dat webu; fronta vpravo svislé obaly
+  (`library_600x900`). Zprávy dne berou obrázek z původního článku. Kvíz ukazuje obrázky obou her.
+- Pozadí celé obrazovky = rozmazaný obrázek aktuální hry s prolínáním.
+
 ## 2026-12-04 – Herní puls TV: overlay pro OBS s maskotem Puls (schválil Michal)
 
 - Nová stránka **`/tv/`** (`public/tv/index.html`, `tv.css`, `tv.js`) – plátno 1920×1080 pro OBS (Zdroj → Prohlížeč), `?pruhledne=1` = průhledné
