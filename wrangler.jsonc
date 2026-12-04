@@ -3,6 +3,7 @@
   "name": "web",
   "main": "src/index.js",
   "compatibility_date": "2025-11-01",
+  "compatibility_flags": ["nodejs_als"], // AsyncLocalStorage pro rozpis zápisů D1 podle úloh (src/mereni.js)
 
   // Statický web ze složky public/. Admin a API vždy nejdřív projdou Workerem
   // (kvůli ověření přihlášení), ostatní soubory se servírují přímo.

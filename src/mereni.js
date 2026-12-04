@@ -5,7 +5,16 @@
 // součet se drží v paměti a hromadně připisuje do nastaveni.d1_zapisy_<UTC den>. Den je UTC, protože D1 nuluje limit
 // v 00:00 UTC (= 01:00 našeho zimního času).
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 const KLIC = (den) => `d1_zapisy_${den}`;
+export const KLIC_ROZPIS = (den) => `d1_rozpis_${den}`;
+// Rozpis podle původce (2026-12-04): každý zápis se připíše štítku úlohy/trasy, ve které vznikl (AsyncLocalStorage –
+// funguje i pro souběžné úlohy jednoho Cronu). Admin pak ukáže, kdo denní limit žere.
+const als = new AsyncLocalStorage();
+const cistyStitek = (s) => String(s || "jine").toLowerCase().replace(/[^a-z0-9_]+/g, "_").slice(0, 30) || "jine";
+export const sStitkem = (stitek, fn) => als.run(cistyStitek(stitek), fn);
+const rozpis = new Map();
 export const denUtc = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
 
 let cekajici = 0;          // zapsané řádky, které ještě nejsou v počítadle
@@ -16,6 +25,8 @@ const zapsano = (r) => Number(r?.meta?.rows_written) || 0;
 function pripis(n) {
   if (!n) return;
   cekajici += n;
+  const st = als.getStore() || "jine";
+  rozpis.set(st, (rozpis.get(st) || 0) + n);
   if (znamyStav.den === denUtc()) znamyStav.n += n;
 }
 
@@ -73,7 +84,19 @@ export async function ulozMereni(db, vynutit = false) {
   } catch {
     // Při vyčerpaném limitu zápis selže – počet si necháme na příště (po půlnoci UTC se stejně nuluje).
     cekajici += n - 1;
+    return;
   }
+  // Rozpis (1 další řádek): štítky jsou jen [a-z0-9_], takže jdou bezpečně do cesty json_set.
+  const kusy = [...rozpis].filter(([, v]) => v > 0);
+  rozpis.clear();
+  if (!kusy.length) return;
+  kusy.push(["mereni", 2]);
+  try {
+    const den = denUtc();
+    await cista.prepare("INSERT OR IGNORE INTO nastaveni (klic, hodnota, plati_do) VALUES (?, '{}', ?)").bind(KLIC_ROZPIS(den), Date.now() + 40 * 86400e3).run();
+    await cista.prepare(`UPDATE nastaveni SET hodnota = json_set(CASE WHEN json_valid(hodnota) THEN hodnota ELSE '{}' END, ${kusy.map(([k]) => `'$.${k}', COALESCE(json_extract(hodnota, '$.${k}'), 0) + ?`).join(", ")}) WHERE klic = ?`)
+      .bind(...kusy.map(([, v]) => v), KLIC_ROZPIS(den)).run();
+  } catch { for (const [k, v] of kusy) if (k !== "mereni") rozpis.set(k, (rozpis.get(k) || 0) + v); }
 }
 
 // Kolik řádků se dnes (UTC) do D1 zapsalo – změřený součet. Čte se nejvýš jednou za 30 s na instanci.

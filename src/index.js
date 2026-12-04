@@ -45,7 +45,7 @@ import { apiZprava } from "./zprava.js";
 import { pondeli, isoTyden } from "./statistiky.js";
 import { apiWishlist } from "./wishlist.js";
 import { smiIp, rezervujVerejneZapisy, verejneZapisyPovoleny, usporaVerejnych, pridejHlavicky, CRONY_STOP } from "./ochrana.js";
-import { meranaDB, ulozMereni, zapisyCelkem } from "./mereni.js";
+import { meranaDB, ulozMereni, zapisyCelkem, sStitkem } from "./mereni.js";
 import { kratkyUryvek } from "./rss.js";
 
 const PLATFORMY = new Set(["PC", "PS5", "Xbox", "Switch"]);
@@ -830,7 +830,8 @@ function obalKontext(ctx) {
 export default {
   async fetch(request, env, ctx) {
     const e = { ...env, DB: meranaDB(env.DB) }, k = obalKontext(ctx);
-    try { return await aplikace.fetch(request, e, k.ctx); }
+    const cesta = new URL(request.url).pathname, seg = /^\/api\/([a-z0-9-]+)/i.exec(cesta)?.[1];
+    try { return await sStitkem(seg ? `api_${seg}` : "web_stranky", () => aplikace.fetch(request, e, k.ctx)); }
     finally { ctx.waitUntil(Promise.allSettled(k.sliby).then(() => ulozMereni(e.DB))); }
   },
   async scheduled(event, env, ctx) {
@@ -842,7 +843,8 @@ export default {
       console.warn(`Cron ${event.cron} přeskočen – ${celkem === null ? "počítadlo zápisů nejde přečíst" : `dnes už ${CRONY_STOP}+ zápisů do D1`}`);
       return;
     }
-    try { await aplikace.scheduled(event, e, k.ctx); }
+    const jmeno = { [CRON_PSANI]: "cron_psani", [CRON_TWITCH]: "cron_twitch", [CRON_KATALOG]: "cron_katalog", [CRON_OBSAH]: "cron_obsah" }[event.cron] || "cron_rss";
+    try { await sStitkem(jmeno, () => aplikace.scheduled(event, e, k.ctx)); }
     finally { ctx.waitUntil(Promise.allSettled(k.sliby).then(() => ulozMereni(e.DB, true))); }
   },
 };

@@ -1,3 +1,4 @@
+import { sStitkem } from "./mereni.js";
 // Deník AI a stav systému: každá automatická úloha zapíše po doběhnutí jednu větu, co udělala (nebo jakou měla chybu).
 // Stránka /stav z toho ukazuje, jestli všechno běží – je to zároveň jednoduché hlídání chodu webu.
 // Zápisy: ~1 řádek na běh úlohy (~250 denně), drží se 7 dní.
@@ -50,7 +51,11 @@ export async function zapis(db, uloha, ok, text) {
 }
 
 // Spustí úlohu a zapíše výsledek do deníku. popis(v) vrátí větu, nebo null = nezapisovat (např. „nic k práci“).
-export async function behUlohy(env, uloha, fn, popis) {
+export function behUlohy(env, uloha, fn, popis) {
+  // Zápisy do D1 uvnitř úlohy se v rozpisu spotřeby připíšou jí (src/mereni.js).
+  return sStitkem(uloha, () => behUlohyVnitrni(env, uloha, fn, popis));
+}
+async function behUlohyVnitrni(env, uloha, fn, popis) {
   try {
     const v = await fn();
     const text = popis(v);

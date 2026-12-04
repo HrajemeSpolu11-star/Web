@@ -201,6 +201,11 @@
     return `<div class="lim-radek${pct >= 80 ? " lim-hodne" : pct >= 50 ? " lim-pul" : ""}"><div class="lim-hlava"><b>${esc(nazev)}</b><span>${cislo(hodnota)}${limit ? ` z ${cislo(limit)} (${pct} %)` : ""}</span></div>
       ${limit ? `<progress max="100" value="${pct}">${pct} %</progress>` : ""}${pozn ? `<small>${pozn}</small>` : ""}</div>`;
   };
+  const NAZVY_ULOH = { twitch: "Sběr streamerů – Twitch", kick: "Sběr streamerů – Kick", cron_twitch: "Cron streamerů (ostatní)", rss: "Novinky (RSS)",
+    cron_rss: "Cron novinek (ostatní)", katalog: "Obchody (Steam, Epic, GOG)", cron_katalog: "Cron obchodů (ostatní)", obsah: "Ceny, čeština, klipy, videa",
+    cron_obsah: "Cron obsahu (ostatní)", psani: "AI články", ranni: "Ranní přehled", kalendar: "Kalendář a výročí", databaze: "Databáze her",
+    souhrny: "Souhrny streamerů", trendy: "Trendy a cenový radar", patche: "Aktualizace her", cron_psani: "Cron psaní (ostatní)",
+    web_stranky: "Návštěvy stránek", aktualizace: "Aktualizace (sběr)", studia: "Česká studia", mereni: "Samotné měření", jine: "Nezařazené" };
   const UCELY = { clanky: "Články", patche: "Aktualizace her", preklady: "Překlady databáze", ranni: "Ranní přehled", jine: "Ostatní" };
   async function nactiLimity() {
     try {
@@ -212,6 +217,12 @@
       $("limity-obsah").innerHTML = `
         <h3>Cloudflare – databáze D1</h3>
         ${radek("Zápisy do databáze", d1, L.d1, `Pojistky: ${cislo(L.verejneStop)} = stop formulářům, ${cislo(L.cronyStop)} = stop vedlejším úlohám. Nuluje se v 1:00 (půlnoc UTC).`)}
+        ${(() => {
+          const r = Object.entries(dnes.rozpis || {}).sort((a, b) => b[1] - a[1]), suma = r.reduce((a, [, v]) => a + v, 0);
+          if (!r.length) return `<p class="lim-pozn">Rozpis podle úloh se začal měřit 4. 12. dopoledne – za chvíli tu bude.</p>`;
+          return `<h3>Kdo dnes zapisoval (od začátku měření)</h3><table class="lim-tab"><tbody>${r.slice(0, 14).map(([k, v]) =>
+            `<tr><td>${esc(NAZVY_ULOH[k] || (k.startsWith("api_") ? `Web – /api/${k.slice(4)}` : k))}</td><td>${cislo(v)}</td><td>${Math.round((v / (suma || 1)) * 100)} %</td></tr>`).join("")}</tbody></table>`;
+        })()}
         <h3>Groq – ${esc(d.model)}${d.groq ? "" : " (klíč není nastaven)"}</h3>
         ${radek("Požadavky", ai.groq_poz || 0, L.groqPoz, Number.isFinite(ai.groq_zbyva) ? `Groq sám hlásí: zbývá ${cislo(ai.groq_zbyva)} požadavků (v ${esc(casGroq)}).` : "")}
         ${radek("Tokeny", ai.groq_tok || 0, L.groqTok, "Tokeny = vstup + odpověď. Limit zdarma je i 8 000 tokenů za minutu – při překročení web chvíli počká.")}

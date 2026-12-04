@@ -8,7 +8,7 @@ import { denUtc } from "./mereni.js";
 // si čísla nepřepíšou). 1 zapsaný řádek na volání AI. Groq navíc v hlavičkách hlásí, kolik požadavků mu dnes zbývá.
 export const klicAi = (den = denUtc()) => `ai_${den}`;
 async function zapisSpotrebu(env, pole, hlavicky) {
-  const db = env.DB?.__puvodni || env.DB;
+  const db = env.DB; // měřená D1 – zápis se započítá do denního součtu i rozpisu
   if (!db) return;
   try {
     const klic = klicAi();

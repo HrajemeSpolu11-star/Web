@@ -11,6 +11,10 @@
 
 
 
+## 2026-12-04 – rozpis zápisů D1 podle úloh (hledání, kdo žere limit)
+- `src/mereni.js`: každý zápis se připíše úloze/trase, kde vznikl (AsyncLocalStorage, `compatibility_flags: ["nodejs_als"]`), součty v `nastaveni.d1_rozpis_<UTC den>` (+1 zápis při ukládání měření). `behUlohy` a obal fetch/scheduled nastavují štítek.
+- Admin → Spotřeba limitů: tabulka „Kdo dnes zapisoval“. Měření AI se teď počítá i do zápisů D1.
+
 ## 2026-12-04 – admin: Spotřeba limitů (D1, Groq, Workers AI)
 - Každé volání AI se měří (`src/ai.js`, `nastaveni.ai_<UTC den>`, JSON čítačů přičítaný atomicky přes json_set – 1 zápis na volání): požadavky a tokeny Groq a Workers AI, chyby, vyčerpání limitu, rozpis podle účelu (články, aktualizace, překlady, ranní přehled). Groq navíc hlásí zbývající požadavky v hlavičce – ukládá se taky.
 - Admin: rozbalovací panel „Spotřeba limitů dnes“ s pruhy (D1 zápisy, Groq požadavky/tokeny, záloha) a tabulkou 7 dní. API `GET /api/admin/limity`.
