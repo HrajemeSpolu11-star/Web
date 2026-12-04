@@ -11,6 +11,17 @@
 
 
 
+## 2026-12-04 – Herní puls TV: overlay pro OBS s maskotem Puls (schválil Michal)
+
+- Nová stránka **`/tv/`** (`public/tv/index.html`, `tv.css`, `tv.js`) – plátno 1920×1080 pro OBS (Zdroj → Prohlížeč), `?pruhledne=1` = průhledné
+  pozadí, `?karta=N` = sekund na kartu (6–30, výchozí 12). Moderní vzhled: skleněné panely, plující světla, karty najíždějí, lišta novinek, hodiny.
+- **Maskot Puls** (Michal vybral návrh A, bez sluchátek, jméno „Puls“): vznáší se, mrká, při řeči kmitá EKG pusa, nálady radost/přemýšlí/ukazuje.
+  Mluví zatím jen textem v bublině (hlas přes Azure TTS je plán).
+- Bloky (bez streamerů, jen data webu): zprávy dne (AI), hry zdarma, slevy, na radaru (nejnižší ceny, růst), nejhranější na Steamu, kvíz
+  vyšší/nižší s odhalením, brzy vyjde, aktualizace (AI), akce s odpočtem, dnes v historii, česká esportová utkání, čeští speedrun rekordmani, stav serverů.
+- Aktuálnost: data se načítají znovu na začátku každého kola (údaj „data z webu HH:MM“), celá stránka se jednou za 6 h obnoví sama.
+- Jen čtení veřejných /api, žádné zápisy do D1. Text jen přes textContent, obrázky jen https, žádné inline skripty ani styly.
+
 ## 2026-12-04 – oprava nových sběrů po první kontrole (16:32)
 
 - **Historie hráčů se neukládala** (0 řádků): Steam žebříček `GetMostPlayedGames` už neposílá `concurrent_in_game`, jen 24h špičku.

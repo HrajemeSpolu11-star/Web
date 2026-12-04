@@ -324,3 +324,9 @@ Když se tam objeví, rozložit úlohy Cronu `7` podle sudé/liché hodiny.
   zápasy `running`/`upcoming`/`past` (30 dní) s `filter[opponent_id]` → každou hodinu ~3 požadavky, 1 zápis (`katalog.esport`).
   Jen se Secretem `PANDASCORE_TOKEN`. Streamy v češtině/slovenštině a propojení na naše streamery podle Twitch loginu.
 - Stránky `/speedrun` a `/esport` jsou ve skupině „Zahraj si“ v rozcestníku Hry, v `run_worker_first`, `seo.js` (meta + sitemap).
+
+## Herní puls TV (2026-12-04) – `public/tv/`
+- Statická stránka 1920×1080 pro OBS (Browser Source), škáluje se na okno. Smyčka bloků z veřejných /api (ranni, katalog, vydani, aktualizace,
+  esport, clanky, radar, vyssi-nizsi, vyroci, akce, servery, speedrun) – každé kolo načte data znovu, 1× za 6 h `location.reload()`.
+- Maskot **Puls** = inline SVG, animace jen CSS (třídy `mluvi`, `radost`, `premysli`, `ukazuje` na `#robot`). Žádné zápisy, žádné streamery.
+- Plán: hlas (Azure TTS, 0,5 mil. znaků/měsíc zdarma, každý text namluvit jednou a uložit), Puls jako maskot i na webu.

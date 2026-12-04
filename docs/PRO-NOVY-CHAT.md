@@ -232,3 +232,7 @@ Nápad na později: IsThereAnyDeal API (zdarma s klíčem) pro ceny v dalších 
   zvýraznění karty podle stránky `KARTA_SEKCE`. Nová stránka = přidat ji do `MENU_KARET` i `KARTA_SEKCE` (+ případně `SKUPINY_HER` pro rozcestník).
 - Domů má pod úvodem 8 dlaždic s živými čísly (`dlazdiceDomu`). Návrhy ChatGPT (25 nápadů) Michal zatím nechce – vyhodnocení v chatu 4. 12.
 
+## Herní puls TV a maskot Puls (4. 12. 2026)
+- `/tv/` = overlay pro OBS (Michal chce automatický kanál s daty webu, bez streamerů, bez cizích videí). Maskot se jmenuje **Puls** (ne Pulsík),
+  žlutý robot s obrazovkou a EKG pusou, BEZ sluchátek. Další kroky: hlas (Azure), případně Puls i na webu – vzhled maskota už schválený.
+- Pravidla vysílání: v názvu „automatický přehled“, hudba jen bez autorských práv, žádné cizí trailery/videa, Rerun u předtočeného obsahu.
