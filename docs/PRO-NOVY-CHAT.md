@@ -226,3 +226,9 @@ Nápad na později: IsThereAnyDeal API (zdarma s klíčem) pro ceny v dalších 
 - Zamítnuté zdroje: ceny PlayStation Store / Nintendo eShop / Alza / Heureka (nemají oficiální API, scraping porušuje podmínky).
 - Další nabídnuté, zatím nevybrané: české recenze na Steamu (language=czech), česká herní historie z Wikidat; nápady „Koupit teď, nebo počkat?“,
   Odkladoměr, Hlídač rozporů ve zprávách, Zdraví hry, Česká scéna 2026 v číslech.
+
+## Navigace od 4. 12. 2026 (varianty A + C, schválil Michal)
+- Lišta: Domů · Novinky · Hry · Slevy · Streameři · Soutěže. Každá karta má malé menu (`MENU_KARET` v `public/js/app.js`),
+  zvýraznění karty podle stránky `KARTA_SEKCE`. Nová stránka = přidat ji do `MENU_KARET` i `KARTA_SEKCE` (+ případně `SKUPINY_HER` pro rozcestník).
+- Domů má pod úvodem 8 dlaždic s živými čísly (`dlazdiceDomu`). Návrhy ChatGPT (25 nápadů) Michal zatím nechce – vyhodnocení v chatu 4. 12.
+

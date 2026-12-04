@@ -11,6 +11,18 @@
 
 
 
+## 2026-12-04 – nová navigace: 6 hlavních karet + dlaždice na Domů (varianty A + C, schváleno Michalem)
+
+- **Hlavní lišta** (`public/index.html`): místo 9 položek (Domů, Novinky, Radar, Slevy, Kalendář, Aktualizace, Databáze, Hry, Streameři)
+  je 6 karet: **Domů · Novinky · Hry · Slevy · Streameři · Soutěže**. Odkazy Radar, Kalendář, Aktualizace a Databáze z lišty zmizely,
+  ale stránky zůstaly – jsou v menu karet (Michal schválil variantu A). Na mobilu spodní lišta 6 sloupců (dřív 5).
+- **Menu karet** (`MENU_KARET`, `KARTA_SEKCE` v `app.js`): každá karta otevře malé menu (3–9 položek), dřív jedna nabídka „Hry“ s 19 položkami.
+  Ctrl/⌘+klik otevře hlavní stránku karty. Rozcestník `/pruvodce` („Všechno o hrách“) i skupiny `SKUPINY_HER` zůstaly beze změny.
+- **Dlaždice na Domů** (`dlazdiceDomu`, `doplnDlazdice`): 8 rychlých odkazů s živým číslem – Hry zdarma, Slevy, Kdo je živě, Vychází,
+  Aktualizace her, Stav serverů, Esport (příští zápas), Speedrun (rekordy). Sekce „Vyzkoušej“ níž zůstala.
+- Oprava: „Stav serverů“ neměl v menu ikonu. Nové ikony: noviny, slunce, živě, žebříček, report, servery, dárek.
+- Překlady SK/EN doplněny.
+
 ## 2026-12-04 – nová data: historie hráčů, achievementy, čeští speedrunneři, esport (přání Michala)
 
 - **Historie počtu hráčů** (`src/hraci.js`, tabulka `hraci_hodiny`): každou hodinu se uloží počet hráčů 100 nejhranějších her ze Steam

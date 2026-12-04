@@ -99,6 +99,26 @@
     "Tuhle sekci právě zapojujeme – zápasy tu budou brzy.": ["Túto sekciu práve zapájame – zápasy tu budú čoskoro.", "We're just connecting this section – matches coming soon."],
     "Teď nemáme žádné zápasy českých ani slovenských týmů (za posledních 30 dní ani v plánu).": ["Teraz nemáme žiadne zápasy českých ani slovenských tímov (za posledných 30 dní ani v pláne).", "No Czech or Slovak team matches right now (none in the last 30 days or scheduled)."],
     "Zápasy se načítají – zkus to za chvíli.": ["Zápasy sa načítavajú – skús to o chvíľu.", "Matches are loading – try again in a moment."],
+    // hlavní karty a dlaždice na Domů (2026-12-04)
+    "Zprávy": ["Správy", "News"], "Speedrun": ["Speedrun", "Speedrun"], "Vychází": ["Vychádza", "Coming out"], "Rychlé odkazy": ["Rýchle odkazy", "Quick links"],
+    "Soutěže": ["Súťaže", "Compete"],
+    "Herní novinky z českých i světových webů": ["Herné novinky z českých aj svetových webov", "Gaming news from Czech and global sites"],
+    "To nejdůležitější za 24 hodin": ["To najdôležitejšie za 24 hodín", "The most important of the last 24 hours"],
+    "Co přinesly nové patche": ["Čo priniesli nové patche", "What new patches brought"],
+    "Warhorse, Bohemia, Amanita…": ["Warhorse, Bohemia, Amanita…", "Warhorse, Bohemia, Amanita…"],
+    "Oficiální novinky a trailery": ["Oficiálne novinky a trailery", "Official news and trailers"],
+    "Epic, Steam, GOG a další obchody": ["Epic, Steam, GOG a ďalšie obchody", "Epic, Steam, GOG and other stores"],
+    "Upozorníme tě, až bude hra ve slevě": ["Upozorníme ťa, keď bude hra v zľave", "We'll tell you when a game goes on sale"],
+    "Výprodeje, přenosy a veletrhy": ["Výpredaje, prenosy a veľtrhy", "Sales, showcases and expos"],
+    "Kdo z Česka a Slovenska teď vysílá": ["Kto z Česka a Slovenska teraz vysiela", "Who from Czechia and Slovakia is live"],
+    "Zápasy, výsledky a české přenosy": ["Zápasy, výsledky a české prenosy", "Matches, results and Czech broadcasts"],
+    "Rekordy hráčů z Česka a Slovenska": ["Rekordy hráčov z Česka a Slovenska", "Records by Czech and Slovak players"],
+    "Denní minihra se skutečnými čísly": ["Denná minihra so skutočnými číslami", "A daily mini-game with real numbers"],
+    "české streamy": ["české streamy", "Czech streams"], "kalendář vydání": ["kalendár vydaní", "release calendar"],
+    "co přinesly patche": ["čo priniesli patche", "what patches brought"], "vše běží": ["všetko beží", "all running"],
+    "české týmy": ["české tímy", "Czech teams"], "české rekordy": ["české rekordy", "Czech records"],
+    "Epic, Steam, GOG": ["Epic, Steam, GOG", "Epic, Steam, GOG"], "největší slevy": ["najväčšie zľavy", "biggest sales"],
+    "právě se hraje": ["práve sa hrá", "live now"],
     // uvítání a Domů
     "Ahoj! Všechno o hrách máš tady pohromadě.": ["Ahoj! Všetko o hrách máš tu pokope.", "Hi! Everything about games, all in one place."],
     "Slevy na Steamu, hry zadarmo, novinky z desítek webů a kdo ze streamerů je zrovna živě. Normálně bys to hledal na deseti místech, tady to máš na jednom.":
@@ -800,6 +820,14 @@
   const mesicSk = (t) => { const i = indexMesice(t); return i < 0 ? t : String(t).replace(/^\S+/, MES_SK[i]); };
   const mesicEn = (t) => { const i = indexMesice(t); return i < 0 ? t : String(t).replace(/^\S+/, MES_EN[i]); };
   const FRAZE = [
+    [/^(\d+) (hra|hry|her) právě teď$/, "$1 hier práve teraz", (m) => `${m[1]} game${m[1] === "1" ? "" : "s"} right now`],
+    [/^až −(\d+) % dnes$/, "až −$1 % dnes", "up to −$1% today"],
+    [/^(\d+) (český stream|české streamy|českých streamů)$/, "$1 českých streamov", (m) => `${m[1]} Czech stream${m[1] === "1" ? "" : "s"}`],
+    [/^(\d+) (hra|hry|her) do týdne$/, "$1 hier do týždňa", (m) => `${m[1]} game${m[1] === "1" ? "" : "s"} this week`],
+    [/^(\d+) (nová|nové|nových) za 24 h$/, "$1 nových za 24 h", "$1 new in 24 h"],
+    [/^problém: (.+)$/, "problém: $1", "issue: $1"],
+    [/^další zápas (.+)$/, "ďalší zápas $1", "next match $1"],
+    [/^(\d+) (hráč|hráči|hráčů) v žebříčcích$/, "$1 hráčov v rebríčkoch", (m) => `${m[1]} player${m[1] === "1" ? "" : "s"} on leaderboards`],
     [/^hráčů při posledním měření \((.+)\)$/, "hráčov pri poslednom meraní ($1)", "players at the last check ($1)"],
     [/^nejvíc najednou od (.+)$/, "najviac naraz od $1", "most at once since $1"],
     [/^(Nejvíc hráčů najednou v každém dni|Počet hráčů po hodinách) – celý svět, jen Steam\. Měříme každou hodinu, dokud je hra mezi 100 nejhranějšími na Steamu \(od (.+), nejvýš 90 dní\)\.$/,

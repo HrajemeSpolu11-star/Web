@@ -3327,19 +3327,90 @@
     aktualizace: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5l-2 2M4 13a8 8 0 0 0 14 5l2-2"/><path d="M4 4v4h4M20 20v-4h-4"/></svg>',
     akce: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
     studia: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 6l2 4M12 6l2 4M17 6l2 4"/></svg>',
+    noviny: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
+    slunce: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    zive: '<svg viewBox="0 0 24 24"><path d="M2 13h4l2-5 3 10 3-7 2 2h6"/></svg>',
+    zebricek: '<svg viewBox="0 0 24 24"><path d="M6 20V10M12 20V4M18 20v-7"/></svg>',
+    report: '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>',
+    servery: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01M8 16.5h.01"/></svg>',
+    darek: '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8c-2-4-6-4-6-1s6 1 6 1c2-4 6-4 6-1s-6 1-6 1"/></svg>',
     stopky: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13l3-3M10 2h4M12 2v3M19 6l1.5-1.5"/></svg>',
     pohar: '<svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></svg>',
     databaze: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>',
   };
   // Ikona každé stránky v rozcestníku Hry a v hlavičce stránky.
   const IKONA_STRANKY = { radar: "radar", trendy: "trendy", "porovnat-hry": "srovnani", "co-hrat": "hrat", "rozjede-se": "pc", cestina: "jazyk",
-    obchody: "slevy", hlidac: "hlidac", vydani: "kalendar", aktualizace: "aktualizace", akce: "akce", "ceska-scena": "cz", studia: "studia", "vyssi-nizsi": "vn", databaze: "databaze", hitparada: "trendy", speedrun: "stopky", esport: "pohar" };
+    obchody: "slevy", hlidac: "hlidac", vydani: "kalendar", aktualizace: "aktualizace", akce: "akce", "ceska-scena": "cz", studia: "studia", "vyssi-nizsi": "vn", databaze: "databaze", hitparada: "trendy", speedrun: "stopky", esport: "pohar", servery: "servery" };
+  // Hlavní karty lišty a jejich menu (2026-12-04, varianta A). Rozcestník /pruvodce a skupiny SKUPINY_HER zůstávají.
+  const MENU_KARET = {
+    novinky: { barva: "#5cc8ff", polozky: [
+      ["noviny", "/novinky", "Zprávy", "Herní novinky z českých i světových webů"],
+      ["slunce", "/ranni", "Ranní přehled", "To nejdůležitější za 24 hodin"],
+      ["aktualizace", "/aktualizace", "Aktualizace her", "Co přinesly nové patche"],
+      ["cz", "/ceska-scena", "Česká herní scéna", "Warhorse, Bohemia, Amanita…"],
+      ["studia", "/studia", "Studia a platformy", "Oficiální novinky a trailery"]] },
+    hry: { barva: "#ffc04d", vse: ["/pruvodce", "Všechno o hrách", "Rozcestník se všemi stránkami"], polozky: [
+      ["databaze", "/databaze", "Databáze her", ""], ["hrat", "/co-hrat", "Co dnes hrát?", ""], ["jazyk", "/cestina", "Má to češtinu?", ""],
+      ["pc", "/rozjede-se", "Rozjede se mi to?", ""], ["srovnani", "/porovnat-hry", "Srovnávač her", ""], ["radar", "/radar", "Herní radar", ""],
+      ["trendy", "/trendy", "Rostoucí a upadající hry", ""], ["kalendar", "/vydani", "Kalendář vydání", ""], ["servery", "/servery", "Stav serverů", ""]] },
+    slevy: { barva: "#4fd88f", polozky: [
+      ["slevy", "/obchody", "Slevy a hry zdarma", "Epic, Steam, GOG a další obchody"],
+      ["hlidac", "/hlidac", "Hlídač cen", "Upozorníme tě, až bude hra ve slevě"],
+      ["akce", "/akce", "Akce a odpočty", "Výprodeje, přenosy a veletrhy"]] },
+    streameri: { barva: "#ff3d7f", polozky: [
+      ["zive", "/zive", "Živě", "Kdo z Česka a Slovenska teď vysílá"], ["zebricek", "/streameri", "Žebříček", ""],
+      ["hrat", "/hry", "Co hraje Česko", ""], ["trendy", "/hitparada", "Hitparáda", ""], ["report", "/report", "Týden na scéně", ""],
+      ["noviny", "/zprava", "Měsíční zpráva", ""], ["srovnani", "/prehled", "Přehled", ""]] },
+    souteze: { barva: "#b47cff", polozky: [
+      ["pohar", "/esport", "České esportové týmy", "Zápasy, výsledky a české přenosy"],
+      ["stopky", "/speedrun", "Čeští speedrunneři", "Rekordy hráčů z Česka a Slovenska"],
+      ["vn", "/vyssi-nizsi", "Vyšší, nebo nižší?", "Denní minihra se skutečnými čísly"]] },
+  };
+  const KARTA_SEKCE = { "": "domu", stav: "domu",
+    novinky: "novinky", clanek: "novinky", ranni: "novinky", aktualizace: "novinky", "ceska-scena": "novinky", studia: "novinky", studio: "novinky",
+    pruvodce: "hry", databaze: "hry", "co-hrat": "hry", cestina: "hry", "rozjede-se": "hry", "porovnat-hry": "hry", radar: "hry", trendy: "hry", vydani: "hry", servery: "hry", hra: "hry",
+    obchody: "slevy", hlidac: "slevy", akce: "slevy",
+    zive: "streameri", streameri: "streameri", streamer: "streameri", hry: "streameri", hitparada: "streameri", report: "streameri", zprava: "streameri", prehled: "streameri", porovnat: "streameri",
+    esport: "souteze", speedrun: "souteze", "vyssi-nizsi": "souteze" };
   const NASTROJE_DOMU = [
     ["/co-hrat", "Co dnes hrát?", "Pár ťuknutí a máš tip na hru.", "#ffc04d", "hrat"],
     ["/rozjede-se", "Rozjede se mi to?", "Porovnej svůj počítač s hrou.", "#39d5ff", "pc"],
     ["/vyssi-nizsi", "Vyšší, nebo nižší?", "Denní minihra se skutečnými čísly.", "#8b5cff", "vn"],
     ["/ceska-scena", "Česká herní scéna", "Co je nového u českých studií.", "#ff3d7f", "cz"],
   ];
+  // ---------- Dlaždice na Domů (2026-12-04, varianta C): nejdůležitější stránky s živým číslem ----------
+  function dlazdiceDomu({ zdarma, maxSleva, brzy, patchu24, vypadky }) {
+    const tyden = (brzy || []).filter((h) => h.presne && Date.parse(h.datum) - Date.now() < 7 * 864e5).length;
+    const zive = state.zive?.nacteno ? (state.zive.streamy || []).length : null;
+    const d = (h, ik, barvaD, nazev, text, id = "") => `<a href="${h}" data-barva="${barvaD}"><span class="mh-ik" aria-hidden="true">${IKONY[ik]}</span>
+      <span class="dl-t"><b>${esc(nazev)}</b><span${id ? ` id="${id}"` : ""}>${esc(text)}</span></span></a>`;
+    return [
+      d("/obchody", "darek", "#4fd88f", "Hry zdarma", zdarma ? pl(zdarma, "hra právě teď", "hry právě teď", "her právě teď") : "Epic, Steam, GOG"),
+      d("/obchody", "slevy", "#4fd88f", "Slevy", maxSleva ? `až −${maxSleva} % dnes` : "největší slevy"),
+      d("/zive", "zive", "#ff3d7f", "Kdo je živě", zive != null ? pl(zive, "český stream", "české streamy", "českých streamů") : "české streamy", "dl-zive"),
+      d("/vydani", "kalendar", "#ffc04d", "Vychází", tyden ? `${pl(tyden, "hra", "hry", "her")} do týdne` : "kalendář vydání"),
+      d("/aktualizace", "aktualizace", "#5cc8ff", "Aktualizace her", patchu24 ? `${pl(patchu24, "nová", "nové", "nových")} za 24 h` : "co přinesly patche"),
+      d("/servery", "servery", "#ffc04d", "Stav serverů", vypadky.length ? `problém: ${vypadky.map((x) => x.nazev.replace(/\s*\(.*\)$/, "")).slice(0, 2).join(", ")}` : "vše běží"),
+      d("/esport", "pohar", "#b47cff", "Esport", "české týmy", "dl-esport"),
+      d("/speedrun", "stopky", "#b47cff", "Speedrun", "české rekordy", "dl-speedrun"),
+    ];
+  }
+  async function doplnDlazdice() {
+    const nastav = (id, t) => { const e = document.getElementById(id); if (e && t) e.textContent = t; };
+    const [es, sr] = await Promise.allSettled([nacti("esport"), nacti("speedrun")]);
+    if (es.status === "fulfilled") {
+      const z = es.value;
+      if (z?.zive?.length) nastav("dl-esport", "právě se hraje");
+      else if (z?.pristi?.[0]?.zacatek) nastav("dl-esport", `další zápas ${new Date(z.pristi[0].zacatek).toLocaleString(LOC, { weekday: "short", hour: "2-digit", minute: "2-digit" })}`);
+    }
+    if (sr.status === "fulfilled") {
+      const wr = (sr.value?.zaznamy || []).filter((x) => x.misto === 1).length;
+      const hraci = new Set((sr.value?.zaznamy || []).map((x) => x.hrac_url)).size;
+      if (wr) nastav("dl-speedrun", pl(wr, "světový rekord", "světové rekordy", "světových rekordů"));
+      else if (hraci) nastav("dl-speedrun", pl(hraci, "hráč v žebříčcích", "hráči v žebříčcích", "hráčů v žebříčcích"));
+    }
+  }
+
   async function strankaDomu() {
     nastavTitulek("");
     if (!state.domu) {
@@ -3394,6 +3465,7 @@
       ${ofiZive ? `<a class="pristi-akce ofi-pruh" href="/akce#zive"><span class="akce-typ"><span class="zivy-bod" aria-hidden="true"></span>Živě</span>
         <b>${esc(ofiZive.jmeno)}</b><span>${esc(ofiZive.titulek)}${oficialni.zive.filter((z) => !z.esport).length > 1 ? ` · a další ${esc(pl(oficialni.zive.filter((z) => !z.esport).length - 1, "kanál", "kanály", "kanálů"))}` : ""}</span></a>` : ""}
 
+      <nav class="dlazdice" aria-label="Rychlé odkazy">${dlazdiceDomu({ zdarma: zdarmaVse.length, maxSleva, brzy, patchu24, vypadky }).join("")}</nav>
       <div class="mozaika">
         <section class="blok m12 domu-moje" id="moje-hry" hidden></section>
         ${ranni?.body?.length ? `<section class="ranni-karta ${tydne ? "m7" : "m12"}">
@@ -3468,6 +3540,7 @@
         ${k.cas ? ` · obchody zkontrolovány v ${esc(hhmm(k.cas))}` : ""} · <u>deník AI</u></span></div></a>`;
     app.querySelectorAll("[data-barva]").forEach((el) => el.style.setProperty("--sk", barva(el.dataset.barva, "#ffc04d")));
     blokMojeHry(app.querySelector("#moje-hry"));
+    doplnDlazdice();
     blokAnketa(app.querySelector("#anketa"));
     spustOdpocty();
   }
@@ -3722,10 +3795,8 @@
     const casti = location.pathname.replace(/\/+$/, "").split("/").map((x) => { try { return decodeURIComponent(x); } catch { return x; } });
     const sekce = casti[1] || "";
     // Sekce, které mají vlastní položku v liště (Radar, Slevy, Kalendář, Aktualizace), se rozsvítí samy; ostatní herní stránky pod „Hry“.
-    const vlastni = { radar: "radar", obchody: "slevy", hlidac: "slevy", vydani: "kalendar", aktualizace: "aktualizace", databaze: "databaze" };
-    const tab = vlastni[sekce] ? vlastni[sekce] : ["zive", "streameri", "streamer", "hry", "prehled", "porovnat", "report", "hitparada", "zprava"].includes(sekce) ? "streameri"
-      : ["pruvodce", "vydani", "akce", "studia", "studio", "cestina", "hlidac", "hra", "obchody", "co-hrat", "rozjede-se", "vyssi-nizsi", "speedrun", "esport", "aktualizace", "ceska-scena", "radar", "trendy", "porovnat-hry", "databaze"].includes(sekce) ? "hry"
-      : ["", "stav"].includes(sekce) ? "domu" : ["novinky", "clanek", "ranni"].includes(sekce) ? "novinky" : "";
+    // Hlavní karty (2026-12-04, varianta A): každá stránka patří pod jednu kartu lišty.
+    const tab = sekce in KARTA_SEKCE ? KARTA_SEKCE[sekce] : "";
     document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === tab));
     let p;
     if (sekce === "clanek") p = strankaClanek(casti[2] || "");
@@ -3772,47 +3843,54 @@
     route();
     scrollTo(0, 0);
   }
-  // Rozbalovací nabídka „Hry“ v hlavní liště: seznam všech stránek o hrách (stejné skupiny jako rozcestník /pruvodce).
-  // Na mobilu vyjede nad spodní lištou. Rozcestník zůstává – první položka „Všechno o hrách“.
-  const tabHry = document.querySelector('.tabs a[data-tab="hry"]');
+  // Rozbalovací nabídky hlavních karet (2026-12-04, varianta A – dřív jedna velká nabídka „Hry“ s 19 položkami).
+  // Klik na kartu otevře její malé menu; Ctrl/⌘+klik otevře hlavní stránku karty. Na mobilu menu vyjede nad spodní lištou.
   function zavriMenuHry() {
     document.getElementById("menu-hry")?.remove();
-    tabHry?.setAttribute("aria-expanded", "false");
+    document.querySelectorAll(".tabs a.ma-menu").forEach((t) => t.setAttribute("aria-expanded", "false"));
   }
-  if (tabHry) {
-    tabHry.setAttribute("aria-haspopup", "true");
-    tabHry.setAttribute("aria-expanded", "false");
-    tabHry.classList.add("ma-menu");
-    tabHry.addEventListener("click", (e) => {
+  function otevriMenuKarty(tab) {
+    const def = MENU_KARET[tab.dataset.tab];
+    const m = document.createElement("div");
+    m.id = "menu-hry"; m.className = "menu-hry menu-karty"; m.setAttribute("role", "menu"); m.dataset.karta = tab.dataset.tab;
+    m.innerHTML = `${def.vse ? `<a class="mh-vse" role="menuitem" href="${esc(def.vse[0])}"><span class="mh-ik" aria-hidden="true">${IKONY.hrat}</span><b>${esc(def.vse[1])}</b><span>${esc(def.vse[2])}</span></a>` : ""}
+      <div class="mh-sk" data-barva="${esc(def.barva)}">${def.polozky.map(([ik, h, t, popis]) => `<a role="menuitem" href="${esc(h)}"${location.pathname === h ? ' class="on"' : ""}>
+        <span class="mh-ik" aria-hidden="true">${IKONY[ik] || IKONY.hrat}</span><span class="mh-t"><b>${esc(t)}</b>${popis ? `<small>${esc(popis)}</small>` : ""}</span></a>`).join("")}</div>`;
+    document.body.appendChild(m);
+    m.querySelectorAll("[data-barva]").forEach((el) => el.style.setProperty("--sk", barva(el.dataset.barva, "#ffc04d")));
+    if (!matchMedia("(max-width:760px)").matches) {
+      const r = tab.getBoundingClientRect();
+      m.style.top = `${Math.round(r.bottom + 8)}px`;
+      m.style.left = `${Math.round(Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)))}px`;
+    }
+    tab.setAttribute("aria-expanded", "true");
+    m.querySelector("a")?.focus({ preventScroll: true });
+  }
+  document.querySelectorAll(".tabs a[data-tab]").forEach((tab) => {
+    if (!MENU_KARET[tab.dataset.tab]) return;
+    tab.setAttribute("aria-haspopup", "true");
+    tab.setAttribute("aria-expanded", "false");
+    tab.classList.add("ma-menu");
+    tab.addEventListener("click", (e) => {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
       e.preventDefault(); e.stopPropagation();
-      if (document.getElementById("menu-hry")) { zavriMenuHry(); return; }
-      const m = document.createElement("div");
-      m.id = "menu-hry"; m.className = "menu-hry"; m.setAttribute("role", "menu");
-      m.innerHTML = `<a class="mh-vse" role="menuitem" href="/pruvodce"><span class="mh-ik" aria-hidden="true">${IKONY.hrat}</span><b>Všechno o hrách</b><span>Rozcestník se všemi stránkami</span></a>
-        <div class="mh-skupiny">${SKUPINY_HER.map((g) => `<div class="mh-sk" data-barva="${esc(g.barva)}"><div class="mh-sk-n">${esc(g.nazev)}</div>
-          ${g.polozky.map(([k, h, t]) => `<a role="menuitem" href="${esc(h)}"${location.pathname === h ? ' class="on"' : ""}><span class="mh-ik" aria-hidden="true">${IKONY[IKONA_STRANKY[k]] || ""}</span>${esc(t)}</a>`).join("")}</div>`).join("")}</div>`;
-      document.body.appendChild(m);
-      m.querySelectorAll("[data-barva]").forEach((el) => el.style.setProperty("--sk", barva(el.dataset.barva, "#ffc04d")));
-      // Na počítači pod tlačítkem Hry (zarovnané, aby nevyjelo z obrazovky).
-      if (!matchMedia("(max-width:760px)").matches) {
-        const r = tabHry.getBoundingClientRect();
-        m.style.top = `${Math.round(r.bottom + 8)}px`;
-        m.style.left = `${Math.round(Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)))}px`;
-      }
-      tabHry.setAttribute("aria-expanded", "true");
-      m.querySelector("a")?.focus({ preventScroll: true });
+      const otevrene = document.getElementById("menu-hry")?.dataset.karta;
+      zavriMenuHry();
+      if (otevrene !== tab.dataset.tab) otevriMenuKarty(tab);
     });
-    document.addEventListener("click", (e) => {
-      const m = document.getElementById("menu-hry");
-      if (!m) return;
-      if (e.target.closest("#menu-hry a")) { setTimeout(zavriMenuHry, 0); return; }
-      if (!m.contains(e.target)) zavriMenuHry();
-    });
-    addEventListener("keydown", (e) => { if (e.key === "Escape" && document.getElementById("menu-hry")) { zavriMenuHry(); tabHry.focus(); } });
-    addEventListener("resize", zavriMenuHry);
-    addEventListener("popstate", zavriMenuHry);
-  }
+  });
+  document.addEventListener("click", (e) => {
+    const m = document.getElementById("menu-hry");
+    if (!m) return;
+    if (e.target.closest("#menu-hry a")) { setTimeout(zavriMenuHry, 0); return; }
+    if (!m.contains(e.target)) zavriMenuHry();
+  });
+  addEventListener("keydown", (e) => {
+    const m = document.getElementById("menu-hry");
+    if (e.key === "Escape" && m) { const k = m.dataset.karta; zavriMenuHry(); document.querySelector(`.tabs a[data-tab="${k}"]`)?.focus(); }
+  });
+  addEventListener("resize", zavriMenuHry);
+  addEventListener("popstate", zavriMenuHry);
 
   // Odkazy v rámci webu se otevírají bez načítání celé stránky.
   document.addEventListener("click", (e) => {
@@ -3951,6 +4029,8 @@
   async function nactiZive() {
     try { const z = await nacti("zive"); if (z && Array.isArray(z.streamy)) { state.zive = z; state.zive.nacteno = true; doplnStreamery(app, true); } } catch {}
     document.getElementById("live-count").textContent = state.zive.streamy.length || "";
+    const dz = document.getElementById("dl-zive");
+    if (dz && state.zive.nacteno) dz.textContent = pl(state.zive.streamy.length, "český stream", "české streamy", "českých streamů");
     vykresliPruh();
   }
 
