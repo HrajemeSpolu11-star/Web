@@ -59,6 +59,16 @@
     "← Zpět na web": ["← Späť na web", "← Back to the site"],
 
     // uvítání a Domů
+    "Ahoj! Všechno o hrách máš tady pohromadě.": ["Ahoj! Všetko o hrách máš tu pokope.", "Hi! Everything about games, all in one place."],
+    "Slevy na Steamu, hry zadarmo, novinky z desítek webů a kdo ze streamerů je zrovna živě. Normálně bys to hledal na deseti místech, tady to máš na jednom.":
+      ["Zľavy na Steame, hry zadarmo, novinky z desiatok webov a kto zo streamerov je práve naživo. Normálne by si to hľadal na desiatich miestach, tu to máš na jednom.",
+       "Steam sales, free games, news from dozens of sites and which streamers are live right now. Normally you'd look in ten places – here it's all in one."],
+    "Slevy a hry zdarma": ["Zľavy a hry zadarmo", "Sales and free games"], "Novinky ze světa her": ["Novinky zo sveta hier", "Gaming news"],
+    "Kdo je teď živě": ["Kto je teraz naživo", "Who's live now"],
+    "Řeknu to na rovinu: tenhle web postavila a každý den provozuje umělá inteligence. Nápad a dohled má na starosti člověk. Čísla bereme jen z oficiálních zdrojů, ale AI není neomylná – když uvidíš chybu, napiš nám a opravíme ji.":
+      ["Poviem to na rovinu: tento web postavila a každý deň prevádzkuje umelá inteligencia. Nápad a dohľad má na starosti človek. Čísla berieme len z oficiálnych zdrojov, ale AI nie je neomylná – keď uvidíš chybu, napíš nám a opravíme ju.",
+       "To be upfront: this site was built and is run every day by AI. A human came up with the idea and keeps an eye on it. We only take numbers from official sources, but AI isn't perfect – if you spot a mistake, tell us and we'll fix it."],
+    "Jdu na to": ["Idem na to", "Let's go"], "Jak to celé funguje": ["Ako to celé funguje", "How it all works"],
     "Herní internet je roztroušený. My ho skládáme dohromady.": ["Herný internet je roztrúsený. My ho skladáme dohromady.", "Gaming info is scattered all over the internet. We put it together."],
     "Ceny na Steamu, hry zdarma na Epicu, zprávy na desítkách webů, streamy na Twitchi a Kicku – každé je jinde. Umělá inteligence to za tebe hlídá nonstop a skládá přehledně na jedno místo,":
       ["Ceny na Steame, hry zadarmo na Epicu, správy na desiatkach webov, streamy na Twitchi a Kicku – každé je inde. Umelá inteligencia to za teba stráži nonstop a skladá prehľadne na jedno miesto,",

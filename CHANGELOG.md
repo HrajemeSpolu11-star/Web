@@ -11,6 +11,16 @@
 
 
 
+## 2026-12-04 – lidštější uvítací karta (přání Michala)
+
+- Uvítací karta při první návštěvě (`uvitani()` v `public/js/app.js`) má nový, přátelštější text: „Ahoj! Všechno o hrách máš tady
+  pohromadě.“ + tři štítky (Slevy a hry zdarma / Novinky ze světa her / Kdo je teď živě) + upřímná poznámka, že web postavila
+  a provozuje AI a dohled má člověk. Vzhled karty (barvy, robot, tlačítka) zůstal, přibyl jen řádek štítků (`.welcome-stitky`).
+- Tlačítka: „Jdu na to“ a „Jak to celé funguje“ (odkaz na /o-webu jako dřív).
+- Nové texty přeloženy do SK/EN v `public/js/jazyk-preklad.js`; staré překlady zůstaly.
+- Předchozí znění karty (pro případný návrat): nadpis „Herní internet je roztroušený. My ho skládáme dohromady.“, tlačítko
+  „Jasně, jdu se podívat“, odkaz „Jak to funguje“.
+
 ## 2026-12-04 – ověření webu v Google Search Console
 - Worker vrací ověřovací soubor `/googled8b360c29b8c39fa.html` (přidán do `run_worker_first`). **Nemazat** – bez něj Google ověření zruší.
 

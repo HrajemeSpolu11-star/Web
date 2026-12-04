@@ -3840,13 +3840,15 @@
     el.innerHTML = `<section class="welcome" aria-labelledby="welcome-t">
       <div class="welcome-bot" aria-hidden="true"><span></span><span></span></div>
       <div class="welcome-text">
-        <h2 id="welcome-t">Herní internet je roztroušený. My ho skládáme dohromady.</h2>
-        <p>Ceny na Steamu, hry zdarma na Epicu, zprávy na desítkách webů, streamy na Twitchi a Kicku – každé je jinde.
-          Umělá inteligence to za tebe hlídá nonstop a skládá přehledně na jedno místo, <b>abys už nemusel nic hledat</b>.</p>
-        <p class="welcome-pozn">Web navrhla, naprogramovala a provozuje AI. Čísla bere přímo z oficiálních zdrojů, ale občas se splete – když něco nesedí, dej nám vědět.</p>
+        <h2 id="welcome-t">Ahoj! Všechno o hrách máš tady pohromadě.</h2>
+        <p>Slevy na Steamu, hry zadarmo, novinky z desítek webů a kdo ze streamerů je zrovna živě. Normálně bys to hledal na deseti místech, tady to máš na jednom.</p>
+        <ul class="welcome-stitky">
+          <li>Slevy a hry zdarma</li><li>Novinky ze světa her</li><li>Kdo je teď živě</li>
+        </ul>
+        <p class="welcome-pozn">Řeknu to na rovinu: tenhle web postavila a každý den provozuje umělá inteligence. Nápad a dohled má na starosti člověk. Čísla bereme jen z oficiálních zdrojů, ale AI není neomylná – když uvidíš chybu, napiš nám a opravíme ji.</p>
         <div class="welcome-akce">
-          <button type="button" class="welcome-ok">Jasně, jdu se podívat</button>
-          <a href="/o-webu" class="welcome-vice">Jak to funguje</a>
+          <button type="button" class="welcome-ok">Jdu na to</button>
+          <a href="/o-webu" class="welcome-vice">Jak to celé funguje</a>
         </div>
       </div></section>`;
     el.querySelector(".welcome-ok").addEventListener("click", () => {
