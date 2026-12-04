@@ -11,6 +11,12 @@
 
 
 
+## 2026-12-04 – AI psaní: proč chybí plný text zdrojů (diagnostika) + IGN
+- Kontrola v D1 ukázala, že skoro u všech AI článků se nestáhl plný text zdrojů (jen nadpis a perex) – i když zdrojů bylo 2–4. To je hlavní
+  důvod výtek a nezveřejnění, ne pravidlo dvou zdrojů. Poznámka teď uvádí přesný důvod (HTTP kód, adresa mimo web zdroje, délka textu
+  před/po filtru menu a reklam), aby šlo cíleně opravit.
+- IGN: RSS je na feedburner.com, články na ign.com → dřív se plný text vůbec nezkoušel stáhnout. Zdroje mohou mít `web` (povolená doména článků).
+
 ## 2026-12-04 – nové zdroje: Push Square, Pure Xbox, ProtonDB, Xbox Game Pass
 - RSS: **Push Square** (PlayStation) a **Pure Xbox** (Xbox) – ověřené platné RSS 2.0, stejný vydavatel jako Nintendo Life. (Vortex.cz ne – ukončil provoz; Sector.sk vrací chybu; GamesIndustry.biz blokuje.)
 - **ProtonDB**: u her ze Steamu řádek „Steam Deck a Linux“ (platina/zlato/stříbro/bronz/nefunguje/nativně + počet hlášení). Stahuje se s údaji hry (12 h mezipaměť), bez klíče.

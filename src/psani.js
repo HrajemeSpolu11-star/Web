@@ -64,7 +64,8 @@ function povolenaAdresa(url, zdrojId) {
   try {
     const u = new URL(url), z = ZDROJ[zdrojId];
     if (u.protocol !== "https:" || u.username || u.password || (u.port && u.port !== "443") || !z) return false;
-    return domena(u.hostname) === domena(new URL(z.url).hostname);
+    // RSS může běžet na jiné doméně než články (IGN přes feedburner) – pak platí `web` ze zdroje (2026-12-04).
+    return domena(u.hostname) === domena(new URL(z.url).hostname) || (!!z.web && domena(u.hostname) === domena(z.web));
   } catch { return false; }
 }
 const SKRYT_CASTI = 'nav, footer, aside, form, header, [class*="newsletter"], [class*="comment"], [id*="comment"], [class*="diskuz"], ' +

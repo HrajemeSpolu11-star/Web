@@ -6,7 +6,7 @@ export const ZDROJE = [
   { id: "pcgamer", nazev: "PC Gamer", url: "https://www.pcgamer.com/feeds.xml", jazyk: "en", overeno: true },
   { id: "polygon", nazev: "Polygon", url: "https://www.polygon.com/rss/index.xml", jazyk: "en", overeno: true },
   { id: "kotaku", nazev: "Kotaku", url: "https://kotaku.com/feed", jazyk: "en", overeno: true },
-  { id: "ign", nazev: "IGN", url: "https://feeds.feedburner.com/ign/games-all", jazyk: "en", overeno: true },
+  { id: "ign", nazev: "IGN", url: "https://feeds.feedburner.com/ign/games-all", web: "www.ign.com", jazyk: "en", overeno: true },
   { id: "eurogamer", nazev: "Eurogamer", url: "https://www.eurogamer.net/feed", jazyk: "en", overeno: false },
   { id: "rps", nazev: "Rock Paper Shotgun", url: "https://www.rockpapershotgun.com/feed", jazyk: "en", overeno: false, platforma: "PC" },
   { id: "gematsu", nazev: "Gematsu", url: "https://www.gematsu.com/feed", jazyk: "en", overeno: false },
