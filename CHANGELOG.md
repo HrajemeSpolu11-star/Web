@@ -11,6 +11,11 @@
 
 
 
+## 2026-12-04 – Groq převzal psaní (Michal nastavil GROQ_API_KEY)
+- `src/ai.js`: Groq (GPT OSS 120B) je hlavní model pro články, ranní přehled, patche a databázi her; Cloudflare Workers AI zůstává jen jako záloha.
+- Odolnost vůči limitům Groq zdarma (8 000 tokenů/min): odhad velikosti a rovnoměrné zkrácení textů zdrojů, výstup podle zbývajícího rozpočtu, při 429 čekání podle `retry-after` (max 25 s, 2×), při 413 zkrácení a nový pokus. Denní limit → rovnou záloha.
+- `/o-webu` a `/soukromi`: uvedeno, že texty píše GPT OSS 120B přes Groq a že se mu posílají jen veřejné texty zpráv. Nic se neodebralo.
+
 ## 2026-12-03 – Město české scény (/mesto) – na přání Michala rovnou nasazeno
 - Nová stránka **/mesto** (v sekci Streameři): česká scéna jako 3D město. Čtvrť = hra (8 největších + Ostatní hry), dům = streamer (výška podle sledujících), svítící okna a maják = právě vysílá. Auta v ulicích, den a noc podle času v Česku, otáčení a přiblížení prstem/myší, klik na dům otevře profil.
 - Data jen z `/api/zive` a `/api/streameri` (oficiální API Twitch/Kick), žádné zápisy do D1. Nevysílající streamer stojí ve čtvrti své poslední hry.

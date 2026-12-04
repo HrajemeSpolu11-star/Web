@@ -1,19 +1,51 @@
 // Volání AI modelů. Hlavní: Groq (bezplatný tier). Záloha: Cloudflare Workers AI.
 // Model se dá vyměnit v wrangler.jsonc (GROQ_MODEL, CF_MODEL) bez úprav kódu.
 
+// Groq (zdarma): u gpt-oss-120b limit 8 000 tokenů za minutu (vstup + vyhrazený výstup), 1 000 požadavků a 200 000 tokenů za den.
+// Proto: 1) odhad velikosti a zkrácení podkladů, aby se požadavek do minutového limitu vešel; 2) při 429 počkat podle
+// hlavičky retry-after (max 25 s) a zkusit znovu; 3) při 413 (moc velké) zkrátit podklady a zkusit znovu. Až pak záloha Cloudflare.
+const TOKEN_ZNAKU = 3; // hrubý odhad pro češtinu/angličtinu (radši víc tokenů než míň)
+const odhadTokenu = (messages) => Math.ceil(messages.reduce((a, m) => a + String(m.content || "").length, 0) / TOKEN_ZNAKU) + 20 * messages.length;
+const spi = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Zkrátí bloky „Text článku:“ v podkladech rovnoměrně na podíl délky (nadpisy a shrnutí zůstanou celé).
+export function zkratPodklady(messages, podil) {
+  return messages.map((m) => m.role !== "user" ? m : { ...m, content: String(m.content).replace(
+    /(Text článku:\n)([\s\S]*?)(?=\n\n\[Zdroj |\n<\/podklady>|$)/g,
+    (_, z, t) => z + (t.length > 400 ? t.slice(0, Math.max(400, Math.floor(t.length * podil))).replace(/\s+\S*$/, "") + " …" : t)) });
+}
+
 async function groq(env, messages) {
   const model = env.GROQ_MODEL || "openai/gpt-oss-120b";
-  const telo = { model, messages, temperature: 0.4, max_completion_tokens: 3000, response_format: { type: "json_object" } };
-  if (model.includes("gpt-oss")) telo.reasoning_effort = "low";
-  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify(telo),
-    signal: AbortSignal.timeout(90000),
-  });
-  if (!r.ok) throw new Error(`Groq HTTP ${r.status}`);
-  const d = await r.json();
-  return { text: d.choices?.[0]?.message?.content || "", model: `groq:${model}` };
+  const tpm = Number(env.GROQ_TPM) || 8000;
+  let zprava = messages;
+  // Vejít se do minutového limitu: vstup + výstup (min. 1 600 tokenů na článek v JSON) ≤ tpm s rezervou.
+  for (let i = 0; i < 4 && odhadTokenu(zprava) > tpm - 1900; i++) zprava = zkratPodklady(zprava, 0.7);
+  const vystup = Math.max(1600, Math.min(3000, tpm - 300 - odhadTokenu(zprava)));
+  for (let pokus = 0; pokus < 3; pokus++) {
+    const telo = { model, messages: zprava, temperature: 0.4, max_completion_tokens: vystup, response_format: { type: "json_object" } };
+    if (model.includes("gpt-oss")) telo.reasoning_effort = "low";
+    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify(telo),
+      signal: AbortSignal.timeout(90000),
+    });
+    if (r.ok) {
+      const d = await r.json();
+      return { text: d.choices?.[0]?.message?.content || "", model: `groq:${model}` };
+    }
+    if (r.status === 429) {
+      // Denní limit (retry-after v hodinách) nemá smysl čekat – rovnou záloha.
+      const cekat = Number(r.headers.get("retry-after")) || 10;
+      if (cekat > 25 || pokus === 2) throw new Error(`Groq HTTP 429 (limit, čekat ${Math.round(cekat)} s)`);
+      await spi(cekat * 1000 + 500);
+      continue;
+    }
+    if (r.status === 413 && pokus < 2) { zprava = zkratPodklady(zprava, 0.6); continue; }
+    throw new Error(`Groq HTTP ${r.status}`);
+  }
+  throw new Error("Groq: vyčerpány pokusy");
 }
 
 // Workers AI: řada modelů – když jeden účet nesmí používat nebo nefunguje, zkusí se další.
