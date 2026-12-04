@@ -28,7 +28,8 @@ Veřejné API používá převážně GET a vrací krátce cachované JSON. Výj
 | `POST /api/push/zrusit` | `{ endpoint }` | Smaže odběr |
 | `POST /api/push/zpravy` | `{ endpoint }` | Service worker si vyzvedne zprávy (po přečtení se smažou) |
 
-## Admin (jen s Cloudflare Access, POST navíc `Origin` = web a hlavička `X-Admin: 1`)
+## Admin (Cloudflare Access, nebo – dokud Access není nastaven – heslo `ADMIN_HESLO` přes Basic Auth se jménem `admin`; POST navíc `Origin` = web a hlavička `X-Admin: 1`)
+- `GET /api/admin/limity` (od 4. 12. 2026) – spotřeba limitů: zápisy D1 a rozpis po úlohách, Groq (oba modely), Workers AI, 7 dní.
 | Metoda a cesta | Popis |
 |---|---|
 | `GET /api/admin/ja` | Přihlášený e-mail, stav AI |

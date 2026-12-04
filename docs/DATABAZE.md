@@ -56,4 +56,7 @@ Twitch ID hry (z /streams), páruje klipy ke hře.
 - **`hraci_den`** (`src/trendy.js`) – `(id, den)` je primární klíč; `spicka` uchovává nejvyšší hodnotu Steam `peak_in_game`, kterou jsme během daného kalendářního dne pozorovali. Steam údaj sám představuje klouzavou špičku za posledních 24 hodin, nikoli přesné kalendářní maximum. Uchovává se top 10 her a 400 dní historie.
 - **`mezipamet`** (`src/mezipamet.js`) – sdílené výsledky drahých výpočtů v D1: `klic`, JSON `data`, čas `cas` a časový zámek `zamek`.
 - **`streameri.minut30`, `streameri.rust30`, `streameri.souhrn_den`** (`src/souhrny.js`) – předpočítané minuty vysílání a změna sledujících za 30 dní a datum posledního výpočtu.
-- **`nastaveni.zapisy_<YYYY-MM-DD>`** – denní počítadlo skutečných zápisů ze sběru a konzervativního odhadu veřejných operací. Wishlist import si předem rezervuje až 1 000 jednotek; opakované beze změny existujících položek `sledovane` nevytvářejí UPDATE zápisy.
+- **`nastaveni.d1_zapisy_<YYYY-MM-DD>`** (UTC den, od 3. 12. 2026) – změřený součet VŠECH zápisů do D1 (`src/mereni.js`); z něj počítají pojistky
+  (procenta z `D1_DENNI_LIMIT`). **`d1_rozpis_<den>`** – totéž rozepsané podle úloh (JSON), **`d1_rezervace_<den>`** – atomické rezervace formulářů
+  a importů, **`ai_<den>`** – spotřeba AI (Groq 120B/20B, Workers AI, podle účelu), **`gamepass`** – katalog Xbox Game Pass (normalizované názvy).
+- *(Starší, stále používané sběrem streamerů jako dílčí údaj:)* **`nastaveni.zapisy_<YYYY-MM-DD>`** – denní počítadlo skutečných zápisů ze sběru a konzervativního odhadu veřejných operací. Wishlist import si předem rezervuje až 1 000 jednotek; opakované beze změny existujících položek `sledovane` nevytvářejí UPDATE zápisy.

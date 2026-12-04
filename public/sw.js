@@ -1,12 +1,13 @@
 // Service worker Herního pulsu: upozornění (živě, slevy) a stránka „Jsi offline“.
 // Data ani stránky se necachují – web vždy ukazuje aktuální čísla. Uložená je jen offline stránka a styly k ní.
-const OFFLINE = "hp-offline-v10";
+const OFFLINE = "hp-offline-v11"; // v11 (2026-12-04): bez předstažení překladů (200 kB) – stahují se jen při volbě SK/EN
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(OFFLINE).then((c) => c.addAll(["/offline.html", "/css/style.css", "/js/jazyk.js", "/js/jazyk-preklad.js"])).catch(() => {}));
+  e.waitUntil(caches.open(OFFLINE).then((c) => c.addAll(["/offline.html", "/css/style.css", "/js/jazyk.js"])).catch(() => {}));
   self.skipWaiting();
 });
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k !== OFFLINE) await caches.delete(k);
+  // Mažou se jen naše starší mezipaměti (hp-offline-…), ne cizí.
+  for (const k of await caches.keys()) if (k !== OFFLINE && k.startsWith("hp-")) await caches.delete(k);
   await self.clients.claim();
 })()));
 // Jen načtení stránky: když není síť, ukáže se offline stránka. Vše ostatní jde normálně na síť.

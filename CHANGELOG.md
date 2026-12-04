@@ -11,6 +11,13 @@
 
 
 
+## 2026-12-04 – opravy podle třetího auditu ChatGPT (ověřeno, podle závažnosti)
+- **Limit požadavků** (`LIMIT_DRAHE`, 30 nových dotazů/min z IP, jen po minutí mezipaměti) nově i pro hledání `/api/clanky?q=`, `/api/streameri?q=` a profily `/api/streamer/…`.
+- **Service worker v11**: offline instalace už nestahuje 200 kB překladů (`jazyk-preklad.js` – jen pro SK/EN, stáhne se při volbě jazyka); maže jen vlastní mezipaměti `hp-…`.
+- **Push**: založení indexu fronty už chybu netiší (schéma se pak zkusí znovu).
+- **Dokumentace**: `docs/DATABAZE.md` (nová počítadla `d1_zapisy_`, `d1_rozpis_`, `d1_rezervace_`, `ai_`, `gamepass`), `docs/API.md` (admin i heslem, `/api/admin/limity`), vyhodnocení auditu v `docs/PRO-NOVY-CHAT.md`.
+- Na později: rozdělení app.js, audit WCAG, verzované migrace. Nepřijato (s odůvodněním): přepracování měření D1, GitHub Actions/CI, zámek mezipaměti.
+
 ## 2026-12-04 – Groq: dva modely s oddělenými limity
 - Články a kontrola faktů = `GROQ_MODEL` (gpt-oss-120b); shrnutí aktualizací a překlady = `GROQ_MODEL_LEHKY` (gpt-oss-20b) – Groq má denní limity
   zvlášť pro každý model, takže kapacita zdarma se zhruba zdvojnásobí. Lehký model při selhání zastoupí hlavní, pak záloha Workers AI.

@@ -195,3 +195,12 @@ Nápad na později: IsThereAnyDeal API (zdarma s klíčem) pro ceny v dalších 
   (od 6/2026 jen 2 jádra/12 GB, vlastní správa serveru).
 
 **Nápady probrané s Michalem (zatím nerealizované)** – viz `docs/NAPADY.md`, sekce 2026-12-03/04.
+
+## Třetí audit od ChatGPT (4. 12. 2026) – vyhodnocení
+- **Opraveno:** limit požadavků i pro hledání (`/api/clanky?q`, `/api/streameri?q`) a profily `/api/streamer/…` (jen po minutí mezipaměti);
+  service worker už nepřednačítá 200 kB překladů a maže jen vlastní mezipaměti `hp-…`; index push fronty už chybu netiší; dokumentace (DATABAZE, API).
+- **Na později (plán):** rozdělit `public/js/app.js` (346 kB, gzip ~105 kB) na části načítané podle stránky; audit přístupnosti WCAG 2.2 AA
+  (kontrast, klávesnice, čtečky); jednotný verzovaný systém migrací D1 (teď si tabulky zakládají moduly samy).
+- **Nepřijato a proč:** „nespolehlivé měření D1“ – zpoždění počítadla je max. desítky až stovky řádků při rozpočtu 1,5 mil. (zanedbatelné);
+  GitHub Actions/CI/ochrana větve – Michal Actions nechce, roli plní `tools/kontrola.sh` + Cloudflare nenasadí vadné sestavení;
+  zámek mezipaměti 60 s – nízké riziko (nejvýš dvojí výpočet); „veřejné provozní informace“ – deník už od 3. 12. skrývá detaily chyb.

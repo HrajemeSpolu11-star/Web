@@ -27,7 +27,8 @@ export async function zajistiSchemaPush(db) {
   const { results } = await db.prepare("PRAGMA table_info(push_odbery)").all();
   const ma = new Set(results.map((r) => r.name));
   for (const sl of ["pokusy INTEGER DEFAULT 0", "dalsi_pokus INTEGER DEFAULT 0"]) if (!ma.has(sl.split(" ")[0])) await pridejSloupec(db, "push_odbery", sl); // jen „duplicate column“ se toleruje (audit 2026-12-03)
-  await db.prepare("CREATE INDEX IF NOT EXISTS idx_push_zpravy_cekaji ON push_zpravy(odeslano, odber_id, id)").run().catch(() => {});
+  // Audit 2026-12-04: chyba se už netiší – schéma se neoznačí jako hotové a příště se zkusí znovu (index je nad malou tabulkou).
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_push_zpravy_cekaji ON push_zpravy(odeslano, odber_id, id)").run();
   schemaHotova = true;
 }
 

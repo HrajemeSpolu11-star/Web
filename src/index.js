@@ -495,7 +495,9 @@ async function verejneApi(request, env, ctx, url) {
 
   // Drahé adresy (stahují ze Steamu/IGDB a ukládají do D1): nejvýš 30 nových (necachovaných) požadavků za minutu z jedné IP.
   // Libovolná čísla her (/api/hra-steam/123…) by jinak obešla mezipaměť a vyčerpala denní limit zápisů (audit 2026-11-29).
-  if (/^\/api\/(hra-steam\/|hra\/|databaze|srovnani|wishlist|co-hrat|ceny-obchodu\/|steam-hry|moje-hry|cestina|streamer-extra\/)/.test(url.pathname)) {
+  // Audit 2026-12-04 (ChatGPT, bod 3.1): i hledání (?q=) a profily streamerů – libovolné texty/loginy obcházejí mezipaměť.
+  const hledani = /^\/api\/(clanky|streameri)$/.test(url.pathname) && !!(url.searchParams.get("q") || "").trim();
+  if (hledani || /^\/api\/(hra-steam\/|hra\/|databaze|srovnani|wishlist|co-hrat|ceny-obchodu\/|steam-hry|moje-hry|cestina|streamer-extra\/|streamer\/)/.test(url.pathname)) {
     if (!await smiIp(env, "LIMIT_DRAHE", request, "drahe", true)) return json({ chyba: "Moc požadavků najednou, zkus to za minutu." }, 429, 0, { "Retry-After": "60" });
     // Obnoví stav pojistky (změřené zápisy dne); při vyčerpání se nepovinné ukládání přeskočí (usporaVerejnych).
     // Seznam přání si rozpočet hlídá sám (až 1 000 řádků) – tady se nic nerezervuje dvakrát.
