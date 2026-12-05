@@ -216,6 +216,7 @@
   }
   async function tvStart() {
     try { tvStav = await api("/tv"); } catch (e) { zprava(e.message, "chyba"); }
+    if (tvStav?.obs) { $("tv-obs").value = tvStav.obs; if (!$("tv-ramec").src) $("tv-ramec").src = tvStav.obs + "&karta=8"; }
     $("tv-pruh").value = tvStav?.pruh || "";
     $("tv-pripnout-n").value = tvStav?.pripnout?.nadpis || ""; $("tv-pripnout-t").value = tvStav?.pripnout?.text || "";
     tvVykresli();
@@ -228,6 +229,13 @@
     const a = b.dataset.tv, zap = b.dataset.zap === "1";
     tvAkce({ akce: a, klic: b.dataset.klic, zapnout: zap }, a === "blok" ? (zap ? "Blok zapnut." : "Blok vypnut.") : a === "skryt" ? (zap ? "Skryto." : "Vráceno.") : (zap ? "Schváleno." : "Schválení zrušeno."));
   });
+  $("tv-obs-f").addEventListener("submit", async (e) => { e.preventDefault();
+    try { await navigator.clipboard.writeText($("tv-obs").value); zprava("Adresa zkopírována – vlož ji v OBS do Zdroje prohlížeče."); }
+    catch { $("tv-obs").select(); zprava("Označeno – zkopíruj ručně.", "chyba"); } });
+  $("tv-nova").addEventListener("click", async () => {
+    if (!confirm("Vytvořit novou tajnou adresu? Stará přestane fungovat a v OBS ji budeš muset vyměnit.")) return;
+    try { tvStav = await api("/tv", { akce: "novaAdresa" }); $("tv-obs").value = tvStav.obs; $("tv-ramec").src = tvStav.obs + "&karta=8"; zprava("Nová adresa je připravená – vlož ji do OBS."); }
+    catch (err) { zprava(err.message, "chyba"); } });
   $("tv-pauza").addEventListener("click", () => tvAkce({ akce: "pauza", zapnout: !tvStav?.pauza }, tvStav?.pauza ? "Vysílání pokračuje." : "Přestávka zapnuta."));
   $("tv-dalsi").addEventListener("click", () => tvAkce({ akce: "dalsi" }, "TV přeskočí na další blok."));
   $("tv-schvalovani").addEventListener("change", (e) => tvAkce({ akce: "schvalovani", zapnout: e.target.checked }, e.target.checked ? "Na obraz jdou jen schválené položky." : "Schvalování vypnuto."));

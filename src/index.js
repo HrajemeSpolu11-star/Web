@@ -10,7 +10,7 @@ import { sber, zajistiSchema } from "./sber.js";
 import { napisClanek } from "./psani.js";
 import { overAdmina } from "./access.js";
 import { adminApi } from "./admin.js";
-import { apiTv } from "./tv.js";
+import { apiTv, tvStranka } from "./tv.js";
 import { sberTwitch, sberTwitchPokudStary, zajistiSchemaTwitch, slugHry, ziveTwitchPrimo } from "./twitch.js";
 import { sberKick, kickNastaven, ziveKickPrimo } from "./kick.js";
 import { extraTwitch } from "./extra.js";
@@ -667,6 +667,9 @@ function zamceno(duvod) {
 const aplikace = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    // Herní puls TV jen pro OBS a náhled v adminu – tajný klíč v adrese (2026-12-05).
+    if (url.pathname === "/tv" || url.pathname.startsWith("/tv/")) return tvStranka(request, env);
 
     // Administrace: každý požadavek musí mít platné přihlášení z Cloudflare Access.
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/") || url.pathname.startsWith("/api/admin/")) {

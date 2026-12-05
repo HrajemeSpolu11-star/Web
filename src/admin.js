@@ -8,7 +8,7 @@ import { oznamClanek } from "./discord.js";
 import { zajistiSchemaTwitch } from "./twitch.js";
 import { stavYoutube } from "./obsah.js";
 import { teloPozadavku } from "./telo.js";
-import { adminTv, nactiRezii } from "./tv.js";
+import { adminTv, nactiRezii, tvKlic } from "./tv.js";
 
 const SITE = ["web", "youtube", "instagram", "tiktok", "x", "discord"];
 
@@ -65,11 +65,13 @@ export async function adminApi(request, env, ctx, uzivatel) {
 
   // Režie Herní puls TV (2026-12-05).
   if (cesta === "/tv") {
-    if (request.method === "GET") return json(await nactiRezii(db));
+    const obs = async (nove = false) => `${url.origin}/tv/?klic=${await tvKlic(db, nove)}`;
+    if (request.method === "GET") return json({ ...(await nactiRezii(db)), obs: await obs() });
     let b;
     try { b = JSON.parse(await teloPozadavku(request, 4_000)); } catch { return json({ chyba: "Neplatná data" }, 400); }
+    if (b?.akce === "novaAdresa") return json({ ...(await nactiRezii(db)), obs: await obs(true) });
     const s = await adminTv(env, b);
-    return json(s, s.chyba ? 400 : 200);
+    return json(s.chyba ? s : { ...s, obs: await obs() }, s.chyba ? 400 : 200);
   }
 
   // Přehled spotřeby limitů (2026-12-04): zápisy do D1 (měřené), AI přes Groq a Workers AI (měřené v src/ai.js), 7 dní zpět.

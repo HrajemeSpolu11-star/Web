@@ -76,6 +76,6 @@ Michal připojil „Cloudflare Developer Platform“ – AI vidí Workery a mů�
 ## Adresa webu (od 5. 12. 2026)
 - Podadresa účtu Cloudflare je `hernipuls.workers.dev` (dřív `hrajemespolu11.workers.dev`) → web `https://web.hernipuls.workers.dev`.
   Změna: Workers & Pages → Subdomain → Change. Stará adresa po změně nefunguje vůbec (bez přesměrování) a změna se týká všech Workerů účtu.
-- Po změně adresy upravit: `SITE_URL` ve `wrangler.jsonc`, adresu v OBS (`…/tv/`), Google Search Console (nová vlastnost), Steam API klíč
+- Po změně adresy upravit: `SITE_URL` ve `wrangler.jsonc`, adresu v OBS (tajná adresa `…/tv/?klic=…` z adminu → Režie TV), Google Search Console (nová vlastnost), Steam API klíč
   (Domain Name je jen informativní – klíč funguje dál).
 - Hlas pro maskota Puls (plán, neschváleno): Azure AI Speech, tarif Free F0 = 0,5 mil. znaků neuronového hlasu měsíčně; klíč by šel do Secretu.

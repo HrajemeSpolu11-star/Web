@@ -2,6 +2,8 @@
 // Stav je JEDEN řádek nastaveni.tv_rezie (JSON). Zapisuje se jen při kliknutí v adminu; overlay ho každých ~15 s jen čte.
 // Overlay nemůže nic měnit – GET /api/tv je veřejný a jen pro čtení, změny jdou přes /api/admin/tv (heslo).
 
+import { pridejHlavicky } from "./ochrana.js";
+
 const KLIC = "tv_rezie";
 const VYCHOZI = { pauza: false, dalsi: 0, vypnute: [], skryte: [], schvalovani: false, schvalene: [], rekni: null, pruh: "", pripnout: null, zmeneno: 0 };
 const txt = (s, max) => String(s ?? "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -40,4 +42,44 @@ export async function adminTv(env, b) {
   await db.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES (?, ?, NULL)
     ON CONFLICT(klic) DO UPDATE SET hodnota = excluded.hodnota`).bind(KLIC, JSON.stringify(s)).run();
   return s;
+}
+
+// ---------- Tajná adresa TV (2026-12-05) ----------
+// /tv/ vidí jen OBS (a náhled v adminu): adresa s klíčem ?klic=…, který se jednou vygeneruje a uloží do D1 (nastaveni.tv_klic).
+// Bez klíče web odpoví 404, jako by stránka neexistovala. Po prvním otevření se klíč uloží do cookie jen pro /tv/,
+// aby se načetly i styly a skript. Klíč jde v adminu vyměnit (stará adresa pak přestane fungovat).
+const nahodny = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+export async function tvKlic(db, nove = false) {
+  if (!nove) {
+    const r = await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'tv_klic'").first().catch(() => null);
+    if (/^[0-9a-f]{32}$/.test(r?.hodnota || "")) return r.hodnota;
+  }
+  const k = nahodny();
+  await db.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES ('tv_klic', ?, NULL)
+    ON CONFLICT(klic) DO UPDATE SET hodnota = excluded.hodnota`).bind(k).run();
+  return k;
+}
+const stejne = (a, b) => { if (a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
+const cookie = (request) => (/(?:^|;\s*)hp_tv=([0-9a-f]{32})/.exec(request.headers.get("Cookie") || "") || [])[1] || "";
+
+export async function tvStranka(request, env) {
+  const url = new URL(request.url);
+  const klic = await tvKlic(env.DB);
+  const zUrl = url.searchParams.get("klic") || "";
+  const ok = (zUrl && stejne(zUrl, klic)) || stejne(cookie(request), klic);
+  if (!ok) {
+    const nf = await env.ASSETS.fetch(new Request(new URL("/404.html", url)));
+    const h = pridejHlavicky(new Headers(nf.headers)); h.set("Cache-Control", "no-store");
+    return new Response(nf.body, { status: 404, headers: h });
+  }
+  if (url.pathname === "/tv") return Response.redirect(`${url.origin}/tv/${url.search}`, 302);
+  const r = await env.ASSETS.fetch(request);
+  const h = pridejHlavicky(new Headers(r.headers));
+  // Náhled v adminu: rámeček jen na vlastním webu.
+  h.set("X-Frame-Options", "SAMEORIGIN");
+  h.set("Content-Security-Policy", (h.get("Content-Security-Policy") || "").replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+  h.set("Cache-Control", "no-store");
+  h.set("X-Robots-Tag", "noindex, nofollow");
+  if (zUrl) h.append("Set-Cookie", `hp_tv=${klic}; Path=/tv; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`);
+  return new Response(r.body, { status: r.status, headers: h });
 }

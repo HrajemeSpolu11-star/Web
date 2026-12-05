@@ -8,6 +8,12 @@
 
 ---
 
+## 2026-12-05 – Herní puls TV jen pro OBS (tajná adresa)
+
+- `/tv/` už není veřejná: jde přes Worker (`tvStranka` v `src/tv.js`) a bez klíče vrací 404. Klíč se jednou vygeneruje do `nastaveni.tv_klic`,
+  adresu pro OBS (`/tv/?klic=…`) ukáže admin → Režie TV (Zkopírovat / Nová adresa). Po prvním otevření je klíč v cookie jen pro `/tv`.
+- Pravidla pro `/tv/` v `public/_headers` z dnešního odpoledne odebrána (nahradily je hlavičky z Workeru, rámeček jen na vlastním webu).
+
 ## 2026-12-05 – Herní puls TV v reálném čase + Režie TV v adminu
 
 - **Režie** (`/admin#tv`, nový `src/tv.js`): živý náhled TV, Přestávka („Hned jsme zpět“), Další blok, vypnout/zapnout blok, skrýt položku,

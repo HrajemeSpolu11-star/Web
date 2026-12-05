@@ -42,7 +42,9 @@
 
   <section id="tv-sekce" hidden>
     <p class="adm-help">Herní puls TV (overlay pro OBS) si tohle nastavení čte každých 15 s. Náhled níž běží zvlášť (není přesně v čase s OBS), ale ukazuje stejný obsah.</p>
-    <div class="tv-nahled"><iframe id="tv-ramec" title="Náhled Herní puls TV" src="/tv/?karta=8" loading="lazy"></iframe></div>
+    <form id="tv-obs-f" class="adm-form tv-radek"><label>Tajná adresa pro OBS (zdroj prohlížeče, 1920×1080) – nikomu ji neposílej<input id="tv-obs" readonly></label>
+      <button class="adm-btn adm-btn-primary" type="submit">Zkopírovat</button><button id="tv-nova" class="adm-btn" type="button">Nová adresa</button></form>
+    <div class="tv-nahled"><iframe id="tv-ramec" title="Náhled Herní puls TV"></iframe></div>
     <div class="adm-akce tv-tlacitka">
       <button id="tv-pauza" class="adm-btn" type="button">Přestávka</button>
       <button id="tv-dalsi" class="adm-btn" type="button">Další blok ⏭</button>

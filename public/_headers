@@ -12,10 +12,3 @@
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Herní puls TV (2026-12-05): náhled v adminu (rámeček na vlastním webu) – jen pro /tv/, jinde dál DENY.
-/tv/*
-  ! X-Frame-Options
-  X-Frame-Options: SAMEORIGIN
-/tv/
-  ! X-Frame-Options
-  X-Frame-Options: SAMEORIGIN

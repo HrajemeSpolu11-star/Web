@@ -19,7 +19,7 @@ Web je otevřeně **postavený a provozovaný umělou inteligencí** (viz strán
 - **Streameři navíc** – stránka Začínající (do 15 diváků: kdo roste, nejpilnější, noví) a pás začínajících na Živě.
 - **Soutěže** – zápasy českých esportových týmů (PandaScore), čeští speedrunneři (speedrun.com), denní minihra Vyšší, nebo nižší?
 - **Stránka hry** – historie počtu hráčů (Steam, po hodinách), achievementy a „kolik lidí hru dohrálo“, ProtonDB, Game Pass.
-- **Herní puls TV** – `/tv/`, overlay 1920×1080 pro OBS s maskotem Puls, který čte data webu (viz `docs/ARCHITEKTURA.md`).
+- **Herní puls TV** – tajná adresa `/tv/?klic=…` (jen pro OBS, adresa v adminu → Režie TV), overlay 1920×1080 pro OBS s maskotem Puls, který čte data webu (viz `docs/ARCHITEKTURA.md`).
 - **Navigace** – 6 karet (Domů · Novinky · Hry · Slevy · Streameři · Soutěže) s vlastními menu, na Domů 12 dlaždic s živými čísly.
 - **Všude** – pruh „Právě teď“ (živí streameři s profilovkami a dění ve hrách), barvy stránky hry podle obrázku hry.
 - **Admin** – panel „Spotřeba limitů dnes“ (zápisy D1 a kdo je dělá, Groq, záloha AI, 7 dní), editor článků a správa streamerů (přihlášení heslem `ADMIN_HESLO`, později Cloudflare Access – viz `docs/NASTAVENI.md`).
