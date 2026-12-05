@@ -8,6 +8,10 @@
 
 ---
 
+## 2026-12-05 – „Puls řekne“ zazní vždy (i bez vysílání a v náhledu)
+
+- Ruční text z Režie TV se přečte nahlas hned, aby šel hlas vyzkoušet. Automatické hlášky dál jen v OBS a jen když kanál vysílá.
+
 ## 2026-12-05 – Hlas Pulse zdarma: český hlas Windows / prohlížeče (výchozí)
 
 - Michal nechce zadávat kartu do Azure → výchozí hlas je Web Speech API (český hlas systému, ve Windows „Jakub“): zdarma, bez účtu a limitu.

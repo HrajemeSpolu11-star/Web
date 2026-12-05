@@ -98,7 +98,7 @@
   async function obsluhaRezie(b) {
     if (rezie.pauza) { rekni("Dáváme si krátkou pauzu. Hned jsme zpátky!"); while (rezie.pauza) await cekej(60000); }
     if (obnovit) return;
-    if (rekniCeka) { const t = rekniCeka; rekniCeka = ""; rekni(t, "ukazuje", true); await cekej(Math.max(7000, t.length * 70)); }
+    if (rekniCeka) { const t = rekniCeka; rekniCeka = ""; rekni(t, "ukazuje", true, true); await cekej(Math.max(7000, t.length * 70)); }
     while (mimoradne.length && !rezie.schvalovani) {
       const k = mimoradne.shift();
       if (b && !kartaSmi({ nazev: "Mimořádně" }, k)) continue;
@@ -204,21 +204,22 @@
     const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.pitch = 1.3; u.rate = 1.05;
     speechSynthesis.speak(u);
   }
-  function mluv(text, prednost = false) {
-    if (vRamecku || rezie.hlas === false || rezie.pauza) return;
-    if (rezie.hlasZdroj !== "azure" && !zivePrave) return; // hlas z prohlížeče: jen když kanál vysílá
+  // rucne = „Puls řekne“ z Režie: zazní vždy (i bez vysílání a v náhledu) – aby šel hlas vyzkoušet.
+  function mluv(text, prednost = false, rucne = false) {
+    if (rezie.hlas === false || rezie.pauza) return;
+    if (!rucne && (vRamecku || (rezie.hlasZdroj !== "azure" && !zivePrave))) return; // automaticky: jen v OBS a jen když kanál vysílá
     const t = String(text || "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, "").replace(/\s+/g, " ").trim();
     if (!t || (!prednost && Date.now() - posledniHlas < (Number(rezie.hlasMin) || 1) * 60000)) return;
     posledniHlas = Date.now();
     if (rezie.hlasZdroj !== "azure") { mluvProhlizec(t.slice(0, 320)); return; }
-    try { zvuk?.pause(); zvuk = new Audio(`/tv/hlas?t=${encodeURIComponent(t.slice(0, 320))}`); zvuk.play().catch(() => {}); } catch { /* bez zvuku */ }
+    try { zvuk?.pause(); zvuk = new Audio(`/tv/hlas?t=${encodeURIComponent(t.slice(0, 320))}${rucne ? "&test=1" : ""}`); zvuk.play().catch(() => {}); } catch { /* bez zvuku */ }
   }
 
   // ---------- Puls ----------
   const robot = $("robot"), bublina = $("bublina-text");
   let psani = null;
-  function rekni(text, nalada = "", prednost = false) {
-    mluv(text, prednost);
+  function rekni(text, nalada = "", prednost = false, rucne = false) {
+    mluv(text, prednost, rucne);
     robot.classList.remove("radost", "premysli", "ukazuje");
     if (nalada) robot.classList.add(nalada);
     robot.classList.add("mluvi");
