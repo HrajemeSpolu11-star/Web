@@ -11,6 +11,14 @@
 
 
 
+## 2026-12-05 – kontrola faktů hlídá i kontext článku (přání Michala)
+
+- `SYSTEM_KONTROLA` má nová pravidla kontextu (jsou to CHYBY, blokují zveřejnění): špatné přisouzení (kdo co řekl), názor/spekulace podaná
+  jako fakt, oznámeno ≠ vydáno, spojení nesouvisejících zpráv nebo rubrik různých webů do jedné, nadpis/perex slibuje víc než text,
+  chybný časový kontext, vlastní hodnocení AI.
+- Kontrola bez AI: štítek platformy (PC, PS5, Xbox, Switch) musí mít oporu v podkladech – jinak „kontext: štítek … nemá oporu“.
+  (Podnět: článek „Co hrají redaktoři tento víkend“ měl štítek Switch a spojoval rubriky Rock Paper Shotgun a Eurogameru.)
+
 ## 2026-12-05 – mírnější kontrola faktů u AI článků, oprava štítku AI u aktualizací
 
 - **Kontrola faktů** (`SYSTEM_KONTROLA` v `src/psani.js`) byla zbytečně přísná: hlásila „není podloženo“ i u volného převyprávění a u detailů
