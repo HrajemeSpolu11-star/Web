@@ -51,3 +51,18 @@
 .lim-ucely{margin:0;padding-left:18px;font-size:14px}
 .lim-tab{width:100%;border-collapse:collapse;font-size:13px}
 .lim-tab th,.lim-tab td{text-align:left;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.08)}
+/* Režie TV (2026-12-05) */
+.tv-nahled{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#0d0a24}
+.tv-nahled iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tv-tlacitka{flex-wrap:wrap;align-items:center;margin:12px 0}
+.tv-prepinac{display:flex;gap:8px;align-items:center}
+.tv-radek{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:8px 0}
+.tv-radek label{flex:1 1 260px}
+.tv-h{margin:18px 0 8px}
+.tv-blok{display:flex;flex-direction:column;gap:6px}
+.tv-blok.vypnuto{opacity:.5}
+.tv-blok-hlava{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tv-blok-hlava .adm-btn{margin-left:auto}
+.tv-ted{color:var(--accent);font-size:.85em}
+.tv-k{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px}
+.tv-k.skryta span{text-decoration:line-through;opacity:.6}

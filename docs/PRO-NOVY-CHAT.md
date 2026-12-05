@@ -50,6 +50,10 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
 >    ani krátkou shodu (název hry); nalezené chyby AI 1× sama opraví a znovu zkontroluje; kontrola vidí stejný zdroj jako pisatel;
 >    články jen přes Groq (bez zálohy Mistral); 30 z 34 konceptů je ze starého modelu Mistral (do 3. 12.) – nic se nemazalo.
 >
+> 10. **Večer 5. 12.: Herní puls TV v reálném čase + Režie TV** (`/admin#tv`): náhled, přestávka, další blok, skrýt/schválit položky, vypnout bloky,
+>    „Puls řekne“, pruh, připnutí; mimořádné vstupy (nově zdarma, výpadek, nový článek). Plán dál: „Puls listuje webem“ (stránky webu v okně
+>    overlaye s kurzorem), chatové příkazy, případně hlas. Michal chce TV vysílat dlouhodobě na Twitchi i Kicku kvůli propagaci webu.
+>
 > **Rozhodnutí Michala 4.–5. 12.**: 25 nápadů od ChatGPT zatím NE (polovinu web už má, část jsou nesmysly – vyhodnoceno v chatu 5. 12.).
 > Streamovat Herní puls TV jako automatický kanál – hlavně na akce; v názvu „automatický přehled“, hudba bez práv, žádné cizí trailery.
 > **Čeká na Michala**: GSC pro novou adresu, adresa v OBS (`…hernipuls.workers.dev/tv/`), doména, příjmení na `/soukromi`,

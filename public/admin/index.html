@@ -17,6 +17,7 @@
     <a href="#publikovano" data-tab="publikovano">Zveřejněné</a>
     <a href="#novy" data-tab="novy">+ Nový článek</a>
     <a href="#streameri" data-tab="streameri">Streameři</a>
+    <a href="#tv" data-tab="tv">Režie TV</a>
   </nav>
 </header>
 
@@ -37,6 +38,23 @@
     <input id="s-hledat" class="search" type="search" placeholder="Hledat streamera" autocomplete="off">
     <p class="adm-help">Skrytý streamer zmizí z webu. Ověřený se ukáže v žebříčku vždy. Odkazy musí začínat https://.</p>
     <div id="s-seznam" class="adm-seznam"></div>
+  </section>
+
+  <section id="tv-sekce" hidden>
+    <p class="adm-help">Herní puls TV (overlay pro OBS) si tohle nastavení čte každých 15 s. Náhled níž běží zvlášť (není přesně v čase s OBS), ale ukazuje stejný obsah.</p>
+    <div class="tv-nahled"><iframe id="tv-ramec" title="Náhled Herní puls TV" src="/tv/?karta=8" loading="lazy"></iframe></div>
+    <div class="adm-akce tv-tlacitka">
+      <button id="tv-pauza" class="adm-btn" type="button">Přestávka</button>
+      <button id="tv-dalsi" class="adm-btn" type="button">Další blok ⏭</button>
+      <label class="tv-prepinac"><input id="tv-schvalovani" type="checkbox"> Schvalovací režim (na obraz jen schválené položky)</label>
+    </div>
+    <form id="tv-rekni-f" class="adm-form tv-radek"><label>Puls řekne (hned)<input id="tv-rekni" maxlength="300" placeholder="Např. Ahoj chate, díky za follow!"></label><button class="adm-btn adm-btn-primary">Říct</button></form>
+    <form id="tv-pruh-f" class="adm-form tv-radek"><label>Vlastní text v pruhu dole (prázdné = žádný)<input id="tv-pruh" maxlength="200"></label><button class="adm-btn">Uložit</button></form>
+    <form id="tv-pripnout-f" class="adm-form tv-radek"><label>Připnout na obrazovku – nadpis (prázdné = odepnout)<input id="tv-pripnout-n" maxlength="90"></label>
+      <label>Text<input id="tv-pripnout-t" maxlength="200"></label><button class="adm-btn">Připnout</button></form>
+    <h3 class="tv-h">Bloky a položky v aktuálním kole</h3>
+    <div id="tv-fronta" class="adm-seznam"><p class="empty">Čekám na náhled…</p></div>
+    <button id="tv-vychozi" class="adm-btn" type="button">Vrátit vše do výchozího stavu</button>
   </section>
 
   <section id="editor-sekce" hidden>

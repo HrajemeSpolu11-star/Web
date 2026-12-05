@@ -1,5 +1,8 @@
 // Herní puls TV – overlay pro OBS (2026-12-04). Jen čte veřejná data webu (/api/...), nic nezapisuje.
 // Bloky se střídají: zprávy dne → zdarma → slevy → vychází → aktualizace → esport. Puls u každé karty „mluví“ (bublina).
+// Režie (2026-12-05): každých 15 s si čte /api/tv (pauza, skryté položky, vypnuté bloky, schvalování, „Puls řekne“, pruh,
+// připnutí, další blok) a každé 2 min hlídá mimořádné věci (nová hra zdarma, výpadek serveru, nový článek webu) – ty pustí hned.
+// Stav fronty vystavuje jako window.HP_TV pro náhled v adminu (stejný web, jen čtení).
 // Text z API se vkládá jen přes textContent (žádné innerHTML), obrázky jen https.
 (() => {
   "use strict";
@@ -33,6 +36,71 @@
   const dny = (iso) => { const d = Math.round((Date.parse(iso) - Date.now()) / 864e5); return d <= 0 ? "dnes" : d === 1 ? "zítra" : `za ${pl(d, "den", "dny", "dní")}`; };
   const casCz = (iso) => new Date(iso).toLocaleString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
   const api = async (cesta) => { try { const r = await fetch(`/api/${cesta}`); return r.ok ? r.json() : null; } catch { return null; } };
+
+  // ---------- Režie ----------
+  let rezie = { pauza: false, vypnute: [], skryte: [], schvalovani: false, schvalene: [], pruh: "", pripnout: null };
+  let videnoDalsi = null, videnoRekni = null, preskocit = false, rekniCeka = "";
+  const klicKarty = (b, k) => `${b.nazev}|${String(k.nadpis || k.fronta?.nazev || k.otazka || "").toLowerCase().slice(0, 100)}`;
+  const kartaSmi = (b, k) => !rezie.skryte.includes(klicKarty(b, k)) && (!rezie.schvalovani || rezie.schvalene.includes(klicKarty(b, k)));
+  const blokSmi = (b) => !rezie.vypnute.includes(b.nazev);
+  let probudit = null;
+  const probud = () => { if (probudit) probudit(); };
+  // Čekání, které jde přerušit z režie (další blok, „Puls řekne“, pauza).
+  const cekej = (ms) => new Promise((res) => { const t = setTimeout(hotovo, ms); function hotovo() { clearTimeout(t); if (probudit === hotovo) probudit = null; res(); } probudit = hotovo; });
+  async function nactiRezii() {
+    const r = await api("tv");
+    if (!r || typeof r !== "object") return;
+    const bylaPauza = rezie.pauza;
+    rezie = { ...rezie, ...r, vypnute: r.vypnute || [], skryte: r.skryte || [], schvalene: r.schvalene || [] };
+    $("pauza").hidden = !rezie.pauza;
+    const pr = rezie.pripnout;
+    $("pripnuto").hidden = !pr?.nadpis;
+    if (pr?.nadpis) { $("pripnuto-nadpis").textContent = pr.nadpis; $("pripnuto-text").textContent = pr.text || ""; }
+    vykresliListu();
+    if (videnoDalsi === null) videnoDalsi = r.dalsi; else if (r.dalsi !== videnoDalsi) { videnoDalsi = r.dalsi; preskocit = true; probud(); }
+    const rid = r.rekni?.id || 0;
+    if (videnoRekni === null) videnoRekni = rid; else if (rid && rid !== videnoRekni) { videnoRekni = rid; rekniCeka = r.rekni.text; probud(); }
+    if (bylaPauza !== rezie.pauza) probud();
+  }
+
+  // ---------- Mimořádné vstupy ----------
+  const mimoradne = [], videno = { zdarma: null, servery: null, clanky: null };
+  async function hlidej() {
+    const [kat, srv, cl] = await Promise.all([api("katalog"), api("servery"), api("clanky?limit=10")]);
+    if (kat) {
+      const zd = [...(kat.epic_zdarma || []), ...(kat.steam_zdarma || [])];
+      if (videno.zdarma) for (const h of zd) if (h.nazev && !videno.zdarma.has(h.nazev)) mimoradne.push({ stitek: "Mimořádně · nově zdarma", druh: "mimoradne", nadpis: h.nazev,
+        obrazek: h.obrazek, velke: "Zdarma", meta: [h.obchod === "steam" ? "Steam" : "Epic Games Store", h.do && zbyva(h.do)], nalada: "radost",
+        steam: h.obchod === "steam" ? steamId(h.id) : "", rec: `Mimořádná zpráva! ${h.nazev} je právě teď zdarma${h.do ? `, ${zbyva(h.do)}` : ""}.` });
+      videno.zdarma = new Set(zd.map((h) => h.nazev));
+    }
+    if (srv?.sluzby) {
+      const pr = srv.sluzby.filter((x) => x.stav === "vypadek" || x.stav === "potize");
+      if (videno.servery) for (const x of pr) if (!videno.servery.has(x.nazev)) { const n = x.nazev.replace(/\s*\(.*\)$/, "");
+        mimoradne.push({ stitek: x.stav === "vypadek" ? "Mimořádně · výpadek" : "Mimořádně · potíže", druh: "mimoradne", nadpis: n, text: x.incidenty?.[0]?.nazev || "",
+          meta: ["podle oficiální stavové stránky"], rec: `Pozor, ${n} právě hlásí ${x.stav === "vypadek" ? "výpadek" : "potíže"}.` }); }
+      videno.servery = new Set(pr.map((x) => x.nazev));
+    }
+    const sez = Array.isArray(cl) ? cl : cl?.clanky;
+    if (Array.isArray(sez)) {
+      const nase = sez.filter((c) => /^p[0-9a-f]{15}$/.test(String(c.id)));
+      if (videno.clanky) for (const c of nase) if (!videno.clanky.has(c.id)) mimoradne.push({ stitek: "Právě na webu · nový článek", druh: "mimoradne", nadpis: c.nadpis,
+        text: c.perex || "", obrazek: c.obrazek, meta: ["napsala AI z ověřených zdrojů"], rec: `Na webu je nový článek: ${c.nadpis}.` });
+      videno.clanky = new Set(nase.map((c) => c.id));
+    }
+    if (mimoradne.length > 6) mimoradne.splice(0, mimoradne.length - 6);
+  }
+
+  // Pauza, „Puls řekne“ a mimořádné vstupy – kontrola před každou kartou.
+  async function obsluhaRezie(b) {
+    while (rezie.pauza) { rekni("Dáváme si krátkou pauzu. Hned jsme zpátky!"); await cekej(15000); }
+    if (rekniCeka) { const t = rekniCeka; rekniCeka = ""; rekni(t, "ukazuje"); await cekej(Math.max(7000, t.length * 70)); }
+    while (mimoradne.length && !rezie.schvalovani) {
+      const k = mimoradne.shift();
+      if (b && !kartaSmi({ nazev: "Mimořádně" }, k)) continue;
+      ukazKartu(k); rekni(k.rec, k.nalada || "ukazuje"); await cekej(KARTA_MS);
+    }
+  }
 
   // ---------- Data → bloky karet ----------
   async function sestavBloky() {
@@ -199,31 +267,54 @@
 
   // ---------- Smyčka ----------
   const START = Date.now();
-  const cekej = (ms) => new Promise((r) => setTimeout(r, ms));
+  let titulkyWebu = [];
+  function vykresliListu() {
+    const t = [rezie.pruh, ...titulkyWebu].filter(Boolean);
+    if (!t.length) return;
+    const pas = $("lista"); pas.replaceChildren(...[...t, ...t].map((x, i) => el("span", i % t.length === 0 && rezie.pruh ? "vlastni" : "", x)));
+    pas.style.setProperty("--pas", `${Math.max(40, t.length * 9)}s`);
+  }
+  // Fronta pro náhled v adminu (/admin#tv) – jen čtení ze stejného webu.
+  function vystav(bloky, bi, ki) {
+    window.HP_TV = { cas: Date.now(), ted: { blok: bloky[bi]?.nazev || "", karta: ki },
+      bloky: bloky.map((b) => ({ nazev: b.nazev, vypnuty: !blokSmi(b), karty: b.karty.map((k) => ({ klic: klicKarty(b, k), nadpis: k.nadpis || k.fronta?.nazev || k.otazka || "",
+        info: k.stitek || k.fronta?.info || "", skryta: rezie.skryte.includes(klicKarty(b, k)), schvalena: rezie.schvalene.includes(klicKarty(b, k)) })) })),
+      rezie };
+  }
   async function smycka() {
     for (;;) {
       // Data se načítají znovu na začátku KAŽDÉHO kola (≈ 8–15 min), takže obrazovka ukazuje stejný stav jako web.
       if (Date.now() - START > 6 * 3600e3) { location.reload(); return; } // jednou za 6 h celé znovu (nová verze stránky)
       const { bloky, titulky } = await sestavBloky();
       $("stav-dat").textContent = `data z webu ${new Date().toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" })}`;
-      if (titulky.length) {
-        const pas = $("lista"); pas.replaceChildren(...[...titulky, ...titulky].map((t) => el("span", "", t)));
-        pas.style.setProperty("--pas", `${Math.max(40, titulky.length * 9)}s`);
-      }
+      if (titulky.length) { titulkyWebu = titulky; vykresliListu(); }
+      vystav(bloky, 0, -1);
       if (!bloky.length) { $("blok-nazev").textContent = "Data se načítají…"; rekni("Chvilku strpení, sbírám data z webu…", "premysli"); await cekej(30000); continue; }
       for (const [bi, b] of bloky.entries()) {
+        await obsluhaRezie();
+        const karty = b.karty.filter((k) => kartaSmi(b, k));
+        if (!blokSmi(b) || !karty.length) continue;
+        preskocit = false;
         $("blok-nazev").textContent = b.nazev;
         bodyBloku(bloky.length, bi);
-        document.querySelector(".body i.ted")?.style.setProperty("--delka", `${(b.karty.length * KARTA_MS + 3500) / 1000}s`);
-        ukazKartu({ uvodni: true, cislo: `${bi + 1} / ${bloky.length}`, nadpis: b.nazev, text: pl(b.karty.length, "položka", "položky", "položek") });
-        vykresliFrontu(b.karty, -1);
+        document.querySelector(".body i.ted")?.style.setProperty("--delka", `${(karty.length * KARTA_MS + 3500) / 1000}s`);
+        vystav(bloky, bi, -1);
+        ukazKartu({ uvodni: true, cislo: `${bi + 1} / ${bloky.length}`, nadpis: b.nazev, text: pl(karty.length, "položka", "položky", "položek") });
+        vykresliFrontu(karty, -1);
         rekni(b.uvod, "premysli");
         await cekej(4000);
         for (const [ki, k] of b.karty.entries()) {
-          ukazKartu(k); vykresliFrontu(b.karty.concat(bloky[(bi + 1) % bloky.length].karty), ki);
+          if (preskocit) break;
+          await obsluhaRezie(b);
+          if (preskocit) break;
+          if (!kartaSmi(b, k) || !blokSmi(b)) continue; // mezitím skryto v režii
+          vystav(bloky, bi, ki);
+          const dalsiBlok = bloky.slice(bi + 1).concat(bloky.slice(0, bi + 1)).find((x) => blokSmi(x) && x !== b);
+          ukazKartu(k); vykresliFrontu(karty.concat((dalsiBlok?.karty || []).filter((x) => kartaSmi(dalsiBlok, x))), karty.indexOf(k));
           if (k.kviz) {
             rekni(`${k.otazka} Jednička: ${k.a.nazev}, nebo dvojka: ${k.b.nazev}? Pište do chatu!`, "premysli");
             await cekej(Math.max(9000, KARTA_MS));
+            if (preskocit) break;
             const vyhra = Number(k.a.hodnota) >= Number(k.b.hodnota) ? 1 : 2;
             const karta = hlavni.lastElementChild; karta?.classList.add("odhaleno"); karta?.querySelector(`.kviz-hra[data-i="${vyhra}"]`)?.classList.add("vitez");
             rekni(`Správně je ${vyhra === 1 ? "jednička" : "dvojka"}: ${(vyhra === 1 ? k.a : k.b).nazev}!`, "radost");
@@ -241,5 +332,7 @@
   const hodiny = () => { $("cas").textContent = new Date().toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" }); };
   hodiny(); setInterval(hodiny, 10000);
   document.querySelector(".adresa").textContent = location.host.replace(/^www\./, "");
-  smycka();
+  nactiRezii().finally(() => smycka());
+  setInterval(nactiRezii, 15000);
+  hlidej(); setInterval(hlidej, 120000);
 })();

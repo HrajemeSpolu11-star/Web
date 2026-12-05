@@ -8,6 +8,15 @@
 
 ---
 
+## 2026-12-05 – Herní puls TV v reálném čase + Režie TV v adminu
+
+- **Režie** (`/admin#tv`, nový `src/tv.js`): živý náhled TV, Přestávka („Hned jsme zpět“), Další blok, vypnout/zapnout blok, skrýt položku,
+  schvalovací režim (na obraz jen schválené), „Puls řekne“ (hned), vlastní text v pruhu dole, připnutí zprávy na obrazovku, návrat do výchozího stavu.
+  Stav = 1 řádek `nastaveni.tv_rezie`, zápis jen při kliknutí. Overlay čte `GET /api/tv` každých 15 s (jen čtení), změny jen `POST /api/admin/tv`.
+- **Mimořádné vstupy**: overlay každé 2 min hlídá novou hru zdarma, výpadek/potíže serveru a nový článek webu a pustí je hned (ve schvalovacím režimu ne).
+- Čekání v overlayi jde přerušit (další blok, „Puls řekne“, pauza). Náhled v adminu: `/tv/` smí být v rámečku jen na vlastním webu
+  (`_headers`: X-Frame-Options SAMEORIGIN jen pro /tv/, CSP `frame-src 'self'` v `src/ochrana.js`).
+
 ## 2026-12-05 – Studia: opravy zdrojů, 16 nových studií, obrázky u oznámení ze Steamu
 
 - Opraveno: Bethesda (kanál se jmenuje „Bethesda Softworks“ – kontrola ho odmítala), EA (`@EA` patří cizímu kanálu → `@ElectronicArts`,

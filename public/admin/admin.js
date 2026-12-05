@@ -183,14 +183,59 @@
 
   // --- navigace ---
   function route() {
-    const tab = ["koncept", "publikovano", "novy", "streameri"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "koncept";
+    const tab = ["koncept", "publikovano", "novy", "streameri", "tv"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "koncept";
     document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === tab));
-    $("seznam-sekce").hidden = tab === "novy" || tab === "streameri";
+    $("seznam-sekce").hidden = tab === "novy" || tab === "streameri" || tab === "tv";
+    $("tv-sekce").hidden = tab !== "tv";
+    if (tab === "tv") tvStart(); else tvStop();
     $("editor-sekce").hidden = tab !== "novy";
     $("streameri-sekce").hidden = tab !== "streameri";
     if (tab === "streameri") nactiStreamery();
-    else if (tab !== "novy") nactiSeznam(tab);
+    else if (tab !== "novy" && tab !== "tv") nactiSeznam(tab);
   }
+  // ---------- Režie TV (2026-12-05) ----------
+  let tvStav = null, tvCasovac = null;
+  async function tvAkce(data, hlaska) {
+    try { tvStav = await api("/tv", data); if (hlaska) zprava(hlaska); tvVykresli(); } catch (e) { zprava(e.message, "chyba"); }
+  }
+  function tvVykresli() {
+    const s = tvStav || {};
+    $("tv-pauza").textContent = s.pauza ? "▶ Pokračovat ve vysílání" : "⏸ Přestávka";
+    $("tv-pauza").classList.toggle("adm-btn-primary", !!s.pauza);
+    $("tv-schvalovani").checked = !!s.schvalovani;
+    const f = $("tv-ramec").contentWindow?.HP_TV;
+    if (!f?.bloky) { $("tv-fronta").innerHTML = `<p class="empty">Čekám na náhled…</p>`; return; }
+    const skryte = new Set(s.skryte || []), schv = new Set(s.schvalene || []), vyp = new Set(s.vypnute || []);
+    $("tv-fronta").innerHTML = f.bloky.map((b) => `<div class="adm-polozka tv-blok${vyp.has(b.nazev) ? " vypnuto" : ""}">
+      <div class="tv-blok-hlava"><b>${esc(b.nazev)}</b>${f.ted.blok === b.nazev ? ` <span class="tv-ted">právě běží</span>` : ""}
+        <button class="adm-btn" data-tv="blok" data-klic="${esc(b.nazev)}" data-zap="${vyp.has(b.nazev) ? 1 : 0}">${vyp.has(b.nazev) ? "Zapnout blok" : "Vypnout blok"}</button></div>
+      ${b.karty.map((k) => `<div class="tv-k${skryte.has(k.klic) ? " skryta" : ""}"><span>${esc(k.nadpis)} <small class="dim">${esc(k.info)}</small></span>
+        ${s.schvalovani ? `<button class="adm-btn${schv.has(k.klic) ? " adm-btn-primary" : ""}" data-tv="schvalit" data-klic="${esc(k.klic)}" data-zap="${schv.has(k.klic) ? 0 : 1}">${schv.has(k.klic) ? "Schváleno ✓" : "Schválit"}</button>` : ""}
+        <button class="adm-btn" data-tv="skryt" data-klic="${esc(k.klic)}" data-zap="${skryte.has(k.klic) ? 0 : 1}">${skryte.has(k.klic) ? "Vrátit" : "Skrýt"}</button></div>`).join("")}
+    </div>`).join("");
+  }
+  async function tvStart() {
+    try { tvStav = await api("/tv"); } catch (e) { zprava(e.message, "chyba"); }
+    $("tv-pruh").value = tvStav?.pruh || "";
+    $("tv-pripnout-n").value = tvStav?.pripnout?.nadpis || ""; $("tv-pripnout-t").value = tvStav?.pripnout?.text || "";
+    tvVykresli();
+    clearInterval(tvCasovac); tvCasovac = setInterval(tvVykresli, 5000);
+  }
+  function tvStop() { clearInterval(tvCasovac); tvCasovac = null; }
+  $("tv-fronta").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-tv]"); if (!b) return;
+    // Skrýt/vypnout: zapnout=true znamená „vrátit“ u bloku, u skrytí a schválení „přidat“.
+    const a = b.dataset.tv, zap = b.dataset.zap === "1";
+    tvAkce({ akce: a, klic: b.dataset.klic, zapnout: zap }, a === "blok" ? (zap ? "Blok zapnut." : "Blok vypnut.") : a === "skryt" ? (zap ? "Skryto." : "Vráceno.") : (zap ? "Schváleno." : "Schválení zrušeno."));
+  });
+  $("tv-pauza").addEventListener("click", () => tvAkce({ akce: "pauza", zapnout: !tvStav?.pauza }, tvStav?.pauza ? "Vysílání pokračuje." : "Přestávka zapnuta."));
+  $("tv-dalsi").addEventListener("click", () => tvAkce({ akce: "dalsi" }, "TV přeskočí na další blok."));
+  $("tv-schvalovani").addEventListener("change", (e) => tvAkce({ akce: "schvalovani", zapnout: e.target.checked }, e.target.checked ? "Na obraz jdou jen schválené položky." : "Schvalování vypnuto."));
+  $("tv-rekni-f").addEventListener("submit", (e) => { e.preventDefault(); const t = $("tv-rekni").value.trim(); if (!t) return; tvAkce({ akce: "rekni", text: t }, "Puls to řekne do 15 s."); $("tv-rekni").value = ""; });
+  $("tv-pruh-f").addEventListener("submit", (e) => { e.preventDefault(); tvAkce({ akce: "pruh", text: $("tv-pruh").value }, "Pruh uložen."); });
+  $("tv-pripnout-f").addEventListener("submit", (e) => { e.preventDefault(); tvAkce({ akce: "pripnout", nadpis: $("tv-pripnout-n").value, text: $("tv-pripnout-t").value }, $("tv-pripnout-n").value.trim() ? "Připnuto." : "Odepnuto."); });
+  $("tv-vychozi").addEventListener("click", () => { if (confirm("Zrušit pauzu, skrytí, vypnuté bloky, schvalování, pruh i připnutí?")) tvAkce({ akce: "vychozi" }, "Režie vrácena do výchozího stavu."); });
+
   addEventListener("hashchange", route);
   document.querySelector('.tabs a[data-tab="novy"]').addEventListener("click", () => otevriEditor());
 

@@ -139,3 +139,17 @@ body.pruhledne .pozadi{display:none}
 @keyframes ph-out{from{opacity:.38}to{opacity:0}}
 .karta-obr .bez{z-index:0}.karta-obr img{position:relative;z-index:1}
 .karta-obr::after{z-index:2}.karta-stitek{z-index:3}
+
+/* Režie (2026-12-05): připnutá zpráva, přestávka, mimořádný vstup */
+.pripnuto{position:absolute;left:48px;top:140px;max-width:520px;border-radius:22px;padding:16px 22px;display:flex;flex-direction:column;gap:6px;border-color:rgba(255,192,77,.55);z-index:5}
+.pripnuto b{font:800 26px/1.15 "Bricolage Grotesque",sans-serif;color:var(--zluta)}
+.pripnuto span{font:400 20px/1.3 Rubik,sans-serif;color:var(--text)}
+.pripnuto span:empty{display:none}
+.pauza{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(13,10,36,.78);z-index:20}
+.pauza-okno{border-radius:36px;padding:56px 80px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.pauza-okno b{font:800 84px/1 "Bricolage Grotesque",sans-serif}
+.pauza-okno span{font:400 28px/1.2 Rubik,sans-serif;color:var(--muted)}
+.karta-stitek.mimoradne{background:var(--ruzova);color:#fff;animation:blik 1.2s ease-in-out infinite}
+@keyframes blik{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.karta-stitek.mimoradne{animation:none}}
+.lista-pas span.vlastni{color:var(--zluta);font-weight:700}

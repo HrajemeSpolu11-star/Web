@@ -108,4 +108,6 @@ Tělo `{endpoint, steam_id, nazev, cil}` (cil = cílová cena v Kč, null = jak�
 | `GET /api/nove-cesky` | Hry, které nově dostaly češtinu |
 | `GET /api/srovnani?ids=…` | Srovnávač her (`/porovnat-hry`) |
 | `GET /api/vyssi-nizsi` | Data pro denní minihru Vyšší, nebo nižší? |
+| `GET /api/tv` | Režie Herní puls TV (pauza, skryté položky, vypnuté bloky, schvalování, „Puls řekne“, pruh, připnutí) – jen čtení, bez mezipaměti |
+| `GET/POST /api/admin/tv` | Admin: čtení a změna režie TV (`{"akce":"pauza|dalsi|blok|skryt|schvalit|schvalovani|rekni|pruh|pripnout|vychozi", …}`) |
 | `GET /rss.xml` | RSS kanál webu – jen naše zveřejněné články (AI označené „[Napsala AI]“), mezipaměť 30 min |
