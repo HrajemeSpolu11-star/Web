@@ -10,6 +10,7 @@
   const https = (u) => (/^https:\/\//.test(String(u || "")) ? String(u) : "");
   const params = new URLSearchParams(location.search);
   if (params.get("pruhledne") === "1") document.body.classList.add("pruhledne");
+  if (params.get("lehke") === "1") document.body.classList.add("lehke"); // úsporný režim pro stream (tv.css)
   const KARTA_MS = Math.max(6, Math.min(30, Number(params.get("karta")) || 12)) * 1000;
 
   // Plátno 1920×1080 se zmenší/zvětší na velikost okna (OBS i prohlížeč).

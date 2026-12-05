@@ -155,3 +155,11 @@ body.pruhledne .pozadi{display:none}
 .lista-pas span.vlastni{color:var(--zluta);font-weight:700}
 /* Oprava 2026-12-05: display:flex přebíjel atribut hidden → přestávka a připnutí byly vidět pořád. */
 .pauza[hidden],.pripnuto[hidden]{display:none}
+
+/* Úsporný režim pro stream (2026-12-05, ?lehke=1): bez živého rozmazávání (backdrop-filter, blur filtry), které při vysílání
+   vytěžují grafiku a OBS pak „kouše“. Vzhled zůstává, jen sklo je méně průhledné a světla jsou obyčejné přechody. */
+body.lehke .sklo{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(30,24,70,.88)}
+body.lehke .sv{filter:none;animation:none;background:radial-gradient(circle,var(--c,#7c5cff) 0,transparent 68%)}
+body.lehke .sv1{--c:rgba(124,92,255,.55)}body.lehke .sv2{--c:rgba(255,61,127,.35)}body.lehke .sv3{--c:rgba(255,192,77,.18)}
+body.lehke .pozadi-hra{display:none}
+body.lehke .karta-obr img{animation:none}

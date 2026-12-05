@@ -8,6 +8,11 @@
 
 ---
 
+## 2026-12-05 – TV: úsporný režim pro stream (?lehke=1)
+
+- Stream „kousal“. Nový režim `&lehke=1` v adrese TV vypne živé rozmazávání (backdrop-filter, blur světel a pozadí hry, pohyb obrázků),
+  které nejvíc zatěžuje grafiku. Bez parametru vypadá TV stejně jako dřív.
+
 ## 2026-12-05 – „Puls řekne“ zazní vždy (i bez vysílání a v náhledu)
 
 - Ruční text z Režie TV se přečte nahlas hned, aby šel hlas vyzkoušet. Automatické hlášky dál jen v OBS a jen když kanál vysílá.
