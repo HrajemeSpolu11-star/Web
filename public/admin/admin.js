@@ -205,7 +205,7 @@
     cron_rss: "Cron novinek (ostatní)", katalog: "Obchody (Steam, Epic, GOG)", cron_katalog: "Cron obchodů (ostatní)", obsah: "Ceny, čeština, klipy, videa",
     cron_obsah: "Cron obsahu (ostatní)", psani: "AI články", ranni: "Ranní přehled", kalendar: "Kalendář a výročí", databaze: "Databáze her",
     souhrny: "Souhrny streamerů", trendy: "Trendy a cenový radar", patche: "Aktualizace her", cron_psani: "Cron psaní (ostatní)",
-    web_stranky: "Návštěvy stránek", aktualizace: "Aktualizace (sběr)", studia: "Česká studia", gamepass: "Xbox Game Pass", akce: "Ověření akcí a odkazů", mereni: "Samotné měření", speedrun: "Čeští speedrunneři", esport: "Esport (PandaScore)", api_speedrun: "Web – /api/speedrun", api_esport: "Web – /api/esport", jine: "Nezařazené" };
+    web_stranky: "Návštěvy stránek", aktualizace: "Aktualizace (sběr)", studia: "Česká studia", gamepass: "Xbox Game Pass", akce: "Ověření akcí a odkazů", mereni: "Samotné měření", speedrun: "Čeští speedrunneři", zacinajici: "Začínající streameři", api_zacinajici: "Web – /api/zacinajici", esport: "Esport (PandaScore)", api_speedrun: "Web – /api/speedrun", api_esport: "Web – /api/esport", jine: "Nezařazené" };
   const UCELY = { clanky: "Články", patche: "Aktualizace her", preklady: "Překlady databáze", ranni: "Ranní přehled", jine: "Ostatní" };
   async function nactiLimity() {
     try {

@@ -119,6 +119,17 @@
     "české týmy": ["české tímy", "Czech teams"], "české rekordy": ["české rekordy", "Czech records"],
     "Epic, Steam, GOG": ["Epic, Steam, GOG", "Epic, Steam, GOG"], "největší slevy": ["najväčšie zľavy", "biggest sales"],
     "právě se hraje": ["práve sa hrá", "live now"],
+    // začínající streameři (2026-12-05)
+    "Začínající": ["Začínajúci", "Up-and-coming"], "Začínající streameři": ["Začínajúci streameri", "Up-and-coming streamers"],
+    "Malé kanály, které rostou": ["Malé kanály, ktoré rastú", "Small channels that are growing"], "Kdo roste →": ["Kto rastie →", "Who's growing →"],
+    "Kdo nejvíc roste": ["Kto najviac rastie", "Fastest growing"], "Nejpilnější": ["Najusilovnejší", "Most active"], "Nově u nás": ["Nové u nás", "New here"],
+    "nově u nás": ["nové u nás", "new here"], "průměrná denní špička diváků": ["priemerná denná špička divákov", "average daily peak viewers"],
+    "průměrná denní špička": ["priemerná denná špička", "average daily peak"], "proti minulému týdnu": ["oproti minulému týždňu", "vs. last week"],
+    "sledujících": ["sledujúcich", "followers"], "Sdílet žebříček jako obrázek": ["Zdieľať rebríček ako obrázok", "Share the ranking as an image"],
+    "Srovnání posledních 7 dní s týdnem před tím (aspoň 2 dny vysílání v obou týdnech).": ["Porovnanie posledných 7 dní s týždňom predtým (aspoň 2 dni vysielania v oboch týždňoch).", "Last 7 days vs. the week before (at least 2 streaming days in both weeks)."],
+    "Nejvíc odvysílaných hodin za posledních 7 dní.": ["Najviac odvysielaných hodín za posledných 7 dní.", "Most hours streamed in the last 7 days."],
+    "Poprvé jsme je zachytili za posledních 7 dní.": ["Prvýkrát sme ich zachytili za posledných 7 dní.", "First spotted in the last 7 days."],
+    "Přehled se počítá jednou denně – první čísla tu budou do hodiny.": ["Prehľad sa počíta raz denne – prvé čísla tu budú do hodiny.", "The overview is calculated daily – first numbers within an hour."],
     // uvítání a Domů
     "Ahoj! Všechno o hrách máš tady pohromadě.": ["Ahoj! Všetko o hrách máš tu pokope.", "Hi! Everything about games, all in one place."],
     "Slevy na Steamu, hry zadarmo, novinky z desítek webů a kdo ze streamerů je zrovna živě. Normálně bys to hledal na deseti místech, tady to máš na jednom.":
@@ -820,6 +831,8 @@
   const mesicSk = (t) => { const i = indexMesice(t); return i < 0 ? t : String(t).replace(/^\S+/, MES_SK[i]); };
   const mesicEn = (t) => { const i = indexMesice(t); return i < 0 ? t : String(t).replace(/^\S+/, MES_EN[i]); };
   const FRAZE = [
+    [/^teď živě do 50 diváků · (\d+) (stream|streamy|streamů) · pořadí se denně mění$/, "teraz naživo do 50 divákov · $1 streamov · poradie sa denne mení", "live now with up to 50 viewers · $1 streams · order changes daily"],
+    [/^(\d+) (den|dny|dní) vysílání$/, "$1 dní vysielania", (m) => `${m[1]} day${m[1] === "1" ? "" : "s"} streaming`],
     [/^(\d+) (hra|hry|her) právě teď$/, "$1 hier práve teraz", (m) => `${m[1]} game${m[1] === "1" ? "" : "s"} right now`],
     [/^až −(\d+) % dnes$/, "až −$1 % dnes", "up to −$1% today"],
     [/^(\d+) (český stream|české streamy|českých streamů)$/, "$1 českých streamov", (m) => `${m[1]} Czech stream${m[1] === "1" ? "" : "s"}`],

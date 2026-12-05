@@ -11,7 +11,7 @@ const zkrat = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); retur
 
 // Je cesta stránkou webu (SPA), kterou má Worker vykreslit s meta tagy?
 export function jeStranka(pathname) {
-  return pathname === "/" || /^\/(novinky|zive|streameri|hry|prehled|porovnat|report|cestina|hlidac|stav|vydani|akce|studia|pruvodce|obchody|ranni|aktualizace|ceska-scena|co-hrat|rozjede-se|vyssi-nizsi|radar|trendy|porovnat-hry|databaze|hitparada|zprava|servery|speedrun|esport)\/?$/.test(pathname) || /^\/hitparada\/(\d{4}-W\d{2}|aktualni)\/?$/.test(pathname) || /^\/zprava\/\d{4}-\d{2}\/?$/.test(pathname) || /^\/databaze\/[a-z0-9-]{1,100}\/?$/.test(pathname) || /^\/studio\/[a-z0-9-]+\/?$/.test(pathname) || /^\/report\/(\d{4}-W\d{2}|aktualni)\/?$/.test(pathname) ||
+  return pathname === "/" || /^\/(novinky|zive|streameri|hry|prehled|porovnat|report|cestina|hlidac|stav|vydani|akce|studia|pruvodce|obchody|ranni|aktualizace|ceska-scena|co-hrat|rozjede-se|vyssi-nizsi|radar|trendy|porovnat-hry|databaze|hitparada|zprava|servery|speedrun|esport|zacinajici)\/?$/.test(pathname) || /^\/hitparada\/(\d{4}-W\d{2}|aktualni)\/?$/.test(pathname) || /^\/zprava\/\d{4}-\d{2}\/?$/.test(pathname) || /^\/databaze\/[a-z0-9-]{1,100}\/?$/.test(pathname) || /^\/studio\/[a-z0-9-]+\/?$/.test(pathname) || /^\/report\/(\d{4}-W\d{2}|aktualni)\/?$/.test(pathname) ||
     /^\/(clanek|hra)\/[^/]+\/?$/.test(pathname) || /^\/hra\/steam\/\d{1,10}\/?$/.test(pathname) || /^\/streamer\/(twitch|kick)\/[^/]+\/?$/.test(pathname);
 }
 
@@ -22,7 +22,7 @@ async function metaProStranku(url, env) {
   const og = (n) => `${url.origin}/og/${n}.png`;
   const OG = { "/": "domu", "/novinky": "novinky", "/zive": "streameri", "/streameri": "streameri", "/prehled": "streameri", "/porovnat": "streameri",
     "/hry": "cesko", "/cestina": "cestina", "/hlidac": "hlidac", "/vydani": "domu", "/akce": "domu", "/studia": "domu",
-    "/obchody": "domu", "/ranni": "novinky", "/aktualizace": "novinky", "/radar": "novinky", "/trendy": "cesko", "/porovnat-hry": "hra", "/databaze": "hra", "/hitparada": "cesko", "/zprava": "report", "/servery": "domu", "/speedrun": "domu", "/esport": "domu" };
+    "/obchody": "domu", "/ranni": "novinky", "/aktualizace": "novinky", "/radar": "novinky", "/trendy": "cesko", "/porovnat-hry": "hra", "/databaze": "hra", "/hitparada": "cesko", "/zprava": "report", "/servery": "domu", "/speedrun": "domu", "/esport": "domu", "/zacinajici": "domu" };
   let m = { title: `${NAZEV} – herní novinky a čeští streameři`, popis: POPIS, obrazek: og(OG[p] || (p.startsWith("/report") ? "report" : p.startsWith("/hra/") ? "hra" : "domu")),
     velky: true, index: true, status: 200, typ: "website" };
   try {
@@ -45,6 +45,7 @@ async function metaProStranku(url, env) {
     else if (p === "/co-hrat") m = { ...m, title: `Co dnes hrát? Doporučení her podle tebe | ${NAZEV}`, popis: "Vyber, s kým hraješ, kolik chceš dát, jestli chceš češtinu a žánr – doporučíme hry, které hráči na Steamu nejvíc chválí." };
     else if (p === "/rozjede-se") m = { ...m, title: `Rozjede se mi to? Porovnání PC s požadavky hry | ${NAZEV}`, popis: "Zadej grafiku, procesor a paměť a porovnej je s minimálními a doporučenými požadavky hry ze Steamu." };
     else if (p === "/hitparada" || p.startsWith("/hitparada/")) m = { ...m, obrazek: og("cesko"), title: `Česká herní hitparáda${p.length > 11 ? ` – týden ${p.slice(11).replace("aktualni", "průběžně")}` : ""} – co Česko hraje a sleduje | ${NAZEV}`, popis: "Týdenní žebříček her a streamerů české scény na Twitchi a Kicku: pořadí, posun proti minulému týdnu, týdny v žebříčku a archiv všech týdnů. Jen z naměřených čísel." };
+    else if (p === "/zacinajici") m = { ...m, title: `Začínající čeští streameři – kdo roste | ${NAZEV}`, popis: "Malé české a slovenské kanály na Twitchi a Kicku: kdo tento týden nejvíc roste, kdo vysílá nejvíc a kdo je nově. Z oficiálních API, obnova denně." };
     else if (p === "/speedrun") m = { ...m, title: `Čeští a slovenští speedrunneři – rekordy a umístění | ${NAZEV}`, popis: "Kdo z Česka a Slovenska drží světový rekord nebo místo v žebříčcích speedrun.com – Mafia, Kingdom Come, Minecraft, Celeste a další. Obnovuje se denně." };
     else if (p === "/esport") m = { ...m, title: `České esportové týmy – zápasy a výsledky | ${NAZEV}`, popis: "Kdy hrají české a slovenské esportové týmy, výsledky za posledních 30 dní a kde zápasy sledovat česky." };
     else if (p === "/servery") m = { ...m, title: `Stav serverů her – je výpadek, nebo je to u mě? | ${NAZEV}`, popis: "Stav serverů Fortnite, VALORANT, League of Legends, Roblox, Discord, Twitch a dalších – přímo z oficiálních stavových stránek. Výpadky, potíže a plánované údržby." };
@@ -177,7 +178,7 @@ export async function sitemap(request, env) {
   const ted = new Date().toISOString().slice(0, 10);
   const adresy = [["/", ted, "hourly"], ["/novinky", ted, "hourly"], ["/zive", ted, "always"], ["/streameri", ted, "daily"], ["/hry", ted, "daily"], ["/report", ted, "weekly"], ["/cestina", ted, "daily"], ["/vydani", ted, "daily"], ["/akce", ted, "daily"], ["/studia", ted, "daily"], ...STUDIA.map((x) => [`/studio/${x.slug}`, ted, "daily"]), ["/hlidac", ted, "monthly"], ["/prehled", ted, "daily"],
     ["/pruvodce", ted, "weekly"], ["/obchody", ted, "hourly"], ["/ranni", ted, "daily"], ["/aktualizace", ted, "daily"], ["/radar", ted, "hourly"], ["/trendy", ted, "daily"], ["/porovnat-hry", ted, "weekly"], ["/databaze", ted, "daily"], ["/hitparada", ted, "daily"], ["/zprava", ted, "weekly"], ["/servery", ted, "hourly"], ["/ceska-scena", ted, "daily"],
-    ["/co-hrat", ted, "daily"], ["/rozjede-se", ted, "monthly"], ["/vyssi-nizsi", ted, "daily"], ["/speedrun", ted, "daily"], ["/esport", ted, "hourly"], ["/o-webu", ted, "monthly"]];
+    ["/co-hrat", ted, "daily"], ["/rozjede-se", ted, "monthly"], ["/vyssi-nizsi", ted, "daily"], ["/speedrun", ted, "daily"], ["/zacinajici", ted, "daily"], ["/esport", ted, "hourly"], ["/o-webu", ted, "monthly"]];
   try {
     const [st, hry, cl] = await env.DB.batch([
       env.DB.prepare("SELECT platforma, login, posledni_zive FROM streameri WHERE skryty = 0 ORDER BY posledni_zive DESC LIMIT 5000"),

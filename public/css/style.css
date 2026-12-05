@@ -1851,3 +1851,24 @@ h1,h2,h3,.section-title{overflow-wrap:anywhere}
 .dlazdice a.dl-pozor .dl-t span{color:#ffb3b3}
 /* Co dnes hrát: svislý obal jako všude jinde (2026-12-04) */
 .ch-hra img,.ch-bez{width:72px;height:auto;aspect-ratio:3/4;align-self:flex-start;border-radius:8px}
+
+/* Začínající streameři (2026-12-05) */
+.zac-hlava{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:14px 0 6px}
+.zac-hlava b{font:800 18px/1.2 var(--display)}
+.zac-hlava a{margin-left:auto;font-weight:700;color:var(--accent)}
+.stories-male .ring{transform:scale(.82)}
+.stories-male b{font-size:12.5px}
+.zac-uvod{max-width:760px;font-size:15.5px}
+.zac-popis{margin:-4px 0 8px;font-size:13.5px}
+.zac-tab{display:grid;gap:6px;margin-bottom:12px}
+.zac-r{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);color:var(--text);flex-wrap:wrap}
+.zac-r:hover,.zac-r:focus-visible{border-color:var(--accent)}
+.zac-p{width:28px;font-weight:800;color:var(--muted);text-align:right}
+.zac-r .avatar,.zac-r img{width:40px;height:40px}
+.zac-j{flex:1;min-width:140px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.zac-novy{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(79,216,143,.16);color:#8ff0bd}
+.zac-c{display:flex;flex-direction:column;min-width:96px;text-align:right}
+.zac-c b{font-variant-numeric:tabular-nums}
+.zac-c small{font-size:11.5px;color:var(--muted)}
+.zac-up b{color:#4fd88f}
+@media(max-width:760px){.zac-c{min-width:0;text-align:left}.zac-r{gap:8px 12px}}

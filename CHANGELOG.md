@@ -11,6 +11,16 @@
 
 
 
+## 2026-12-05 – začínající streameři (přání Michala: nediskriminovat malé kanály, povzbudit sdílení)
+
+- **Pás „Začínající streameři“** na stránce Živě (a Začínající) pod velkými streamery: kdo teď vysílá s nejvýš 50 diváky (mimo top 24),
+  až 40 kanálů, pořadí se každý den zamíchá (nikdo není upřednostněn). Odkaz „Kdo roste →“.
+- **Nová stránka `/zacinajici`** (záložka „Začínající“ v sekci Streameři i v menu karty): streameři, kteří podle našeho měření nikdy neměli
+  víc než 100 diváků najednou. Tabulky: **Kdo nejvíc roste** (průměrná denní špička diváků tento vs. minulý týden, aspoň 2 dny vysílání v obou),
+  **Nejpilnější** (hodiny za 7 dní), **Nově u nás** (poprvé zachyceni za 7 dní). Tlačítko „Sdílet žebříček jako obrázek“.
+- Výpočet 1× denně v Cronu (`src/zacinajici.js`, úloha `zacinajici`, zámek 20 h): jen čtení `streameri` + `snimky` za 14 dní, 1 zápis (`katalog.zacinajici`).
+  API `/api/zacinajici`. SEO, mapa webu, `run_worker_first`, admin rozpis, překlady SK/EN, testovací server.
+
 ## 2026-12-05 – nová adresa webu: web.hernipuls.workers.dev
 
 - Michal změnil podadresu účtu Cloudflare `hrajemespolu11.workers.dev` → `hernipuls.workers.dev` (Workers & Pages → Subdomain → Change).

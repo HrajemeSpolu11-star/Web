@@ -49,6 +49,7 @@ import { sestavGamePass } from "./gamepass.js";
 import { overAkce } from "./akce.js";
 import { sberSpeedrun, apiSpeedrun } from "./speedrun.js";
 import { sberEsport, apiEsport } from "./esport.js";
+import { spocitejZacinajici, apiZacinajici } from "./zacinajici.js";
 import { meranaDB, ulozMereni, zapisyCelkem, sStitkem } from "./mereni.js";
 import { kratkyUryvek } from "./rss.js";
 
@@ -557,6 +558,7 @@ async function verejneApi(request, env, ctx, url) {
     else if (url.pathname === "/api/youtube-zive") odpoved = json(await apiYoutubeZive(env), 200, 300);
     else if (url.pathname === "/api/servery") odpoved = json(await apiServery(env), 200, 120);
     else if (url.pathname === "/api/speedrun") odpoved = json(await apiSpeedrun(env), 200, 1800);
+    else if (url.pathname === "/api/zacinajici") odpoved = json(await apiZacinajici(env), 200, 1800);
     else if (url.pathname === "/api/esport") odpoved = json(await apiEsport(env), 200, 300);
     else if (url.pathname === "/api/anketa") odpoved = json(await apiAnketa(env), 200, 0);
     else if (url.pathname === "/api/nove-cesky") odpoved = json(await apiNoveCesky(env), 200, 1800);
@@ -769,6 +771,9 @@ const aplikace = {
       // Ověření pevných akcí (zrušení, změna termínu, nefunkční odkazy) – 1× denně, ~10 požadavků (2026-12-04).
       ctx.waitUntil(behUlohy(env, "akce", async () => (await zamekNa(env.DB, "akce_beh", 20 * 3600e3)) ? overAkce(env) : null,
         (v) => v ? (v.problemy.length ? `Kontrola akcí našla problém: ${v.problemy.join("; ")}` : `Ověřila termíny a odkazy ${pl(v.akci, "akce", "akcí", "akcí")} – vše sedí.`) : null));
+      // Začínající streameři (do 100 diváků): kdo roste, nejpilnější, noví – 1× denně, jen čtení + 1 zápis (2026-12-05).
+      ctx.waitUntil(behUlohy(env, "zacinajici", async () => (await zamekNa(env.DB, "zacinajici_beh", 20 * 3600e3)) ? spocitejZacinajici(env) : null,
+        (v) => v ? `Spočítala přehled začínajících streamerů (do 100 diváků): ${v.aktivnich} vysílalo za posledních 7 dní, ${pl(v.rostou, "roste", "rostou", "roste")} ve srovnání s minulým týdnem.` : null));
       // Čeští speedrunneři (speedrun.com): každou hodinu 10 her po jedné (speedrun.com odmítá rychlé dávky), 1 zápis (2026-12-04).
       ctx.waitUntil(behUlohy(env, "speedrun", async () => (await zamekNa(env.DB, "speedrun_hod", 50 * 60e3)) ? sberSpeedrun(env) : null,
         (v) => v ? `Obnovila žebříčky ${pl(v.her, "hry", "her", "her")} na speedrun.com – celkem ${pl(v.hracu, "český nebo slovenský speedrunner", "čeští a slovenští speedrunneři", "českých a slovenských speedrunnerů")}` +
