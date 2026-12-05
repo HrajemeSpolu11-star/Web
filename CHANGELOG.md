@@ -8,6 +8,12 @@
 
 ---
 
+## 2026-12-05 – Oprava: Twitch sběr viděl jen první stránku živých streamů
+
+- `src/twitch.js`: stránkování končilo, když Twitch vrátil méně než 100 streamů na stránku (to dělá běžně, i když další stránky jsou).
+  Sběr tak viděl jen ~99 živých českých streamerů na Twitchi. Teď končí jen bez kurzoru nebo u prázdné stránky (max. 6 stránek = 600).
+  Zápisy porostou úměrně počtu skutečně živých (odhad +10–30 tis./den, stále hluboko pod rozpočtem).
+
 ## 2026-12-05 – AI články: oprava místo fronty, stejné podklady pro kontrolu, jen Groq
 
 - **Oprava chyb**: když kontrola najde chyby (fakta, čísla, platforma, opsané), pisatel dostane seznam zpět i s podklady a opraví JEN je;

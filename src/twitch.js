@@ -153,7 +153,9 @@ export async function sberTwitch(env) {
       const d = await volej(`/streams?language=${JAZYK}&type=live&first=100${kurzor ? "&after=" + encodeURIComponent(kurzor) : ""}`);
       streamy.push(...(d.data || []));
       kurzor = d.pagination?.cursor;
-      if (!kurzor || (d.data || []).length < 100) break;
+      // Oprava 2026-12-05: Twitch často vrátí MÉNĚ než 100 streamů na stránku, i když další stránky existují.
+      // Dřív se tu končilo (stránka < 100) → sběr viděl jen ~99 živých z Česka. Konec jen bez kurzoru nebo u prázdné stránky.
+      if (!kurzor || !(d.data || []).length) break;
     }
 
     // Předchozí stav (kdo byl živě, rekordy) – pro upozornění a milníky.
