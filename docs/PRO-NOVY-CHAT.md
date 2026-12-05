@@ -43,7 +43,7 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
 - **Majitel:** Michal, Česko. Píše česky, pracuje hlavně z **mobilu**. GitHub: `HrajemeSpolu11-star`.
 - **Projekt:** Herní puls (pracovní název, dá se změnit v `public/js/config.js` a v `src/seo.js`).
 - **Repo:** `HrajemeSpolu11-star/Web` (dříve `web`; stará adresa GitHub přesměruje).
-- **Web běží na:** https://web.hrajemespolu11.workers.dev (Cloudflare Worker `web`). Vlastní doména zatím **není**.
+- **Web běží na:** https://web.hernipuls.workers.dev (Cloudflare Worker `web`). Vlastní doména zatím **není**.
 - **Databáze:** Cloudflare D1 `herni-puls-db`, id `c2962ce9-e393-4606-8734-b517dff06679`.
 - **Nasazení:** push do `main` → Cloudflare Workers Builds nasadí automaticky. Žádné GitHub Actions.
 

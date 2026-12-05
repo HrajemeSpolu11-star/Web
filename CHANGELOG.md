@@ -11,6 +11,13 @@
 
 
 
+## 2026-12-05 – nová adresa webu: web.hernipuls.workers.dev
+
+- Michal změnil podadresu účtu Cloudflare `hrajemespolu11.workers.dev` → `hernipuls.workers.dev` (Workers & Pages → Subdomain → Change).
+  Stará adresa přestala fungovat (bez přesměrování), týká se všech 11 Workerů účtu.
+- Upraveno: `SITE_URL` ve `wrangler.jsonc`, User-Agent v `src/gamepass.js` a `src/wishlist.js`, README a docs. Mapa webu, robots a kanonické
+  adresy berou adresu z požadavku, takže se přizpůsobí samy. Google Search Console: přidat novou vlastnost (ověřovací soubor už web vrací).
+
 ## 2026-12-05 – kontrola faktů hlídá i kontext článku (přání Michala)
 
 - `SYSTEM_KONTROLA` má nová pravidla kontextu (jsou to CHYBY, blokují zveřejnění): špatné přisouzení (kdo co řekl), názor/spekulace podaná

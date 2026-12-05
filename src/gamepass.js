@@ -6,7 +6,7 @@
 import { normNazev } from "./hra-data.js";
 
 const SIGLS = { pc: "fdd9e2a7-0fee-49f6-ad69-4354098401ff", konzole: "f6f1f99f-9b49-4ccd-b3bf-4d9767a77f5e" };
-const UA = { "User-Agent": "HerniPuls/1.0 (+https://web.hrajemespolu11.workers.dev)" };
+const UA = { "User-Agent": "HerniPuls/1.0 (+https://web.hernipuls.workers.dev)" };
 
 // Odstraní přívěsky, které Microsoft přidává k názvům (™, „for Windows“, „Standard Edition“…), aby šly spárovat se Steamem.
 export function cistyNazevMs(t) {

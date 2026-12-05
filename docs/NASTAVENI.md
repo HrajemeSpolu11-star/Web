@@ -24,7 +24,7 @@
 
 ## Twitch aplikace
 dev.twitch.tv/console → Aplikace „Herniplus“ → Client ID ve `wrangler.jsonc`, nové heslo = `TWITCH_CLIENT_SECRET`.
-Redirect URL: `https://web.hrajemespolu11.workers.dev` (nepoužívá se, přihlašuje se přes client credentials).
+Redirect URL: `https://web.hernipuls.workers.dev` (nepoužívá se, přihlašuje se přes client credentials).
 
 ## Kick aplikace
 https://kick.com/settings/developer → Client ID ve `wrangler.jsonc`, Client Secret = `KICK_CLIENT_SECRET`.
@@ -68,7 +68,7 @@ Název je v `public/js/config.js` (`nazev`), v `src/seo.js` (`NAZEV`), v `public
 Michal připojil „Cloudflare Developer Platform“ – AI vidí Workery a může číst D1 (`herni-puls-db`). Zásada: jen čtení, změny jen se souhlasem.
 
 ## Steam API klíč a PandaScore (od 4. 12. 2026)
-- **STEAM_API_KEY** (zdarma): https://steamcommunity.com/dev/apikey → přihlásit se Steamem → Domain Name: `web.hrajemespolu11.workers.dev`
+- **STEAM_API_KEY** (zdarma): https://steamcommunity.com/dev/apikey → přihlásit se Steamem → Domain Name: `web.hernipuls.workers.dev`
   (po koupi domény klidně ta nová) → zaškrtnout souhlas → **Register** → zkopírovat klíč → Cloudflare Secret `STEAM_API_KEY`.
 - **PANDASCORE_TOKEN** (bezplatný tarif, bez karty): https://app.pandascore.co/signup → po registraci **Dashboard** → zkopírovat
   **API token** → Cloudflare Secret `PANDASCORE_TOKEN`. Bez klíče se Cron esportu vůbec nespouští.

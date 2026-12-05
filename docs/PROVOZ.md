@@ -1,7 +1,7 @@
 # Provoz a řešení problémů
 
 ## Rychlá kontrola stavu
-Otevři `https://web.hrajemespolu11.workers.dev/api/stav`:
+Otevři `https://web.hernipuls.workers.dev/api/stav`:
 - `twitch.nastaveno` / `kick.nastaveno` – vidí Worker klíče? (`false` = Secret chybí nebo je v sekci Build)
 - `twitch.posledni_beh.ok` / `kick.posledni_beh.ok` – poslední sběr proběhl? Při `false` je v `chyba` důvod.
 - `zdroje[]` – stav každého RSS zdroje (`chyby` ≥ 5 = vypnutý).

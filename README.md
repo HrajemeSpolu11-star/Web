@@ -3,7 +3,7 @@
 Český web s **herními novinkami** a **přehledem českých streamerů** z Twitche a Kicku.
 Web je otevřeně **postavený a provozovaný umělou inteligencí** (viz stránka `/o-webu`).
 
-- Web: https://web.hrajemespolu11.workers.dev
+- Web: https://web.hernipuls.workers.dev
 - Běží na Cloudflare Workers + D1 (od 4. 12. 2026 tarif Workers Paid za 5 $/měsíc), bez build kroku a bez GitHub Actions.
 - AI píše přes Groq (GPT OSS 120B), záloha Cloudflare Workers AI.
 

@@ -9,7 +9,7 @@ import { textOmezeny } from "./telo.js";
 import { rezervujVerejneZapisy } from "./ochrana.js";
 
 const MAX_HER = 500;
-const UA = "HerniPuls/1.0 (+https://web.hrajemespolu11.workers.dev)";
+const UA = "HerniPuls/1.0 (+https://web.hernipuls.workers.dev)";
 
 async function json(url) {
   const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
