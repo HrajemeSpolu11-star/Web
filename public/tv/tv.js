@@ -98,11 +98,11 @@
   async function obsluhaRezie(b) {
     if (rezie.pauza) { rekni("Dáváme si krátkou pauzu. Hned jsme zpátky!"); while (rezie.pauza) await cekej(60000); }
     if (obnovit) return;
-    if (rekniCeka) { const t = rekniCeka; rekniCeka = ""; rekni(t, "ukazuje"); await cekej(Math.max(7000, t.length * 70)); }
+    if (rekniCeka) { const t = rekniCeka; rekniCeka = ""; rekni(t, "ukazuje", true); await cekej(Math.max(7000, t.length * 70)); }
     while (mimoradne.length && !rezie.schvalovani) {
       const k = mimoradne.shift();
       if (b && !kartaSmi({ nazev: "Mimořádně" }, k)) continue;
-      ukazKartu(k); rekni(k.rec, k.nalada || "ukazuje"); await cekej(KARTA_MS);
+      ukazKartu(k); rekni(k.rec, k.nalada || "ukazuje", true); await cekej(KARTA_MS);
     }
   }
 
@@ -189,10 +189,24 @@
     return { bloky, titulky };
   }
 
+  // ---------- Hlas (2026-12-05) ----------
+  // Nahlas jen 1 věta za rezie.hlasMin minut (+ přednostně „Puls řekne“ a mimořádné). Web sám mlčí, když kanál nevysílá
+  // nebo chybí klíč (odpověď 204). Náhled v adminu (rámeček) nemluví nikdy – nespotřebovává znaky.
+  const vRamecku = window.top !== window;
+  let posledniHlas = 0, zvuk = null;
+  function mluv(text, prednost = false) {
+    if (vRamecku || rezie.hlas === false || rezie.pauza) return;
+    const t = String(text || "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, "").replace(/\s+/g, " ").trim();
+    if (!t || (!prednost && Date.now() - posledniHlas < (Number(rezie.hlasMin) || 1) * 60000)) return;
+    posledniHlas = Date.now();
+    try { zvuk?.pause(); zvuk = new Audio(`/tv/hlas?t=${encodeURIComponent(t.slice(0, 320))}`); zvuk.play().catch(() => {}); } catch { /* bez zvuku */ }
+  }
+
   // ---------- Puls ----------
   const robot = $("robot"), bublina = $("bublina-text");
   let psani = null;
-  function rekni(text, nalada = "") {
+  function rekni(text, nalada = "", prednost = false) {
+    mluv(text, prednost);
     robot.classList.remove("radost", "premysli", "ukazuje");
     if (nalada) robot.classList.add(nalada);
     robot.classList.add("mluvi");

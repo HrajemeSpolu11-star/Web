@@ -59,6 +59,9 @@
     "TWITCH_CLIENT_ID": "hadu9ietlu5cqblcmltkwr229377fk", // veřejné ID aplikace; tajný klíč je Secret TWITCH_CLIENT_SECRET
     "KICK_CLIENT_ID": "01M8BFXYA9QQ3EMCCZWBP6TA9M", // veřejné ID aplikace; tajný klíč je Secret KICK_CLIENT_SECRET
     "SITE_URL": "https://web.hernipuls.workers.dev", // adresa webu (odkazy v Discord oznámeních); změní se s vlastní doménou
+    "TV_KANAL": "hernipuls",          // Twitch kanál Herní puls TV – Puls mluví nahlas jen když vysílá (src/hlas.js)
+    "AZURE_SPEECH_REGION": "westeurope", // oblast služby Azure Speech (klíč je Secret AZURE_SPEECH_KEY)
+    "HLAS_MESICNE": "450000",       // strop znaků hlasu za měsíc (Azure F0 = 500 000 zdarma)
     "CF_MODEL": "@cf/mistralai/mistral-small-3.1-24b-instruct",
     "ACCESS_TEAM_DOMAIN": "",        // doplní se po nastavení Cloudflare Access, např. "mojejmeno.cloudflareaccess.com"
     "ACCESS_AUD": ""                 // doplní se po nastavení Cloudflare Access (Application Audience tag)

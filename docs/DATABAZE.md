@@ -77,6 +77,7 @@ Twitch ID hry (z /streams), páruje klipy ke hře.
   (JSON `data`, `cas`) a český AI popis hry (`popis`, `pribeh`, `model`). Rostou s počtem otevřených her.
 - **`patche`** ⚠️ (`src/patche.js`) – aktualizace her ze Steamu: `gid`, `appid`, `hra`, `nadpis`, `url`, …
 - **`nastaveni` klíč `gamepass_zmeny`** (od 5. 12., `src/gamepass.js`) – co přibylo/odešlo z Game Passu za 30 dní (max. 200), 1 zápis denně; `gamepass` nově obsahuje i `t` (ID → název).
+- **`nastaveni` klíč `hlas_<YYYY-MM>`** – počet znaků, které Puls tento měsíc nechal přečíst (Azure), 1 zápis na novou větu.
 - **`nastaveni` klíč `tv_klic`** – tajný klíč adresy Herní puls TV pro OBS (32 hex znaků, mění se tlačítkem „Nová adresa“ v adminu).
 - **`nastaveni` klíč `tv_rezie`** (od 5. 12., `src/tv.js`) – režie Herní puls TV, 1 řádek, zapisuje se jen při kliknutí v adminu.
 - **`ranni`** (`src/ranni.js`) – ranní přehled po dnech: `den`, `data` (JSON).

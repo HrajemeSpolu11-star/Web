@@ -51,6 +51,11 @@
       <button id="tv-dalsi" class="adm-btn" type="button">Další blok ⏭</button>
       <label class="tv-prepinac"><input id="tv-schvalovani" type="checkbox"> Schvalovací režim (na obraz jen schválené položky)</label>
     </div>
+    <div class="adm-akce tv-tlacitka">
+      <label class="tv-prepinac"><input id="tv-hlas" type="checkbox"> Puls mluví nahlas</label>
+      <label class="tv-prepinac">jednou za <select id="tv-hlas-min"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></label>
+      <span id="tv-hlas-stav" class="adm-help"></span>
+    </div>
     <form id="tv-rekni-f" class="adm-form tv-radek"><label>Puls řekne (hned)<input id="tv-rekni" maxlength="300" placeholder="Např. Ahoj chate, díky za follow!"></label><button class="adm-btn adm-btn-primary">Říct</button></form>
     <form id="tv-pruh-f" class="adm-form tv-radek"><label>Vlastní text v pruhu dole (prázdné = žádný)<input id="tv-pruh" maxlength="200"></label><button class="adm-btn">Uložit</button></form>
     <form id="tv-pripnout-f" class="adm-form tv-radek"><label>Připnout na obrazovku – nadpis (prázdné = odepnout)<input id="tv-pripnout-n" maxlength="90"></label>

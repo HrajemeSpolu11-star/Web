@@ -20,6 +20,7 @@
 | `ADMIN_HESLO` | Přihlášení do adminu heslem, dokud není Cloudflare Access (aspoň 16 znaků) | nastaveno (3. 12. 2026) |
 | `STEAM_API_KEY` | Knihovna her ve wishlistu + **názvy a popisy achievementů** na stránce hry (od 4. 12. 2026; bez něj jen počet a rozložení) | ✅ nastaveno 4. 12. |
 | `PANDASCORE_TOKEN` | **Esport** – zápasy českých a slovenských týmů (`/esport`, od 4. 12. 2026); bez něj se sekce nenačítá | ✅ nastaveno 4. 12. |
+| `AZURE_SPEECH_KEY` | Hlas maskota Puls v Herní puls TV (Azure AI Speech, tarif Free F0). Oblast je `AZURE_SPEECH_REGION` ve `wrangler.jsonc` (westeurope) | čeká na Michala |
 | `ANKETA_SUL` | Tajná sůl pro otisk IP v anketě | nepovinné – bez něj se sůl vygeneruje sama a uloží do D1 |
 
 ## Twitch aplikace
@@ -79,3 +80,9 @@ Michal připojil „Cloudflare Developer Platform“ – AI vidí Workery a mů�
 - Po změně adresy upravit: `SITE_URL` ve `wrangler.jsonc`, adresu v OBS (tajná adresa `…/tv/?klic=…` z adminu → Režie TV), Google Search Console (nová vlastnost), Steam API klíč
   (Domain Name je jen informativní – klíč funguje dál).
 - Hlas pro maskota Puls (plán, neschváleno): Azure AI Speech, tarif Free F0 = 0,5 mil. znaků neuronového hlasu měsíčně; klíč by šel do Secretu.
+
+## Hlas Pulse – Azure AI Speech (od 5. 12. 2026)
+- Založení: portal.azure.com → **Create a resource** → **Speech** → Region **West Europe**, Pricing tier **Free F0** → Create →
+  **Keys and Endpoint** → zkopírovat **KEY 1** → Cloudflare Secret `AZURE_SPEECH_KEY`. Jiná oblast než West Europe = změnit `AZURE_SPEECH_REGION`.
+- Hlas `cs-CZ-AntoninNeural`. Mluví jen když kanál `TV_KANAL` na Twitchi vysílá, 1 věta za 1/2/5 min (Režie TV), stejná věta z mezipaměti,
+  strop `HLAS_MESICNE` znaků za měsíc (počítadlo `nastaveni.hlas_<YYYY-MM>`). Náhled v adminu nemluví.

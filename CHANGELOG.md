@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-05 – Hlas maskota Puls (Azure AI Speech)
+
+- Nový `src/hlas.js`, adresa `/tv/hlas?t=…` (za stejným tajným klíčem jako TV). Český hlas `cs-CZ-AntoninNeural`.
+- Mluví jen když kanál `hernipuls` na Twitchi vysílá (Twitch API max. 1× za minutu), jedna věta za 1/2/5 min (+ přednostně „Puls řekne“
+  a mimořádné), stejná věta z mezipaměti (30 dní), měsíční strop `HLAS_MESICNE` = 450 000 znaků (Azure F0 má 500 000 zdarma).
+- Režie TV: přepínač „Puls mluví nahlas“, interval, spotřeba znaků a jestli kanál vysílá. Náhled v adminu nikdy nemluví.
+- Bez Secretu `AZURE_SPEECH_KEY` se nic nemění (Puls mlčí). CSP stránky TV: `media-src 'self'` pro zvuk.
+
 ## 2026-12-05 – Admin: tlačítko Odhlásit
 
 - `/admin/odhlasit` vrátí 401 se stejnou „realm“ jako přihlášení → prohlížeč zapomene uložené heslo (Basic auth jinak drží do zavření prohlížeče).

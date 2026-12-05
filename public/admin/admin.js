@@ -203,6 +203,10 @@
     $("tv-pauza").textContent = s.pauza ? "▶ Pokračovat ve vysílání" : "⏸ Přestávka";
     $("tv-pauza").classList.toggle("adm-btn-primary", !!s.pauza);
     $("tv-schvalovani").checked = !!s.schvalovani;
+    $("tv-hlas").checked = s.hlas !== false; $("tv-hlas-min").value = String(s.hlasMin || 1);
+    const h = s.hlasStav;
+    if (h) $("tv-hlas-stav").textContent = !h.klic ? "Hlas zatím nejde – chybí klíč AZURE_SPEECH_KEY v Cloudflare."
+      : `Tento měsíc ${h.znaku.toLocaleString("cs-CZ")} / ${h.limit.toLocaleString("cs-CZ")} znaků · kanál ${h.zive ? "VYSÍLÁ – Puls mluví" : "nevysílá – Puls mlčí"}`;
     const f = $("tv-ramec").contentWindow?.HP_TV;
     if (!f?.bloky) { $("tv-fronta").innerHTML = `<p class="empty">Čekám na náhled…</p>`; return; }
     const skryte = new Set(s.skryte || []), schv = new Set(s.schvalene || []), vyp = new Set(s.vypnute || []);
@@ -238,6 +242,8 @@
     catch (err) { zprava(err.message, "chyba"); } });
   $("tv-pauza").addEventListener("click", () => tvAkce({ akce: "pauza", zapnout: !tvStav?.pauza }, tvStav?.pauza ? "Vysílání pokračuje." : "Přestávka zapnuta."));
   $("tv-dalsi").addEventListener("click", () => tvAkce({ akce: "dalsi" }, "TV přeskočí na další blok."));
+  $("tv-hlas").addEventListener("change", (e) => tvAkce({ akce: "hlas", zapnout: e.target.checked }, e.target.checked ? "Puls bude mluvit nahlas (jen když kanál vysílá)." : "Puls mlčí."));
+  $("tv-hlas-min").addEventListener("change", (e) => tvAkce({ akce: "hlasMin", minut: Number(e.target.value) }, `Puls promluví jednou za ${e.target.value} min.`));
   $("tv-schvalovani").addEventListener("change", (e) => tvAkce({ akce: "schvalovani", zapnout: e.target.checked }, e.target.checked ? "Na obraz jdou jen schválené položky." : "Schvalování vypnuto."));
   $("tv-rekni-f").addEventListener("submit", (e) => { e.preventDefault(); const t = $("tv-rekni").value.trim(); if (!t) return; tvAkce({ akce: "rekni", text: t }, "Puls to řekne do 15 s."); $("tv-rekni").value = ""; });
   $("tv-pruh-f").addEventListener("submit", (e) => { e.preventDefault(); tvAkce({ akce: "pruh", text: $("tv-pruh").value }, "Pruh uložen."); });

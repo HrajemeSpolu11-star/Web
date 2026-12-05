@@ -9,6 +9,7 @@ import { zajistiSchemaTwitch } from "./twitch.js";
 import { stavYoutube } from "./obsah.js";
 import { teloPozadavku } from "./telo.js";
 import { adminTv, nactiRezii, tvKlic } from "./tv.js";
+import { spotrebaHlasu, kanalZive } from "./hlas.js";
 
 const SITE = ["web", "youtube", "instagram", "tiktok", "x", "discord"];
 
@@ -66,7 +67,7 @@ export async function adminApi(request, env, ctx, uzivatel) {
   // Režie Herní puls TV (2026-12-05).
   if (cesta === "/tv") {
     const obs = async (nove = false) => `${url.origin}/tv/?klic=${await tvKlic(db, nove)}`;
-    if (request.method === "GET") return json({ ...(await nactiRezii(db)), obs: await obs() });
+    if (request.method === "GET") return json({ ...(await nactiRezii(db)), obs: await obs(), hlasStav: { ...(await spotrebaHlasu(env)), zive: await kanalZive(env) } });
     let b;
     try { b = JSON.parse(await teloPozadavku(request, 4_000)); } catch { return json({ chyba: "Neplatná data" }, 400); }
     if (b?.akce === "novaAdresa") return json({ ...(await nactiRezii(db)), obs: await obs(true) });
