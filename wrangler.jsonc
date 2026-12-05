@@ -12,7 +12,7 @@
     "binding": "ASSETS",
     // Všechny stránky webu (SPA) musí jít přes Worker, jinak Cloudflare při obnovení stránky vrátí 404.html.
     // Seznam musí odpovídat funkci jeStranka() v src/seo.js.
-    "run_worker_first": ["/", "/admin", "/admin/*", "/api/*", "/robots.txt", "/sitemap.xml", "/googled8b360c29b8c39fa.html",
+    "run_worker_first": ["/", "/admin", "/admin/*", "/api/*", "/robots.txt", "/sitemap.xml", "/rss.xml", "/googled8b360c29b8c39fa.html",
       "/novinky", "/novinky/", "/zive", "/zive/", "/streameri", "/streameri/", "/hry", "/hry/", "/prehled", "/prehled/",
       "/porovnat", "/porovnat/", "/report", "/report/*", "/cestina", "/cestina/", "/hlidac", "/hlidac/", "/stav", "/stav/",
       "/vydani", "/vydani/", "/akce", "/akce/", "/studia", "/studia/", "/studio/*", "/clanek/*", "/hra/*", "/streamer/*",

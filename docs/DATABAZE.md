@@ -76,6 +76,7 @@ Twitch ID hry (z /streams), páruje klipy ke hře.
 - **`igdb_hry`**, **`igdb_hraci`** (`src/igdb-hra.js`), **`igdb_detail`**, **`igdb_preklad`** ⚠️ (`src/databaze.js`) – mezipaměť IGDB
   (JSON `data`, `cas`) a český AI popis hry (`popis`, `pribeh`, `model`). Rostou s počtem otevřených her.
 - **`patche`** ⚠️ (`src/patche.js`) – aktualizace her ze Steamu: `gid`, `appid`, `hra`, `nadpis`, `url`, …
+- **`nastaveni` klíč `gamepass_zmeny`** (od 5. 12., `src/gamepass.js`) – co přibylo/odešlo z Game Passu za 30 dní (max. 200), 1 zápis denně; `gamepass` nově obsahuje i `t` (ID → název).
 - **`ranni`** (`src/ranni.js`) – ranní přehled po dnech: `den`, `data` (JSON).
 - **`sledovani`** (`src/sledovani.js`) – „Sledovat hru“: `odber_id` (push odběr), `slug`, `nazev`, `steam_id`. **`sledovani_hry`** – stav sledovaných her: `posledni`, `sleva`, `vydani_ozn`.
 - **`studia_zpravy`** ⚠️ (`src/studia.js`) – zprávy českých studií: `id`, `studio`, `druh`, `nazev`, …

@@ -8,6 +8,18 @@
 
 ---
 
+## 2026-12-05 – zdroje zpráv, mírnější kontrola článků, Google, RSS, Game Pass
+
+- **Zdroje**: Nintendo Life, Push Square a Pure Xbox vrací Workeru HTTP 403 (nikdy se nenačetly) – zakomentovány v `src/zdroje.js`
+  (nic smazáno), náhrada Nintendo Everything, PlayStation LifeStyle, XboxEra a GameSpot (za Polygon s HTTP 520; Polygon zůstává).
+- **Kontrola AI článků** (rozbor 34 konceptů: 30 je ze starého modelu Mistral do 3. 12., u Groq se zveřejnily 4 ze 7): kontrola už nehlásí
+  jako chybu, co článek NEUVÁDÍ, ani tvrzení, která podklady potvrzují (pokyn + pojistka `nechyba()`); „opsané“ blokuje až od 3 shod
+  8 slov (jedna shoda bývá dlouhý název hry) – 1–2 shody jsou jen poznámka „ověřit“. Ostatní pravidla beze změny.
+- **Google**: strukturovaná data JSON-LD (Domů = WebSite, `/databaze/…` = VideoGame, `/clanek/…` = NewsArticle s autorem „Herní puls (AI)“).
+- **RSS kanál webu** `/rss.xml` (jen naše články, 1 čtení D1, mezipaměť 30 min) + odkaz v hlavičce stránek.
+- **Game Pass v Herním radaru**: „Nově v Game Passu“ / „Z Game Passu odešlo“ – porovnání denního katalogu se včerejškem (+1 zápis denně,
+  pojistka: nad 60 změn se den nehlásí). Překlady SK/EN doplněny.
+
 ## 2026-12-05 – oprava dokumentace podle auditu (bez změny funkcí)
 
 - `wrangler.jsonc`: vysvětlivka k `PUBLIKOVAT` vrácena na svůj řádek (byla omylem u `D1_DENNI_LIMIT`); poznámka o Cronech podle tarifu Paid. Jen komentáře.

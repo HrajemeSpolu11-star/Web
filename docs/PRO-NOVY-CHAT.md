@@ -45,6 +45,10 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
 > 8. **Opravy**: aktualizace her šly omylem na velký model a v adminu jako „Ostatní“ (štítek `ucel` byl u `db.batch`) – opraveno;
 >    hodinový speedrun držel starý 20h zámek – nový klíč.
 >
+> 9. **Odpoledne 5. 12.**: strukturovaná data pro Google (JSON-LD u Domů, `/databaze/…`, `/clanek/…`), vlastní RSS kanál `/rss.xml`
+>    (jen naše články), Game Pass přibylo/odešlo v Herním radaru (`gamepass_zmeny`), kontrola faktů už neblokuje „článek neuvádí…“
+>    ani krátkou shodu (název hry); 30 z 34 konceptů je ze starého modelu Mistral (do 3. 12.) – nic se nemazalo.
+>
 > **Rozhodnutí Michala 4.–5. 12.**: 25 nápadů od ChatGPT zatím NE (polovinu web už má, část jsou nesmysly – vyhodnoceno v chatu 5. 12.).
 > Streamovat Herní puls TV jako automatický kanál – hlavně na akce; v názvu „automatický přehled“, hudba bez práv, žádné cizí trailery.
 > **Čeká na Michala**: GSC pro novou adresu, adresa v OBS (`…hernipuls.workers.dev/tv/`), doména, příjmení na `/soukromi`,
@@ -102,7 +106,7 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
    **Vzhled „tep“**: slogan „Hry mají tep. My ho měříme.“, pulzující EKG křivky (u streamerů rychlost podle diváků),
    písmo nadpisů Bricolage Grotesque, na mobilu spodní lišta. Uživatel chce moderní, ne strohý web.
    **Na Domů NESMÍ být streameři** (výslovné přání). EKG musí vypadat jako skutečné a tepat klidně (60–130/min).
-1. **Novinky** – sběr z RSS (21 zdrojů od 4. 12. – přibyly Push Square a Pure Xbox – `src/zdroje.js`) každých 15 min, jen zprávy mladší 12 h.
+1. **Novinky** – sběr z RSS (22 zdrojů od 5. 12.: Nintendo Life, Push Square a Pure Xbox vypnuty – blokují Workery (403); náhrada Nintendo Everything, PlayStation LifeStyle, XboxEra, GameSpot – `src/zdroje.js`) každých 15 min, jen zprávy mladší 12 h.
    Přepínač České weby / Ze zahraničí, kategorie, platformy, hledání. RSS zprávy odkazují na původní článek
    a mají `noindex`. České zdroje (Games.cz, Zing, Hrej, Doupě, Spite, Gaming Professors, PCTuning) ověřené 26. 11. 2026.
 2. **Streameři** (Twitch + Kick, jen čeština) – sběr každých 15 min z oficiálních API:

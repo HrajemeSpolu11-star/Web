@@ -13,7 +13,7 @@ import { adminApi } from "./admin.js";
 import { sberTwitch, sberTwitchPokudStary, zajistiSchemaTwitch, slugHry, ziveTwitchPrimo } from "./twitch.js";
 import { sberKick, kickNastaven, ziveKickPrimo } from "./kick.js";
 import { extraTwitch } from "./extra.js";
-import { jeStranka, vykresliStranku, sitemap, robots } from "./seo.js";
+import { jeStranka, vykresliStranku, sitemap, robots, rssKanal } from "./seo.js";
 import { pushApi } from "./push.js";
 import { apiPrehled } from "./prehled.js";
 import { zMezipameti } from "./mezipamet.js";
@@ -714,6 +714,15 @@ const aplikace = {
     // Vrací ho Worker (ne statický soubor), protože Cloudflare by u .html adresy přesměroval na verzi bez přípony.
     if (url.pathname === "/googled8b360c29b8c39fa.html") return new Response("google-site-verification: googled8b360c29b8c39fa.html", { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
     if (url.pathname === "/robots.txt") return robots(request);
+    if (url.pathname === "/rss.xml") {
+      // Vlastní RSS kanál (2026-12-05), mezipaměť 30 min – čtečky se ptají často.
+      const c = caches.default, klic = new Request(`${url.origin}/rss.xml`);
+      const hit = await c.match(klic).catch(() => null);
+      if (hit) return hit;
+      const o = await rssKanal(request, env);
+      ctx.waitUntil(c.put(klic, o.clone()).catch(() => {}));
+      return o;
+    }
     if (url.pathname === "/sitemap.xml") {
       // Mezipaměť na 6 h – sitemapu stahují roboti často a bez ní každé stažení čte ~15 tis. řádků (zátěžový test).
       const c = caches.default, klic = new Request(`${url.origin}/sitemap.xml`);

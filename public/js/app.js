@@ -1357,6 +1357,7 @@
   const TYP_RADARU = {
     aktualizace: ["Aktualizace", "#5cc8ff"], zdarma: ["Zdarma", "#4fd88f"], cena: ["Nejnižší cena", "#ffc04d"],
     rekord: ["Streameři", "#b47cff"], trend: ["Trend", "#ff7a9c"], vydani: ["Vydání", "#39d5ff"], vyroci: ["Výročí", "#8b5cff"],
+    gamepass: ["Game Pass", "#4fd88f"],
   };
   function textRadaru(u) {
     if (u.typ === "aktualizace") return [`${u.hra}: ${(TYP_PATCHE[u.podtyp] || TYP_PATCHE.aktualizace)[0]}`, u.text || u.nadpis];
@@ -1367,6 +1368,8 @@
     if (u.typ === "trend") return [u.podtyp === "oziva" ? `${u.hra} znovu ožívá na českých streamech` : u.podtyp === "nova" ? `${u.hra} je nově na české scéně` : `${u.hra} prudce roste na českých streamech`,
       `${num(u.hodin)} h sledování za 7 dní, týden předtím ${num(u.hodin_pred)} h${u.zmena != null ? ` (+${u.zmena} %)` : ""}`];
     if (u.typ === "vydani") return [`Vyšlo: ${u.hra}`, [(u.platformy || []).join(", "), u.cestina > 0 ? (u.cestina === 2 ? "CZ dabing" : "CZ texty") : ""].filter(Boolean).join(" · ")];
+    if (u.typ === "gamepass") return u.podtyp === "zmizelo" ? [`Z Game Passu odešlo: ${u.hra}`, "Už není v katalogu Xbox Game Pass pro Česko"]
+      : [`Nově v Game Passu: ${u.hra}`, u.pc ? "Xbox Game Pass – i na PC" : "Xbox Game Pass – konzole"];
     if (u.typ === "vyroci") return [`${u.hra} slaví ${pl(Number(u.pred) || 0, "rok", "roky", "let")}`, `Vyšlo v roce ${Number(u.rok) || ""}`];
     return [u.hra || "", ""];
   }

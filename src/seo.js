@@ -26,7 +26,8 @@ async function metaProStranku(url, env) {
   let m = { title: `${NAZEV} – herní novinky a čeští streameři`, popis: POPIS, obrazek: og(OG[p] || (p.startsWith("/report") ? "report" : p.startsWith("/hra/") ? "hra" : "domu")),
     velky: true, index: true, status: 200, typ: "website" };
   try {
-    if (p === "/") m = { ...m, title: `${NAZEV} – hry zdarma, slevy, žebříčky a herní novinky`, popis: "Hry zdarma na Epicu a Steamu, největší slevy na Steamu a GOGu, nejhranější hry, novinky v obchodech a herní zprávy – na jednom místě a česky." };
+    if (p === "/") m = { ...m, title: `${NAZEV} – hry zdarma, slevy, žebříčky a herní novinky`, popis: "Hry zdarma na Epicu a Steamu, největší slevy na Steamu a GOGu, nejhranější hry, novinky v obchodech a herní zprávy – na jednom místě a česky.",
+      ld: { "@type": "WebSite", name: NAZEV, url: url.origin + "/", inLanguage: "cs" } };
     else if (p === "/novinky") m = { ...m, title: `Herní novinky z Česka i ze světa | ${NAZEV}`, popis: "Nejčerstvější herní zprávy z českých i zahraničních webů na jednom místě. Obnovuje se automaticky." };
     else if (p === "/zive") m = { ...m, title: `Právě živě – čeští streameři na Twitchi a Kicku | ${NAZEV}`, popis: "Kdo z českých streamerů právě vysílá, co hraje a kolik má diváků. Aktualizováno každých 15 minut." };
     else if (p === "/streameri") m = { ...m, title: `Čeští streameři – žebříček | ${NAZEV}`, popis: "Žebříček českých streamerů z Twitche a Kicku podle sledujících, rekordu diváků, odvysílaných hodin a růstu." };
@@ -62,6 +63,11 @@ async function metaProStranku(url, env) {
         m = { ...m, title: `${d.nazev}${rok ? ` (${rok})` : ""} – popis, platformy, datum vydání | ${NAZEV}`,
           popis: zkrat(r.popis || `${d.nazev}: ${[d.platformy?.slice(0, 4).join(", "), d.vyvojari?.[0]].filter(Boolean).join(" · ")}. Popis, data vydání, obrázky, hodnocení, podobné hry.`, 160),
           obrazek: /^https:\/\//.test(d.obal || "") ? d.obal : m.obrazek };
+        // Strukturovaná data pro Google (2026-12-05) – jen údaje, které stránka opravdu ukazuje (IGDB).
+        m.ld = { "@type": "VideoGame", name: d.nazev, url: `${url.origin}/databaze/${slug}`, description: zkrat(r.popis || "", 300) || undefined,
+          image: /^https:\/\//.test(d.obal || "") ? d.obal : undefined, datePublished: d.vydano ? new Date(d.vydano).toISOString().slice(0, 10) : undefined,
+          gamePlatform: Array.isArray(d.platformy) && d.platformy.length ? d.platformy.slice(0, 8) : undefined,
+          author: Array.isArray(d.vyvojari) && d.vyvojari[0] ? { "@type": "Organization", name: String(d.vyvojari[0]) } : undefined };
       } else m = { ...m, title: `Hra v databázi | ${NAZEV}`, popis: "Profil hry: popis česky, platformy, data vydání, obrázky, hodnocení a podobné hry." };
     }
     else if (p === "/radar") m = { ...m, title: `Herní radar – co se právě děje ve hrách | ${NAZEV}`, popis: "Velké aktualizace, hry zdarma, hry na nejnižší ceně od začátku měření, rekordy českých streamerů, rostoucí hry a vydání na jednom místě." };
@@ -129,8 +135,14 @@ async function metaProStranku(url, env) {
     } else if (p.startsWith("/clanek/")) {
       const id = decodeURIComponent(p.slice(8));
       if (/^p[0-9a-f]{15}$/.test(id)) {
-        const r = await db.prepare("SELECT nadpis, perex, obrazek FROM prispevky WHERE id = ? AND stav = 'publikovano'").bind(id).first();
-        m = r ? { ...m, typ: "article", title: `${r.nadpis} | ${NAZEV}`, popis: zkrat(r.perex, 160), obrazek: r.obrazek || og("novinky") }
+        const r = await db.prepare("SELECT nadpis, perex, obrazek, autor, publikovano, upraveno FROM prispevky WHERE id = ? AND stav = 'publikovano'").bind(id).first();
+        m = r ? { ...m, typ: "article", title: `${r.nadpis} | ${NAZEV}`, popis: zkrat(r.perex, 160), obrazek: r.obrazek || og("novinky"),
+          // Strukturovaná data (2026-12-05): autor je web sám – AI články se tak i označují (pravidlo: web se hlásí jako AI).
+          ld: { "@type": "NewsArticle", headline: zkrat(r.nadpis, 110), description: zkrat(r.perex, 300), image: [r.obrazek || og("novinky")],
+            datePublished: r.publikovano ? new Date(r.publikovano).toISOString() : undefined, dateModified: r.upraveno ? new Date(r.upraveno).toISOString() : undefined,
+            author: { "@type": "Organization", name: r.autor === "ai" ? `${NAZEV} (AI)` : NAZEV, url: `${url.origin}/o-webu` },
+            publisher: { "@type": "Organization", name: NAZEV, logo: { "@type": "ImageObject", url: `${url.origin}/ikona-512.png` } },
+            mainEntityOfPage: `${url.origin}/clanek/${id}`, inLanguage: "cs" } }
               : { ...m, title: `Článek nenalezen | ${NAZEV}`, index: false, status: 404 };
       } else {
         // Převzaté zprávy z RSS: patří autorům, proto je Google nemá indexovat u nás.
@@ -160,6 +172,9 @@ export async function vykresliStranku(request, env) {
     m.obrazek && m.obrazek.startsWith(url.origin + "/og/") ? `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` : "",
     `<meta name="twitter:card" content="${m.velky ? "summary_large_image" : "summary"}">`,
     m.index ? "" : `<meta name="robots" content="noindex, follow">`,
+    `<link rel="alternate" type="application/rss+xml" title="${escXml(NAZEV)}" href="${escXml(url.origin)}/rss.xml">`,
+    // JSON-LD je datový blok (nespouští se), CSP ho neblokuje; "<" se escapuje, aby nešlo ukončit značku.
+    m.ld && m.index ? `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...m.ld }).replace(/</g, "\\u003c")}</script>` : "",
   ].join("");
   const out = new HTMLRewriter()
     .on("title", { element(e) { e.setInnerContent(m.title); } })
@@ -207,4 +222,25 @@ export function robots(request) {
   const o = new URL(request.url).origin;
   return new Response(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\n\nSitemap: ${o}/sitemap.xml\n`,
     { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400" } });
+}
+
+// Vlastní RSS kanál webu (2026-12-05): jen NAŠE zveřejněné články (převzaté zprávy z RSS patří autorům, ty sem nedáváme).
+// Jeden dotaz do D1, nic nezapisuje; v index.js je mezipaměť 30 min.
+export async function rssKanal(request, env) {
+  const o = new URL(request.url).origin;
+  let polozky = [];
+  try {
+    const { results } = await env.DB.prepare(`SELECT id, nadpis, perex, autor, publikovano FROM prispevky WHERE stav = 'publikovano' AND publikovano IS NOT NULL
+      ORDER BY publikovano DESC LIMIT 30`).all();
+    polozky = results || [];
+  } catch { /* prázdný kanál */ }
+  const datum = (ms) => new Date(ms).toUTCString();
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
+<title>${escXml(NAZEV)}</title><link>${o}/</link><description>${escXml("Herní zprávy, které napsala AI z ověřených zdrojů – web se otevřeně hlásí jako AI.")}</description>
+<language>cs</language><atom:link href="${o}/rss.xml" rel="self" type="application/rss+xml"/>${polozky[0] ? `<lastBuildDate>${datum(polozky[0].publikovano)}</lastBuildDate>` : ""}
+${polozky.map((r) => `<item><title>${escXml(r.nadpis)}</title><link>${o}/clanek/${escXml(r.id)}</link><guid isPermaLink="true">${o}/clanek/${escXml(r.id)}</guid>
+<description>${escXml((r.autor === "ai" ? "[Napsala AI] " : "") + (r.perex || ""))}</description><pubDate>${datum(r.publikovano)}</pubDate></item>`).join("\n")}
+</channel></rss>`;
+  return new Response(xml, { headers: { "Content-Type": "application/rss+xml; charset=utf-8", "Cache-Control": "public, max-age=1800" } });
 }

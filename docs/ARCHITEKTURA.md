@@ -18,7 +18,7 @@ návštěvník →│ statické soubory (public/)   ← servíruje Cloudflare As
 ## Plánované úlohy (Cron, UTC) – `wrangler.jsonc`
 | Cron | Co dělá | Kód |
 |---|---|---|
-| `*/15 * * * *` | RSS novinky (10 z 21 zdrojů na běh, každý ≈ 30 min; vypnutý zdroj se zkusí znovu po 24 h) + studia a platformy (2 na běh) | `sber()` v `src/sber.js`, `sberStudii()` v `src/studia.js` |
+| `*/15 * * * *` | RSS novinky (10 z 22 zdrojů na běh, každý ≈ 30 min; vypnutý zdroj se zkusí znovu po 24 h) + studia a platformy (2 na běh) | `sber()` v `src/sber.js`, `sberStudii()` v `src/studia.js` |
 | `7 * * * *` | AI psaní (jen v hodinách `HODINY`, max `CLANKU_DENNE`), ranní přehled, kalendář + výročí, aktualizace her (seznam + AI shrnutí), **trendy a cenový radar (každé 3 h)** | `napisClanek()`, `generujRanni()`, `sberVydani()`, `sestavTrendy()` … |
 | `5,20,35,50 * * * *` | Twitch + Kick streameři, rekordy, milníky, rozvrhy, push | `sberTwitch()`, `sberKick()` |
 | `25 * * * *` | Herní katalog: Steam (slevy, top, nové, brzy, nejhranější + hodnocení hráčů), Epic (zdarma), GOG (trendy, slevy) – ≈33 požadavků. Navíc při každém hodinovém sběru uloží nejvyšší pozorovanou denní špičku top 10 hráčů do `hraci_den` | `sberKatalogu()` v `src/katalog.js` |

@@ -52,6 +52,12 @@ export async function apiRadar(env) {
       if (k.klic === "epic_zdarma" && od > ted - 7 * DEN) u.push({ typ: "zdarma", cas: iso(od), hra: h.nazev, do: h.do, odkaz: "/obchody", venku: h.url, obrazek: https(h.obrazek), druh: "oficialni", zdroj: "Epic Games Store" });
     }
   }
+  // Změny katalogu Xbox Game Pass za 7 dní (src/gamepass.js, 1× denně, oficiální seznamy Microsoftu pro CZ).
+  try {
+    const gz = await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'gamepass_zmeny'").first();
+    for (const z of (gz ? JSON.parse(gz.hodnota) : []).filter((x) => x.cas > ted - 7 * DEN).slice(0, 20))
+      u.push({ typ: "gamepass", podtyp: z.typ, cas: iso(z.cas), hra: z.hra, pc: !!z.pc, odkaz: "/radar?typ=gamepass", druh: "oficialni", zdroj: "Xbox Game Pass" });
+  } catch { /* nic */ }
   // Nejnižší ceny od začátku měření (počítá se každé 3 hodiny).
   const cr = await nactiKatalog(db, "cenovy_radar");
   for (const h of (cr?.hry || []).slice(0, 10)) u.push({ typ: "cena", cas: cr.cas, hra: h.nazev, cena: h.cena, puvodni: h.puvodni, sleva: h.sleva, mena: h.mena,

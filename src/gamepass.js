@@ -28,7 +28,7 @@ async function idsSeznamu(id) {
 export async function sestavGamePass(env) {
   const [pc, konzole] = await Promise.all([idsSeznamu(SIGLS.pc), idsSeznamu(SIGLS.konzole)]);
   const vse = [...new Set([...pc, ...konzole])].slice(0, 2000);
-  const nazvy = new Map();
+  const nazvy = new Map(), tituly = new Map(); // tituly = název pro zobrazení (2026-12-05, změny katalogu)
   for (let i = 0; i < vse.length; i += 20) {
     const davka = vse.slice(i, i + 20);
     try {
@@ -38,16 +38,41 @@ export async function sestavGamePass(env) {
       const d = await r.json();
       for (const p of d?.Products || []) {
         const t = p?.LocalizedProperties?.[0]?.ProductTitle;
-        if (p?.ProductId && t) nazvy.set(p.ProductId, normNazev(cistyNazevMs(t)));
+        if (p?.ProductId && t) { nazvy.set(p.ProductId, normNazev(cistyNazevMs(t))); tituly.set(p.ProductId, cistyNazevMs(t).slice(0, 120)); }
       }
     } catch { /* jedna dávka nevadí – zkusí se zítra */ }
   }
   const prevod = (ids) => [...new Set(ids.map((x) => nazvy.get(x)).filter(Boolean))].sort();
-  const data = { cas: Date.now(), pc: prevod(pc), konzole: prevod(konzole) };
+  const data = { cas: Date.now(), pc: prevod(pc), konzole: prevod(konzole), t: Object.fromEntries(tituly) };
   if (data.pc.length + data.konzole.length < 50) throw new Error(`Game Pass: málo názvů (${nazvy.size}) – neukládám`);
-  await env.DB.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES ('gamepass', ?, NULL)
-    ON CONFLICT(klic) DO UPDATE SET hodnota = excluded.hodnota`).bind(JSON.stringify(data)).run();
-  return { pc: data.pc.length, konzole: data.konzole.length };
+  // Změny katalogu (2026-12-05): porovnání ID produktů se včerejškem → „Nově v Game Passu“ / „Zmizelo z Game Passu“ v Herním radaru.
+  // Stejný jediný řádek navíc (gamepass_zmeny, 1 zápis denně). Při prvním běhu (bez starých ID) se nic nehlásí.
+  const zmeny = [];
+  try {
+    const st = await env.DB.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'gamepass'").first();
+    const old = st ? JSON.parse(st.hodnota) : null;
+    if (old?.t && Object.keys(old.t).length > 50) {
+      const pcSet = new Set(pc), stare = new Set(Object.keys(old.t));
+      const pribylo = [...tituly.keys()].filter((id) => !stare.has(id));
+      const zmizelo = [...stare].filter((id) => !vse.includes(id));
+      // Pojistka: výpadek části katalogu by vypadal jako stovky změn – takový den se nehlásí.
+      if (pribylo.length <= 60 && zmizelo.length <= 60) {
+        for (const id of pribylo) zmeny.push({ cas: data.cas, typ: "pribylo", hra: tituly.get(id), pc: pcSet.has(id) });
+        for (const id of zmizelo) zmeny.push({ cas: data.cas, typ: "zmizelo", hra: old.t[id] });
+      }
+    }
+  } catch { /* bez změn */ }
+  const dotazy = [env.DB.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES ('gamepass', ?, NULL)
+    ON CONFLICT(klic) DO UPDATE SET hodnota = excluded.hodnota`).bind(JSON.stringify(data))];
+  if (zmeny.length) {
+    let dosud = [];
+    try { const r = await env.DB.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'gamepass_zmeny'").first(); dosud = r ? JSON.parse(r.hodnota) : []; } catch { /* nic */ }
+    const seznam = [...zmeny, ...dosud].filter((z) => z.cas > data.cas - 30 * 86400e3).slice(0, 200);
+    dotazy.push(env.DB.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES ('gamepass_zmeny', ?, NULL)
+      ON CONFLICT(klic) DO UPDATE SET hodnota = excluded.hodnota`).bind(JSON.stringify(seznam)));
+  }
+  await env.DB.batch(dotazy);
+  return { pc: data.pc.length, konzole: data.konzole.length, zmeny: zmeny.length };
 }
 
 // Čtení pro stránky her (mezipaměť v instanci 1 h).
