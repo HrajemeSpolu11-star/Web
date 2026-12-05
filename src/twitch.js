@@ -291,7 +291,7 @@ export async function ziveTwitchPrimo(env) {
     if (!Array.isArray(d?.data)) throw new Error("Twitch vrátil neplatnou odpověď pro živé streamy");
     out.push(...d.data);
     kurzor = d.pagination?.cursor;
-    if (!kurzor || d.data.length < 100) break;
+    if (!kurzor || !d.data.length) break; // stránka mívá < 100 i když další jsou (2026-12-05)
   }
   return out.map((s) => ({ id: s.user_id, platforma: "twitch", login: s.user_login, jmeno: s.user_name, profilovka: null,
     zive_divaci: s.viewer_count || 0, zive_hra: s.game_name || "", zive_titulek: String(s.title || "").slice(0, 300), zive_zacatek: s.started_at || null,
