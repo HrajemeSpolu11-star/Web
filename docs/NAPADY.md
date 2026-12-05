@@ -38,3 +38,16 @@ Seřazeno podle toho, jak moc web odliší a kolik práce to dá. ✅ = hotovo.
 **Velké nové sekce:** Česká herní historie (časová osa), Mapa českých studií, Poběží mi to? (požadavky Steamu vs. sestava),
 Hry pro partu, Síň slávy české scény, Průvodce pro rodiče (PEGI). Doporučeno: historie + mapa studií jako sekce „Česká herní scéna“.
 **Pro testery:** tlačítko „Nahlásit chybu / nápad“ (mailto, bez zápisů) – čeká na rozhodnutí.
+
+
+## Probráno 4.–5. 12. 2026 (nerealizováno – NEnabízet znovu stejně)
+- **Z dat webu:** „Koupit teď, nebo počkat?“ (verdikt z ceny, výprodejů, Game Passu, češtiny, ProtonDB, patchů), Odkladoměr (historie odkladů vydání),
+  Hlídač rozporů ve zprávách (AI porovná, kde se weby liší), Zdraví hry (hráči + patche + scéna), Česká scéna 2026 v číslech (Wrapped).
+- **Nová data:** české recenze na Steamu (`language=czech`), česká herní historie z Wikidat.
+- **ChatGPT 25 nápadů (5. 12.):** dobré a zatím nevybrané – Databáze slibů/Odkladoměr, Detektor mrtvých her/Zdraví hry, „Co můžeme hrát spolu“
+  (průnik Steam knihoven party – jde díky `STEAM_API_KEY`). Nesmysly pro náš web: AI chatbot analytik, globální mapa, herní detektiv (rady na pády her),
+  encyklopedie postav, mapa herních světů, predikce budoucnosti, žebříček důvěryhodnosti studií, archiv delistovaných her.
+- **Stream / Puls:** hlas Azure TTS, Puls jako maskot i na webu (uvítací karta, prázdné stavy), okno „Puls hraje“ (vlastní minihra v overlay),
+  příkazy do chatu přes StreamElements `$(customapi)` (!zdarma, !slevy, !cestina), formát na výšku pro TikTok/Shorts, fotobankové záběry jako pozadí.
+- **Limity:** ukládat snímek streamera jen při změně (úspora ~½ zápisů Twitch/Kick).
+- ✅ Hotovo 4.–5. 12.: historie hráčů, achievementy, speedrun, esport, začínající streameři, Herní puls TV, navigace A + C.

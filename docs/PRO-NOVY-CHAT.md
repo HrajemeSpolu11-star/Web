@@ -4,7 +4,53 @@ Tento dokument vlož (nebo odkaž) na začátek nového chatu s AI. Obsahuje vš
 navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo rozhodnutí.**
 
 
-> **Stav 4. 12. 2026 (dopoledne) – PŘEČTI PRVNÍ, přepisuje starší údaje níže:**
+> **Stav 5. 12. 2026 (odpoledne) – PŘEČTI ÚPLNĚ PRVNÍ, přepisuje starší údaje níže (blok „Stav 4. 12.“ i sekce dál).**
+>
+> **Adresa a provoz**
+> - Web: **https://web.hernipuls.workers.dev** (od 5. 12.; Michal změnil podadresu účtu `hrajemespolu11` → `hernipuls`, stará adresa
+>   nefunguje a týká se všech 11 Workerů účtu). Vlastní doména zatím není – doporučena `hernipuls.cz` u VEDOSu (160 Kč/rok); Michal
+>   ji koupí sám, pak: Cloudflare → doména, NSSET u VEDOSu, custom domain pro Worker `web`, přesměrování z workers.dev, `SITE_URL`, nová vlastnost GSC.
+> - Google Search Console: ověřená stará adresa (soubor `/googled8b360c29b8c39fa.html`, NEMAZAT). Na novou adresu přidat novou vlastnost + sitemap.xml.
+> - Skutečné zápisy D1 (bez návštěvníků!): 4. 12. = 208 806/den, 5. 12. ~150 tis. → 4,5–6,3 mil./měsíc = 9–13 % z 50 mil. v ceně.
+>   74 % dělá sběr Twitch + Kick (snímky po 15 min). Návštěvníci hlavně čtou – i 10 000/den by zápisy zvedli jen o jednotky procent;
+>   rostly by požadavky Workeru (10 mil./měsíc v ceně, statické soubory zdarma) – odhad ~3 mil./měsíc. Úspora, kdyby bylo potřeba:
+>   ukládat snímek streamera jen při změně (nabídnuto, NErealizováno). Sběr na 30 min NEvracet (Michal chce 15).
+> - Groq: velký model ~15 % tokenů/den, záloha Cloudflare AI 0×. Přechod na vlastní server (VPS) Michalovi nedoporučen – limity jsou
+>   v cizích službách (Groq, speedrun.com, Twitch, Steam), ne v Cloudflaru; Hetzner v 2026 zdražil a omezuje nové servery.
+>
+> **Klíče (Cloudflare Secret)**: `GROQ_API_KEY`, `ADMIN_HESLO`, `TWITCH_CLIENT_SECRET`, `KICK_CLIENT_SECRET`, **`STEAM_API_KEY` a `PANDASCORE_TOKEN`
+> (oba vložil Michal 4. 12.)**. Azure (hlas pro Pulse) zatím ne.
+>
+> **Co přibylo 4.–5. 12. (podrobně CHANGELOG.md)**
+> 1. **Uvítací karta** – lidštější text („Ahoj! Všechno o hrách máš tady pohromadě.“ + 3 štítky + upřímná AI poznámka; jméno Michala tam NENÍ).
+> 2. **Navigace A + C** (schválil Michal): lišta **Domů · Novinky · Hry · Slevy · Streameři · Soutěže**, každá karta malé menu (`MENU_KARET`,
+>    `KARTA_SEKCE` v app.js); záložky pod nadpisy stránek se berou z menu karty (`hubHry`). Domů: **12 dlaždic** s živými čísly
+>    (Hry zdarma, Slevy, Kdo je živě, Vychází, Aktualizace, Stav serverů – při výpadku červeně, Esport, Speedrun + bývalé „Vyzkoušej“).
+>    Z Domů odebráno se souhlasem: řada 3 čísel v úvodu (počet zpráv je ve větě „Tep…“), pruh výpadku serverů, sekce „Vyzkoušej“.
+> 3. **Jedna stránka hry**: `/hra/…` přesměruje na `/databaze/<igdb_slug>`, když hru známe v databázi (canonical + mapa webu jen jednou).
+>    Co dnes hrát má svislé obaly ze Steamu (`library_600x900`). Kalendář a Co dnes hrát si nechaly tlačítka (malé plakáty by je odebraly).
+> 4. **Nová data**: historie počtu hráčů (top 100 Steamu po hodinách, `hraci_hodiny`, 90 dní – `GetNumberOfCurrentPlayers`, protože žebříček už
+>    neposílá „teď“), achievementy „kolik lidí hru dohrálo“ (jen když to výslovně říká popis achievementu), **čeští speedrunneři** `/speedrun`
+>    (každou hodinu 10 her po jedné – speedrun.com jinak vrací 420; zámek `speedrun_hod`), **esport** `/esport` (PandaScore, 109 týmů CZ/SK).
+> 5. **Začínající streameři** (5. 12., Michal: „nediskriminovat, povzbudit sdílení“): pás „Začínající streameři“ na Živě pod velkými –
+>    živí **do 15 diváků**, pořadí se denně zamíchá; stránka **`/zacinajici`** (záložka Začínající): průměrná denní špička za 14 dní ≤ 15,
+>    tabulky Kdo nejvíc roste / Nejpilnější / Nově u nás, sdílení jako obrázek. Výpočet 1× denně (`src/zacinajici.js`). Filtr „Malí (do 50)“ na Živě zůstal.
+> 6. **Herní puls TV** `/tv/` – overlay 1920×1080 pro OBS (`?pruhledne=1`, `?karta=N`), maskot **Puls** (žlutý robot s EKG pusou, BEZ sluchátek,
+>    jméno „Puls“, ne Pulsík), 13 bloků z dat webu (zprávy, zdarma, slevy, radar, nejhranější, kvíz vyšší/nižší, vydání, aktualizace, akce,
+>    historie, esport, speedrun, servery), obrázky her ze Steamu + rozmazané pozadí hry. Bez streamerů a bez cizích videí (DMCA).
+>    Další možné kroky: hlas Azure TTS (0,5 mil. znaků/měsíc zdarma), Puls jako maskot i na webu, okno „Puls hraje“ (vlastní minihra) – nic neschváleno.
+> 7. **AI články**: kontrola faktů vrací `{"chyby", "nejiste"}` – chyby blokují zveřejnění, nejisté jsou jen poznámka „ověřit:“
+>    (dřív hlásila i převyprávění a věci ze zkrácených zdrojů). Nově hlídá **kontext**: kdo co řekl, názor ≠ fakt, oznámeno ≠ vydáno,
+>    míchání nesouvisejících zpráv, přehnaný nadpis, čas, vlastní hodnocení AI; štítek platformy musí mít oporu v podkladech.
+> 8. **Opravy**: aktualizace her šly omylem na velký model a v adminu jako „Ostatní“ (štítek `ucel` byl u `db.batch`) – opraveno;
+>    hodinový speedrun držel starý 20h zámek – nový klíč.
+>
+> **Rozhodnutí Michala 4.–5. 12.**: 25 nápadů od ChatGPT zatím NE (polovinu web už má, část jsou nesmysly – vyhodnoceno v chatu 5. 12.).
+> Streamovat Herní puls TV jako automatický kanál – hlavně na akce; v názvu „automatický přehled“, hudba bez práv, žádné cizí trailery.
+> **Čeká na Michala**: GSC pro novou adresu, adresa v OBS (`…hernipuls.workers.dev/tv/`), doména, příjmení na `/soukromi`,
+> projít AI články s výtkami (např. „Co hrají redaktoři tento víkend“ – špatně přeložené „Knives Out-ish“, smíchané rubriky dvou webů).
+
+> **Stav 4. 12. 2026 (dopoledne) – starší, viz blok 5. 12. výše:**
 > - **Workers Paid** (5 $/měsíc, Michal zaplatil 4. 12.). Denní rozpočet zápisů D1 = `D1_DENNI_LIMIT` 1 500 000 (měsíc se vejde do
 >   50 mil. v ceně). Pojistky v procentech: 70 % úsporný sběr, 80 % stop formulářům, 90 % stop vedlejším Cronům.
 >   Spend limit Workers v Cloudflare = 1 $ (hlídá jen požadavky a CPU Workerů, NE D1 ani Workers AI).
@@ -13,7 +59,7 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
 > - **Měření spotřeby v adminu**: panel „Spotřeba limitů dnes“ (D1 zápisy, rozpis „Kdo dnes zapisoval“ po úlohách, Groq požadavky/tokeny,
 >   záloha, 7 dní). Data: `nastaveni.d1_zapisy_<UTC den>`, `d1_rozpis_<den>`, `ai_<den>`.
 > - **Nalezený žrout zápisů (4. 12.)**: `/api/zive` spouštěl sběr streamerů navíc každých 10 min (46 % zápisů). Teď jen záchrana po 35 min.
->   Sběr streamerů zase zapisuje každých 15 min (Paid). Odhad ~60–80 tis. zápisů/den.
+>   Sběr streamerů zase zapisuje každých 15 min (Paid). Odhad ~60–80 tis. zápisů/den. ⚠️ Skutečnost 4.–5. 12.: 150–210 tis./den (viz blok 5. 12.).
 > - **AI články**: k automatickému zveřejnění stačí 1 plný text + potvrzení druhým webem + kontrola faktů (rozhodnutí Michala 4. 12.);
 >   oficiální zdroj (PS Blog, Xbox Wire) s plným textem stačí sám (3. 12.). Výtky kontroly jsou česky.
 > - **Nové na webu 3.–4. 12.**: pruh „Právě teď“ s profilovkami streamerů (všechny stránky), barvy stránky hry podle obrázku hry.
@@ -66,7 +112,7 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
    - Profil (`/streamer/:platforma/:login`) – statistiky, graf, hry, rozvrh a klipy (Twitch), odkazy na sítě,
      oblíbení, upozornění „je živě“, porovnání (`/porovnat`).
 3. **AI web** – uvítací karta, štítek „AI web“, stránka `/o-webu`. Web se otevřeně hlásí jako dělaný AI.
-4. **AI psaní článků** – připravené (`src/psani.js`): 5 článků denně, kontrola faktů. **Aktuálně píše jen záložní
+4. **AI psaní článků** – ⚠️ zastaralé, od 4. 12. píše Groq (viz blok 5. 12.). Původně: připravené (`src/psani.js`): 5 článků denně, kontrola faktů. **Aktuálně píše jen záložní
    Cloudflare Workers AI** (bez klíče). Groq nefungoval (přihlášení do Groq konzole se zacyklilo).
    Probírané varianty: OpenRouter (zdarma 50 požadavků/den), Claude Haiku (placené, ~8 Kč/měsíc). Uživatel řekl „AI zatím necháme“.
 5. **Admin** `/admin` – editor článků, fronta ke schválení, správa streamerů (skrýt, ověřit, odkazy).
@@ -133,7 +179,7 @@ spojuje IGDB + Steam + GOG + Epic + naše měření (živí streameři, statisti
 „Sledovat hru“ s upozorněním (vydání, aktualizace, sleva, novinka) – **hotovo 2026-11-27** spolu s blokem „Moje hry“ na Domů,
 jedním ID hry (IGDB slug) přes celý web, chytrým hledáním s filtry, nákupním poradcem a analytikou žánrů a komunit (viz ARCHITEKTURA.md).
 
-## Navigace (od 2026-11-27)
+## Navigace (od 2026-11-27) – ⚠️ zastaralé, platí „Navigace od 4. 12. 2026“ níže
 Lišta: Domů, Novinky, Radar, Slevy, Kalendář, Aktualizace, Hry, Streameři (uživatel chtěl vytáhnout části Hry nahoru).
 Mobil: 5 ikon (Domů, Novinky, Radar, Hry, Streameři), třída `jen-pc` u ostatních. Vzhled „herní kanál“: banner `.kanal`
 s ikonou a barvou sekce na každé stránce, žádné pásy s viditelným posuvníkem.
@@ -146,8 +192,9 @@ Nápad na později: IsThereAnyDeal API (zdarma s klíčem) pro ceny v dalších 
 - Hlídač cen `/hlidac`, Má to češtinu? `/cestina` (src/hlidac.js), karty ke sdílení (public/og, tools/og-obrazky.py, canvas v app.js).
 
 - Jazyky CZ/SK/EN: `public/js/jazyk.js` překládá rozhraní na stránce (obsah ne). Nové texty doplňovat do jeho slovníku.
+  (Od 12/2026 je slovník v `public/js/jazyk-preklad.js` – SLOVNIK a FRAZE; `jazyk.js` ho načte jen pro SK/EN.)
 - Stav systému a deník AI `/stav` (src/denik.js), PWA (manifest, sw.js offline), 404.
-- Doménu uživatel řeší sám, až bude web hotový – nepřipomínat.
+- Doménu uživatel řeší sám, až bude web hotový – nepřipomínat. (4.–5. 12. se na doménu ptal sám – doporučeno `hernipuls.cz` u VEDOSu.)
 
 ## Rozpracované / další možné kroky
 - Vlastní doména → Cloudflare Access pro admin (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` ve `wrangler.jsonc`).
@@ -159,6 +206,7 @@ Nápad na později: IsThereAnyDeal API (zdarma s klíčem) pro ceny v dalších 
 - Krátké odpovědi, kroky s přesnými názvy tlačítek (je na mobilu, často posílá screenshoty).
 - Když něco nastavuje v Cloudflare, ať pošle screenshot a ověř podle něj.
 - Na web `workers.dev` se z prostředí AI nedá přistoupit (proxy blokuje) – stav ověřuj přes screenshot `/api/stav`.
+  (5. 12.: nástroj WebFetch titulní stránku `web.hernipuls.workers.dev` načetl; `/api/…` blokuje robots.txt. Spolehlivější je D1 přes konektor.)
   Od 4. 12. lze místo toho číst D1 přes konektor Cloudflare (jen čtení) – např. `SELECT klic, hodnota FROM nastaveni WHERE klic LIKE 'd1_%'`.
 - Michal chce nejdřív návrh, pak nasazení; u nápadů chce opravdu nové věci (neopakovat už nabídnuté – viz `docs/NAPADY.md`).
 
@@ -222,7 +270,7 @@ Nápad na později: IsThereAnyDeal API (zdarma s klíčem) pro ceny v dalších 
 ## Nová data (4. 12. 2026) – přání Michala
 - Schváleno a hotovo: **historie počtu hráčů** (top 100 Steamu po hodinách, graf na stránce hry), **kolik lidí hru dohrálo**
   (achievementy Steamu; „dohrání“ jen podle výslovného popisu achievementu), **čeští speedrunneři** (`/speedrun`), **esport českých týmů** (`/esport`).
-- Čeká na Michala: Secret `PANDASCORE_TOKEN` (bez něj je `/esport` prázdný) a ověřit/nastavit `STEAM_API_KEY` (bez něj achievementy bez názvů). Návod v `docs/NASTAVENI.md`.
+- ~~Čeká na Michala: Secret `PANDASCORE_TOKEN` a `STEAM_API_KEY`~~ – oba vloženy 4. 12. odpoledne, esport i názvy achievementů běží.
 - Zamítnuté zdroje: ceny PlayStation Store / Nintendo eShop / Alza / Heureka (nemají oficiální API, scraping porušuje podmínky).
 - Další nabídnuté, zatím nevybrané: české recenze na Steamu (language=czech), česká herní historie z Wikidat; nápady „Koupit teď, nebo počkat?“,
   Odkladoměr, Hlídač rozporů ve zprávách, Zdraví hry, Česká scéna 2026 v číslech.
@@ -230,7 +278,7 @@ Nápad na později: IsThereAnyDeal API (zdarma s klíčem) pro ceny v dalších 
 ## Navigace od 4. 12. 2026 (varianty A + C, schválil Michal)
 - Lišta: Domů · Novinky · Hry · Slevy · Streameři · Soutěže. Každá karta má malé menu (`MENU_KARET` v `public/js/app.js`),
   zvýraznění karty podle stránky `KARTA_SEKCE`. Nová stránka = přidat ji do `MENU_KARET` i `KARTA_SEKCE` (+ případně `SKUPINY_HER` pro rozcestník).
-- Domů má pod úvodem 8 dlaždic s živými čísly (`dlazdiceDomu`). Návrhy ChatGPT (25 nápadů) Michal zatím nechce – vyhodnocení v chatu 4. 12.
+- Domů má pod úvodem 8 dlaždic s živými čísly (`dlazdiceDomu`) – od 4. 12. odpoledne 12 (přibyla sekce „Vyzkoušej“). Návrhy ChatGPT (25 nápadů) Michal zatím nechce – vyhodnocení v chatu 4. 12.
 
 ## Herní puls TV a maskot Puls (4. 12. 2026)
 - `/tv/` = overlay pro OBS (Michal chce automatický kanál s daty webu, bez streamerů, bez cizích videí). Maskot se jmenuje **Puls** (ne Pulsík),

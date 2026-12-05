@@ -18,7 +18,7 @@ Logy: Cloudflare → Workers & Pages → web → **Logs** (observability je zapn
 | Kick nic nevrací | `kick.nastaveno` false nebo chyba tokenu – zkontroluj `KICK_CLIENT_SECRET`. |
 | Počty sledujících „–“ | Kick je přes API nedává; u Twitche se doplňují postupně (15 kanálů na běh). |
 | České novinky chybí | Zkontroluj v `/api/stav` zdroje s `jazyk: cs`. Pokud web změnil adresu RSS, oprav ji v `src/zdroje.js` a dej zdroji nové `id` (staré chyby by ho blokovaly). |
-| D1 „daily limit exceeded“ / streameři zmizí odpoledne | Vyčerpaný denní limit 100 000 zapsaných řádků (reset 01:00). Kolik se dnes zapsalo, ukazuje deník na `/stav` („Zápisy do databáze dnes“). Nad 55 000 se sám zapne úsporný režim (`USPORA_OD` v `src/prehled.js`); rytmus zápisů je v `rytmusZapisu()`. Živý seznam `/api/zive` jde i bez zápisů (přímo z Twitche/Kicku). Trvalé řešení: Workers Paid (5 $/měs.). Proměnná `MIN_STATISTIKY` už neexistuje. |
+| D1 „daily limit exceeded“ / streameři zmizí odpoledne | Vyčerpaný denní limit zapsaných řádků (Free 100 000; od 4. 12. Paid = `D1_DENNI_LIMIT` 1 500 000; reset 01:00). Kolik se dnes zapsalo, ukazuje deník na `/stav` („Zápisy do databáze dnes“). Nad 55 000 se sám zapne úsporný režim (`USPORA_OD` v `src/prehled.js`); rytmus zápisů je v `rytmusZapisu()`. Živý seznam `/api/zive` jde i bez zápisů (přímo z Twitche/Kicku). Trvalé řešení: Workers Paid (5 $/měs.). Proměnná `MIN_STATISTIKY` už neexistuje. |
 | Admin „Přístup odepřen“ | Zkontroluj Secret `ADMIN_HESLO` a přihlášení jménem `admin`; pokud používáš Cloudflare Access, ověř také jeho JWT nastavení (viz `NASTAVENI.md`). |
 | Upozornění nechodí na iPhonu | iOS podporuje web push jen u webu přidaného na plochu. |
 
@@ -54,7 +54,7 @@ Logy: Cloudflare → Workers & Pages → web → **Logs** (observability je zapn
   (bere 0) – je to hlavní funkce webu a má vlastní ochranu.
 - Rate-limit bindingy: `LIMIT_ZAPIS` (formuláře, hesla do adminu) při chybě odmítá; `LIMIT_DRAHE` (stránky her, hledání) při chybě pustí
   dál, aby výpadek limitu nezablokoval web.
-- Kontrola stavu: `/stav` → řádek Twitch/Kick „Zápisy do databáze dnes: celkem X ze 100 000 (z toho sběr streamerů Y)“.
+- Kontrola stavu: `/stav` → řádek Twitch/Kick „Zápisy do databáze dnes: celkem X ze 100 000 (z toho sběr streamerů Y)“. Od 4. 12. přehlednější: admin → „Spotřeba limitů dnes“ (rozpočet 1 500 000, rozpis podle úloh, AI).
 
 
 ## Spotřeba limitů v adminu (od 2026-12-04)

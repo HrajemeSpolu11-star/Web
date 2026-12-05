@@ -64,3 +64,5 @@ Twitch ID hry (z /streams), páruje klipy ke hře.
   Hry = top 100 Steam žebříčku, počet hráčů přes GetNumberOfCurrentPlayers (Cron obchodů, 100 řádků/h), drží se 90 dní (úklid 1× denně ve 3:xx UTC). Jen primární klíč, žádný index navíc.
 - **`hra_info` klíč `ach-<appid>`** – achievementy hry (procenta + názvy, mezipaměť 7 dní, `src/achievementy.js`).
 - **`katalog` klíče `speedrun`** (čeští speedrunneři, 1× denně) a **`esport`** (zápasy týmů CZ/SK, každou hodinu, jen s `PANDASCORE_TOKEN`).
+- **`katalog` klíč `zacinajici`** (od 5. 12. 2026, `src/zacinajici.js`) – denní přehled začínajících streamerů (rostou / nejpilnější / noví).
+- **`nastaveni` zámky** `speedrun_hod` (50 min, od 4. 12. večer; starý `speedrun_beh` už se nepoužívá) a `zacinajici_beh` (20 h).

@@ -18,8 +18,8 @@
 | `DISCORD_WEBHOOK_URL` | Oznámení nových článků na Discord | nenastaveno (nepovinné) |
 | `ADMIN_EMAIL` | Dodatečná kontrola e-mailu v adminu | nepovinné |
 | `ADMIN_HESLO` | Přihlášení do adminu heslem, dokud není Cloudflare Access (aspoň 16 znaků) | nastaveno (3. 12. 2026) |
-| `STEAM_API_KEY` | Knihovna her ve wishlistu + **názvy a popisy achievementů** na stránce hry (od 4. 12. 2026; bez něj jen počet a rozložení) | zjistit / nastavit |
-| `PANDASCORE_TOKEN` | **Esport** – zápasy českých a slovenských týmů (`/esport`, od 4. 12. 2026); bez něj se sekce nenačítá | nenastaveno |
+| `STEAM_API_KEY` | Knihovna her ve wishlistu + **názvy a popisy achievementů** na stránce hry (od 4. 12. 2026; bez něj jen počet a rozložení) | ✅ nastaveno 4. 12. |
+| `PANDASCORE_TOKEN` | **Esport** – zápasy českých a slovenských týmů (`/esport`, od 4. 12. 2026); bez něj se sekce nenačítá | ✅ nastaveno 4. 12. |
 | `ANKETA_SUL` | Tajná sůl pro otisk IP v anketě | nepovinné – bez něj se sůl vygeneruje sama a uloží do D1 |
 
 ## Twitch aplikace
@@ -72,3 +72,10 @@ Michal připojil „Cloudflare Developer Platform“ – AI vidí Workery a mů�
   (po koupi domény klidně ta nová) → zaškrtnout souhlas → **Register** → zkopírovat klíč → Cloudflare Secret `STEAM_API_KEY`.
 - **PANDASCORE_TOKEN** (bezplatný tarif, bez karty): https://app.pandascore.co/signup → po registraci **Dashboard** → zkopírovat
   **API token** → Cloudflare Secret `PANDASCORE_TOKEN`. Bez klíče se Cron esportu vůbec nespouští.
+
+## Adresa webu (od 5. 12. 2026)
+- Podadresa účtu Cloudflare je `hernipuls.workers.dev` (dřív `hrajemespolu11.workers.dev`) → web `https://web.hernipuls.workers.dev`.
+  Změna: Workers & Pages → Subdomain → Change. Stará adresa po změně nefunguje vůbec (bez přesměrování) a změna se týká všech Workerů účtu.
+- Po změně adresy upravit: `SITE_URL` ve `wrangler.jsonc`, adresu v OBS (`…/tv/`), Google Search Console (nová vlastnost), Steam API klíč
+  (Domain Name je jen informativní – klíč funguje dál).
+- Hlas pro maskota Puls (plán, neschváleno): Azure AI Speech, tarif Free F0 = 0,5 mil. znaků neuronového hlasu měsíčně; klíč by šel do Secretu.

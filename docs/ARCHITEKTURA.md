@@ -24,7 +24,7 @@ návštěvník →│ statické soubory (public/)   ← servíruje Cloudflare As
 | `25 * * * *` | Herní katalog: Steam (slevy, top, nové, brzy, nejhranější + hodnocení hráčů), Epic (zdarma), GOG (trendy, slevy) – ≈33 požadavků. Navíc při každém hodinovém sběru uloží nejvyšší pozorovanou denní špičku top 10 hráčů do `hraci_den` | `sberKatalogu()` v `src/katalog.js` |
 | `40 * * * *` | Videa z YouTube RSS (8 kanálů), Twitch klipy (8 streamerů), ceny her (≤3 × 100) a čeština (12 her) + upozornění hlídače – ≈34 požadavků | `sberObsahu()` v `src/obsah.js`, `sberHlidace()` v `src/hlidac.js` |
 
-**Všech 5 Cronů je obsazeno.** Další pravidelná úloha se musí přidat do některého stávajícího běhu.
+**Všech 5 Cronů je obsazeno.** (Na Paid by šlo přidat další Crony; nové úlohy se zatím dál přidávají do stávajících běhů – hlavně Cron psaní `7 * * * *` se zámky.) Další pravidelná úloha se musí přidat do některého stávajícího běhu.
 
 Navíc: když návštěvník otevře `/api/zive`, `/api/streameri` nebo `/api/hry` a poslední sběr je starší než 10 min,
 spustí se sběr hned na pozadí (`sberTwitchPokudStary`, zámek `nastaveni.twitch_zamek`).
@@ -41,6 +41,7 @@ spustí se sběr hned na pozadí (`sberTwitchPokudStary`, zámek `nastaveni.twit
 Kick je jednodušší: nejdřív Livestreams V2 (`/public/v2/livestreams`, cursor, max. 2 stránky), při chybě V1 `/livestreams?language=cs&limit=100` (řazení podle diváků + podle začátku), profily `/channels?slug=…` (25 na běh). Kick API nevrací sledující.
 
 ## Rozpočet limitů (Free plán) – hlídat při změnách!
+> ⚠️ Od 4. 12. 2026 je web na **Workers Paid** (viz „Limity a náklady“ a doplnění 5. 12. dole): D1 50 mil. zápisů/měsíc v ceně, denní rozpočet `D1_DENNI_LIMIT` 1 500 000, CPU až 30 s, víc podrequestů. Čísla v této sekci platí pro návrat na Free.
 - **Podrequesty (fetch) na běh: max 50.** Twitch běh: token (≤1) + streamy (≤6) + users (1) + followers (15) + schedule (5) + push (≤10) ≈ 38.
 - **CPU 10 ms na běh** – parsování je lehké, čekání na síť se nepočítá.
 - **D1 zápisy ~100 tis. řádků/den.** Sběr ukládá živý stav všech kanálů; denní statistiky se v běžném režimu sbírají pro všechny streamy. Při úsporném režimu (nad `USPORA_OD = 55 000`) se statistické snímky a hodiny u her ukládají jen pro streamy se 3+ diváky. `MIN_STATISTIKY` se už nepoužívá.
@@ -286,7 +287,7 @@ Když se tam objeví, rozložit úlohy Cronu `7` podle sudé/liché hodiny.
 ## Rytmus sběru streamerů (stav 2026-12-04)
 - `rytmusZapisu` (`src/prehled.js`): na Paid (rozpočet > 100 000) plný stav i statistiky v každém 15min běhu, minuty max. 20/běh.
   Na Free úsporně: plný stav po 30 min, statistiky po hodině.
-- Odhad zápisů: Twitch + Kick ~2 000/h, obsah ~700/h, ostatní stovky → ~60–80 tis./den.
+- Odhad zápisů: Twitch + Kick ~2 000/h, obsah ~700/h, ostatní stovky → ~60–80 tis./den. ⚠️ Skutečnost 4.–5. 12. (Paid, sběr 15 min, nová data): 150–210 tis./den, z toho 74 % Twitch + Kick.
 
 ## Odebráno: 3D Město (2026-12-04)
 - Stránka `/mesto` (Three.js) byla na webu 3.–4. 12.; na přání Michala odebrána. Archiv a postup vrácení: `tools/mesto/README.md`.
@@ -318,7 +319,7 @@ Když se tam objeví, rozložit úlohy Cronu `7` podle sudé/liché hodiny.
   vyřazeny obtížnosti, časy, multiplayer). Když žádný takový není, ukáže se jen „Achievementy“ bez tvrzení o dohrání.
 - **Čeští speedrunneři** (`src/speedrun.js`, `/speedrun`): speedrun.com API v1 neumí hledat podle země → pevný seznam her `HRY_SPEEDRUN`
   (české hry + populární speedrunové), u každé `records?top=100&scope=full-game&embed=players,category`, filtr `location.country.code` CZ/SK.
-  1× denně (Cron psaní, zámek `speedrun_beh` 20 h), ~45 požadavků, 1 zápis (`katalog.speedrun`). ID her se pamatují. Twitch účet z profilu
+  ⚠️ Od 4. 12. večer: každou hodinu 10 her po jedné s pauzou 1,5 s (speedrun.com vracel 420), zámek `speedrun_hod` 50 min, při odmítnutí konec běhu. Původně: 1× denně (Cron psaní, zámek `speedrun_beh` 20 h), ~45 požadavků, 1 zápis (`katalog.speedrun`). ID her se pamatují. Twitch účet z profilu
   speedrun.com se propojí s naším streamerem. Hry, které se na speedrun.com nenajdou podle přesného názvu, hlásí deník AI.
 - **Esport** (`src/esport.js`, `/esport`): PandaScore (bezplatný tarif Fixtures, 1 000 požadavků/h). Týmy `filter[location]=CZ|SK` (1× denně),
   zápasy `running`/`upcoming`/`past` (30 dní) s `filter[opponent_id]` → každou hodinu ~3 požadavky, 1 zápis (`katalog.esport`).
@@ -330,3 +331,20 @@ Když se tam objeví, rozložit úlohy Cronu `7` podle sudé/liché hodiny.
   esport, clanky, radar, vyssi-nizsi, vyroci, akce, servery, speedrun) – každé kolo načte data znovu, 1× za 6 h `location.reload()`.
 - Maskot **Puls** = inline SVG, animace jen CSS (třídy `mluvi`, `radost`, `premysli`, `ukazuje` na `#robot`). Žádné zápisy, žádné streamery.
 - Plán: hlas (Azure TTS, 0,5 mil. znaků/měsíc zdarma, každý text namluvit jednou a uložit), Puls jako maskot i na webu.
+
+## Doplněno 5. 12. 2026
+- **Historie hráčů**: žebříček `GetMostPlayedGames` už neposílá `concurrent_in_game` → `hraciTed()` v `src/hraci.js` zjistí počet hráčů
+  přes `ISteamUserStats/GetNumberOfCurrentPlayers` (100 požadavků/h po 20 najednou, v Cronu obchodů).
+- **Začínající streameři** (`src/zacinajici.js`, `/zacinajici`, `/api/zacinajici`): 1× denně v Cronu psaní (zámek `zacinajici_beh` 20 h)
+  přečte `streameri` (předvýběr max_divaku ≤ 225) a `snimky` za 14 dní; začínající = průměrná denní špička ≤ `HRANICE` (15).
+  Tabulky: rostou (7 dní vs. 7 dní před tím, aspoň 2 dny vysílání v obou), pilni (hodiny), novi (`prvni_videno` za 7 dní). 1 zápis `katalog.zacinajici`.
+  Pás na Živě (`pasZacinajicich` v app.js): živí do 15 diváků mimo top 24, pořadí podle denního hashe (spravedlivé střídání).
+- **Kontrola faktů AI článků** (`SYSTEM_KONTROLA` v `src/psani.js`): odpověď `{"chyby":[], "nejiste":[]}`; chyby (rozpor, vymyšlený údaj,
+  špatný překlad, reklama/pokyny + kontext: přisouzení, názor vs. fakt, oznámeno vs. vydáno, míchání zpráv, přehnaný nadpis, čas, hodnocení AI)
+  blokují zveřejnění, nejisté jen poznámka „ověřit:“. Bez AI navíc: štítek platformy musí mít oporu v podkladech (regex `OPORA`).
+  Pozor: kontrola dostává podklady zkrácenější než pisatel (článek + podklady se musí vejít do 8 000 tokenů/min Groqu).
+- **Účely AI**: každé volání `zeptejSe` musí mít `{ ucel }` (clanky, preklady, patche, ranni) – jinak jde do „jine“ a na velký model.
+- **Herní puls TV**: obrázky her – karta `library_hero`, fronta `library_600x900`, pozadí = rozmazaný obrázek aktuální hry; zprávy berou
+  obrázek z článku (`clanky[].obrazek` podle `ranni.body[].clanek`).
+- **Jedna stránka hry**: `/hra/:slug` a `/hra/steam/:id` → klient přepíše adresu na `/databaze/<igdb_slug>` (`history.replaceState`), server
+  dává canonical (`m.kanon` v `seo.js`), mapa webu má každou adresu jen jednou.

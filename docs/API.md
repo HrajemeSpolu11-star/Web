@@ -92,3 +92,8 @@ Tělo `{endpoint, steam_id, nazev, cil}` (cil = cílová cena v Kč, null = jak�
 | `GET /api/speedrun` | Čeští a slovenští speedrunneři ze speedrun.com (záznamy: hráč, země, hra, kategorie, místo, čas, video, propojení se streamerem). |
 | `GET /api/esport` | Zápasy českých a slovenských týmů z PandaScore: `zive`, `pristi`, `vysledky`, `tymy`, `zapnuto` (je klíč). |
 | `GET /api/hra/:slug`, `/api/hra-steam/:id` | Navíc `pas.hraci` (historie počtu hráčů: `hodiny` 48 h, `dny` max/průměr 90 dní, `rekord`) a `pas.achievementy` (`celkem`, `prumer`, `pasma`, `nejvzacnejsi`, `nejcastejsi`, `dohrani`). |
+
+## Nové (2026-12-05)
+| Endpoint | Popis |
+|---|---|
+| `GET /api/zacinajici` | Začínající streameři (průměrná denní špička ≤ 15): `rostou`, `pilni`, `novi`, `aktivnich`, `hranice`, `cas`. Počítá se 1× denně. |

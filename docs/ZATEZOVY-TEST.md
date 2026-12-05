@@ -1,4 +1,5 @@
 # Zátěžový a stres test – 2026-11-27
+> ⚠️ Poznámka 5. 12. 2026: web je od 4. 12. na Workers Paid (10 mil. požadavků/měsíc v ceně, CPU až 30 s) – limity uvedené níže jsou z doby Free plánu.
 
 ## Jak se testovalo
 - **Kde:** přesná kopie webu lokálně ve `wrangler dev` (engine workerd jako na Cloudflare) s lokální D1. Ostrý web se

@@ -11,6 +11,14 @@
 
 
 
+## 2026-12-05 – dokumentace: kompletní přehled pro nový chat a kontrola dokumentů
+
+- `docs/PRO-NOVY-CHAT.md`: nový úvodní blok „Stav 5. 12. 2026“ (adresa, skutečné zápisy, klíče, vše nové 4.–5. 12., rozhodnutí, co čeká na Michala);
+  zastaralá místa jen označena ⚠️ (navigace z 27. 11., AI psaní přes Workers AI, odhad zápisů, jazykový slovník, klíče esport/Steam), nic nesmazáno.
+- README (nové funkce), NASTAVENI (klíče Steam a PandaScore ✅, změna adresy, Azure jako plán), ARCHITEKTURA (doplnění 5. 12.: hráči přes
+  GetNumberOfCurrentPlayers, začínající, kontrola faktů, účely AI, TV obrázky, jedna stránka hry; poznámky k Free číslům a speedrunu),
+  API (`/api/zacinajici`), DATABAZE (katalog zacinajici, zámky), NAPADY (probráno 4.–5. 12.), PROVOZ a ZATEZOVY-TEST (poznámky k Paid).
+
 ## 2026-12-05 – začínající = do 15 diváků (Michal)
 
 - Pás na Živě: jen streamy s nejvýš 15 diváky (dřív 50). Stránka `/zacinajici`: začínající = průměrná denní špička diváků za 14 dní
