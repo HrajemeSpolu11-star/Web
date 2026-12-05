@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-05 – Studia: opravy zdrojů, 16 nových studií, obrázky u oznámení ze Steamu
+
+- Opraveno: Bethesda (kanál se jmenuje „Bethesda Softworks“ – kontrola ho odmítala), EA (`@EA` patří cizímu kanálu → `@ElectronicArts`,
+  ověřuje se podle jména), blog SCS (Atom z Bloggeru bez použitelných odkazů → `?alt=rss`).
+- Nově zahraniční: Activision, Bungie, Epic Games, Square Enix, Bandai Namco, HoYoverse, Remedy, Hello Games, Digital Extremes,
+  Grinding Gear Games, Embark, Team Cherry, Re-Logic, Ghost Ship Games; české: Beat Games, MADFINGER Games. Celkem 40 studií.
+- Sběr 3 studia na běh (každé ≈ jednou za 3,5 h). Oznámení ze Steamu mají obrázek hry (i starší záznamy). Vlajky CN, FI, CA, NZ, DK, AU.
+
 ## 2026-12-05 – Oprava: Twitch sběr viděl jen první stránku živých streamů
 
 - `src/twitch.js`: stránkování končilo, když Twitch vrátil méně než 100 streamů na stránku (to dělá běžně, i když další stránky jsou).

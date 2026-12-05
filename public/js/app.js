@@ -1969,7 +1969,7 @@
   }
 
   // Studia
-  const VLAJKY = { CZ: "🇨🇿", US: "🇺🇸", JP: "🇯🇵", PL: "🇵🇱", FR: "🇫🇷", SE: "🇸🇪", BE: "🇧🇪", KR: "🇰🇷", GB: "🇬🇧" };
+  const VLAJKY = { CZ: "🇨🇿", US: "🇺🇸", JP: "🇯🇵", PL: "🇵🇱", FR: "🇫🇷", SE: "🇸🇪", BE: "🇧🇪", KR: "🇰🇷", GB: "🇬🇧", CN: "🇨🇳", FI: "🇫🇮", CA: "🇨🇦", NZ: "🇳🇿", DK: "🇩🇰", AU: "🇦🇺" };
   async function strankaStudia() {
     nastavTitulek("Herní studia a platformy – novinky a trailery");
     const f = new URLSearchParams(location.search).get("f") || "vse";
