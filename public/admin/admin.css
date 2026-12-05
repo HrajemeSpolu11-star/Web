@@ -66,3 +66,7 @@
 .tv-ted{color:var(--accent);font-size:.85em}
 .tv-k{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px}
 .tv-k.skryta span{text-decoration:line-through;opacity:.6}
+/* Oprava 2026-12-05: řádky režie vedle sebe (adm-form je sloupec), tlačítka nelepit dolů */
+.adm-form.tv-radek{flex-direction:row;align-items:flex-end}
+.tv-tlacitka{position:static}
+.tv-tlacitka .adm-btn{flex:0 1 auto}

@@ -153,3 +153,5 @@ body.pruhledne .pozadi{display:none}
 @keyframes blik{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){.karta-stitek.mimoradne{animation:none}}
 .lista-pas span.vlastni{color:var(--zluta);font-weight:700}
+/* Oprava 2026-12-05: display:flex přebíjel atribut hidden → přestávka a připnutí byly vidět pořád. */
+.pauza[hidden],.pripnuto[hidden]{display:none}

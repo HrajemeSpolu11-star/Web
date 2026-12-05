@@ -8,6 +8,11 @@
 
 ---
 
+## 2026-12-05 – Oprava: TV ukazovala „Hned jsme zpět“ i bez přestávky
+
+- `public/tv/tv.css`: `display:flex` přebíjel atribut `hidden` → obrazovka přestávky a prázdné připnutí byly vidět pořád. Doplněno `[hidden]{display:none}`.
+- `public/admin/admin.css`: řádky Režie TV (Puls řekne, pruh, připnutí) vedle sebe a přes celou šířku, tlačítka se nelepí dolů.
+
 ## 2026-12-05 – Herní puls TV jen pro OBS (tajná adresa)
 
 - `/tv/` už není veřejná: jde přes Worker (`tvStranka` v `src/tv.js`) a bez klíče vrací 404. Klíč se jednou vygeneruje do `nastaveni.tv_klic`,
