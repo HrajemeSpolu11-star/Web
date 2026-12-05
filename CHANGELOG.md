@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-05 – oprava dokumentace podle auditu (bez změny funkcí)
+
+- `wrangler.jsonc`: vysvětlivka k `PUBLIKOVAT` vrácena na svůj řádek (byla omylem u `D1_DENNI_LIMIT`); poznámka o Cronech podle tarifu Paid. Jen komentáře.
+- `docs/DATABAZE.md`: speedrun běží každou hodinu (ne 1× denně); doplněno 14 tabulek, které dokument neznal, s označením rostoucích (kvůli zákazu indexů).
+- `docs/API.md`: doplněno 7 veřejných adres (`anketa`, `co-hrat`, `hitparada`, `zprava`, `nove-cesky`, `srovnani`, `vyssi-nizsi`).
+- `docs/ARCHITEKTURA.md`, `docs/PRO-NOVY-CHAT.md`: 21 RSS zdrojů (ne 19), Crony podle Paid, záchranný sběr streamerů po 35 min (ne 10).
+- `docs/NAPADY.md`: ✅ u hotových nápadů v horním seznamu, aby se nenabízely znovu.
+
 
 
 

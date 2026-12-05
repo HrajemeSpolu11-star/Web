@@ -97,3 +97,14 @@ Tělo `{endpoint, steam_id, nazev, cil}` (cil = cílová cena v Kč, null = jak�
 | Endpoint | Popis |
 |---|---|
 | `GET /api/zacinajici` | Začínající streameři (průměrná denní špička ≤ 15): `rostou`, `pilni`, `novi`, `aktivnich`, `hranice`, `cas`. Počítá se 1× denně. |
+
+## Další adresy (doplněno 5. 12. 2026 podle `src/index.js`)
+| Metoda a cesta | Popis |
+|---|---|
+| `GET /api/anketa`, `POST /api/anketa` | Anketa týdne; hlasování je veřejný zápis (limit `LIMIT_ZAPIS` + rezervace rozpočtu D1) |
+| `GET /api/co-hrat?n=…` | Co hrát (i s přáteli – počet hráčů `n`) |
+| `GET /api/hitparada` | Týdenní hitparáda her |
+| `GET /api/zprava` | Měsíční zpráva o české scéně |
+| `GET /api/nove-cesky` | Hry, které nově dostaly češtinu |
+| `GET /api/srovnani?ids=…` | Srovnávač her (`/porovnat-hry`) |
+| `GET /api/vyssi-nizsi` | Data pro denní minihru Vyšší, nebo nižší? |

@@ -18,15 +18,15 @@ návštěvník →│ statické soubory (public/)   ← servíruje Cloudflare As
 ## Plánované úlohy (Cron, UTC) – `wrangler.jsonc`
 | Cron | Co dělá | Kód |
 |---|---|---|
-| `*/15 * * * *` | RSS novinky (10 z 19 zdrojů na běh, každý ≈ 30 min; vypnutý zdroj se zkusí znovu po 24 h) + studia a platformy (2 na běh) | `sber()` v `src/sber.js`, `sberStudii()` v `src/studia.js` |
+| `*/15 * * * *` | RSS novinky (10 z 21 zdrojů na běh, každý ≈ 30 min; vypnutý zdroj se zkusí znovu po 24 h) + studia a platformy (2 na běh) | `sber()` v `src/sber.js`, `sberStudii()` v `src/studia.js` |
 | `7 * * * *` | AI psaní (jen v hodinách `HODINY`, max `CLANKU_DENNE`), ranní přehled, kalendář + výročí, aktualizace her (seznam + AI shrnutí), **trendy a cenový radar (každé 3 h)** | `napisClanek()`, `generujRanni()`, `sberVydani()`, `sestavTrendy()` … |
 | `5,20,35,50 * * * *` | Twitch + Kick streameři, rekordy, milníky, rozvrhy, push | `sberTwitch()`, `sberKick()` |
 | `25 * * * *` | Herní katalog: Steam (slevy, top, nové, brzy, nejhranější + hodnocení hráčů), Epic (zdarma), GOG (trendy, slevy) – ≈33 požadavků. Navíc při každém hodinovém sběru uloží nejvyšší pozorovanou denní špičku top 10 hráčů do `hraci_den` | `sberKatalogu()` v `src/katalog.js` |
 | `40 * * * *` | Videa z YouTube RSS (8 kanálů), Twitch klipy (8 streamerů), ceny her (≤3 × 100) a čeština (12 her) + upozornění hlídače – ≈34 požadavků | `sberObsahu()` v `src/obsah.js`, `sberHlidace()` v `src/hlidac.js` |
 
-**Všech 5 Cronů je obsazeno.** (Na Paid by šlo přidat další Crony; nové úlohy se zatím dál přidávají do stávajících běhů – hlavně Cron psaní `7 * * * *` se zámky.) Další pravidelná úloha se musí přidat do některého stávajícího běhu.
+**Crony: 5 běhů** (na Free strop; od 4. 12. Paid). (Na Paid by šlo přidat další Crony; nové úlohy se zatím dál přidávají do stávajících běhů – hlavně Cron psaní `7 * * * *` se zámky.) Další pravidelná úloha se musí přidat do některého stávajícího běhu.
 
-Navíc: když návštěvník otevře `/api/zive`, `/api/streameri` nebo `/api/hry` a poslední sběr je starší než 10 min,
+Navíc: když návštěvník otevře `/api/zive`, `/api/streameri` nebo `/api/hry` a poslední sběr je starší než 35 min (jen záchrana, když Cron vynechal – od 4. 12., dřív 10 min a zdvojnásobovalo zápisy),
 spustí se sběr hned na pozadí (`sberTwitchPokudStary`, zámek `nastaveni.twitch_zamek`).
 
 ## Sběr streamerů (jeden běh Twitch)

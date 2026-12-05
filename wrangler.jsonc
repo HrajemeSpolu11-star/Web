@@ -42,16 +42,16 @@
   // Záložní AI model (Cloudflare Workers AI).
   "ai": { "binding": "AI" },
 
-  // */15 = novinky, "7" = psaní článků (jen v HODINY), "5,20,35,50" = streameři, "25" = herní katalog (Steam, Epic, GOG), "40" = videa z YouTube a klipy. Tím je 5 z 5 Cronů obsazeno.
+  // */15 = novinky, "7" = psaní článků (jen v HODINY), "5,20,35,50" = streameři, "25" = herní katalog (Steam, Epic, GOG), "40" = videa z YouTube a klipy. Na Free bylo 5 z 5 Cronů; na Paid jde přidat další, nové úlohy se ale zatím přidávají do stávajících běhů (zámky).
   "triggers": {
     "crons": ["*/15 * * * *", "7 * * * *", "5,20,35,50 * * * *", "25 * * * *", "40 * * * *"]
   },
 
   // Nastavení. Tajné klíče (GROQ_API_KEY) sem NEPATŘÍ – ty jsou v Cloudflare jako Secret.
   "vars": {
-    "PUBLIKOVAT": "auto",
+    "PUBLIKOVAT": "auto",            // "auto" = zveřejnit, když projde kontrolou; "schvalit" = vždy čeká na schválení
     "CF_AI_DENNE": "40",            // strop volání zálohy Workers AI denně (nad 10 000 neuronů se na Paid platí; spend limit Workers AI nehlídá)
-    "D1_DENNI_LIMIT": "1500000",    // denní rozpočet zápisů D1: Workers Paid (50 mil./měsíc → 1,5 mil./den bez doplácení); Free = 100000           // "auto" = zveřejnit, když projde kontrolou; "schvalit" = vždy čeká na schválení
+    "D1_DENNI_LIMIT": "1500000",    // denní rozpočet zápisů D1: Workers Paid (50 mil./měsíc → 1,5 mil./den bez doplácení); Free = 100000
     "CLANKU_DENNE": "5",
     "HODINY": "8,11,14,17,20",       // hodiny (pražský čas), kdy AI píše
     "GROQ_MODEL": "openai/gpt-oss-120b",

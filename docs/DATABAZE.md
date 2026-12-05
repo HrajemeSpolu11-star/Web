@@ -63,6 +63,19 @@ Twitch ID hry (z /streams), páruje klipy ke hře.
 - **`hraci_hodiny`** (`src/hraci.js`, od 4. 12. 2026) – počet hráčů ze Steamu po hodinách: `id` (Steam appid), `hod` (epoch hodina), `hraci`.
   Hry = top 100 Steam žebříčku, počet hráčů přes GetNumberOfCurrentPlayers (Cron obchodů, 100 řádků/h), drží se 90 dní (úklid 1× denně ve 3:xx UTC). Jen primární klíč, žádný index navíc.
 - **`hra_info` klíč `ach-<appid>`** – achievementy hry (procenta + názvy, mezipaměť 7 dní, `src/achievementy.js`).
-- **`katalog` klíče `speedrun`** (čeští speedrunneři, 1× denně) a **`esport`** (zápasy týmů CZ/SK, každou hodinu, jen s `PANDASCORE_TOKEN`).
+- **`katalog` klíče `speedrun`** (čeští speedrunneři, každou hodinu 10 her po jedné – od 4. 12.) a **`esport`** (zápasy týmů CZ/SK, každou hodinu, jen s `PANDASCORE_TOKEN`).
 - **`katalog` klíč `zacinajici`** (od 5. 12. 2026, `src/zacinajici.js`) – denní přehled začínajících streamerů (rostou / nejpilnější / noví).
 - **`nastaveni` zámky** `speedrun_hod` (50 min, od 4. 12. večer; starý `speedrun_beh` už se nepoužívá) a `zacinajici_beh` (20 h).
+
+## Další tabulky (doplněno 5. 12. 2026 podle kódu)
+⚠️ = roste průběžně, **nikdy nad ní automaticky nezakládat index** (viz `CLAUDE.md`, bod 5).
+- **`ankety`** (`src/anketa.js`) – otázka týdne: `tyden`, `otazka`, `moznosti` (JSON). **`anketa_hlasy`** ⚠️ – hlasy: `tyden`, `zarizeni`, `volba`, otisk `ip`.
+- **`cestina_zmeny`** (`src/hlidac.js`) – kdy hra dostala/ztratila češtinu: `id`, `nazev`, `den`, `z`, `na`.
+- **`denik`** ⚠️ (`src/denik.js`) – deník AI pro `/stav`: `cas`, `uloha`, `ok`, `text`.
+- **`hitparada`** (`src/hitparada.js`) – týdenní hitparáda her: `tyden`, `druh`, `od`, `data` (JSON).
+- **`igdb_hry`**, **`igdb_hraci`** (`src/igdb-hra.js`), **`igdb_detail`**, **`igdb_preklad`** ⚠️ (`src/databaze.js`) – mezipaměť IGDB
+  (JSON `data`, `cas`) a český AI popis hry (`popis`, `pribeh`, `model`). Rostou s počtem otevřených her.
+- **`patche`** ⚠️ (`src/patche.js`) – aktualizace her ze Steamu: `gid`, `appid`, `hra`, `nadpis`, `url`, …
+- **`ranni`** (`src/ranni.js`) – ranní přehled po dnech: `den`, `data` (JSON).
+- **`sledovani`** (`src/sledovani.js`) – „Sledovat hru“: `odber_id` (push odběr), `slug`, `nazev`, `steam_id`. **`sledovani_hry`** – stav sledovaných her: `posledni`, `sleva`, `vydani_ozn`.
+- **`studia_zpravy`** ⚠️ (`src/studia.js`) – zprávy českých studií: `id`, `studio`, `druh`, `nazev`, …

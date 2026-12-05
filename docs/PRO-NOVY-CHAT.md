@@ -102,7 +102,7 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
    **Vzhled „tep“**: slogan „Hry mají tep. My ho měříme.“, pulzující EKG křivky (u streamerů rychlost podle diváků),
    písmo nadpisů Bricolage Grotesque, na mobilu spodní lišta. Uživatel chce moderní, ne strohý web.
    **Na Domů NESMÍ být streameři** (výslovné přání). EKG musí vypadat jako skutečné a tepat klidně (60–130/min).
-1. **Novinky** – sběr z RSS (19 zdrojů: 11 zahraničních, 8 českých – `src/zdroje.js`) každých 15 min, jen zprávy mladší 12 h.
+1. **Novinky** – sběr z RSS (21 zdrojů od 4. 12. – přibyly Push Square a Pure Xbox – `src/zdroje.js`) každých 15 min, jen zprávy mladší 12 h.
    Přepínač České weby / Ze zahraničí, kategorie, platformy, hledání. RSS zprávy odkazují na původní článek
    a mají `noindex`. České zdroje (Games.cz, Zing, Hrej, Doupě, Spite, Gaming Professors, PCTuning) ověřené 26. 11. 2026.
 2. **Streameři** (Twitch + Kick, jen čeština) – sběr každých 15 min z oficiálních API:
@@ -159,7 +159,7 @@ Podrobnosti: `docs/ARCHITEKTURA.md`, `docs/API.md`, `docs/DATABAZE.md`, `docs/NA
 - Menu: Domů · Novinky · Streameři. Uživatel chtěl na hlavní stránce obsah o hrách a herní scéně, ne o streamerech.
 
 - Domů má i Hru týdne, Recenze, Klipy týdne a Videa streamerů (`src/obsah.js`, Cron `40`). YouTube kanály se zadávají v adminu u streamera.
-- Všech 5 Cronů je obsazeno.
+- ⚠️ Zastaralé (Free): „Všech 5 Cronů je obsazeno“ – na Paid jde přidat další, úlohy se zatím přidávají do stávajících běhů.
 
 ## Herní pas a „Puls her“ (2026-11-27, schváleno podle návrhu ChatGPT, upravené na poctivou verzi)
 - **Herní radar** `/radar` (+ 5 položek na Domů „Na radaru“): aktualizace, hry zdarma, nejnižší ceny od začátku měření,
