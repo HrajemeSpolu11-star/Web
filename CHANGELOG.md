@@ -8,6 +8,11 @@
 
 ---
 
+## 2026-12-05 – TV: přestávka opravdu zastaví a po ní čerstvá data
+
+- Během přestávky TV nestahuje data ani nehlídá mimořádné věci (jen se každých 15 s zeptá režie, jestli pokračovat).
+- Po konci přestávky začne nové kolo s čerstvými daty z webu (dřív pokračovala starým kolem); mimořádné z doby před pauzou se zahodí.
+
 ## 2026-12-05 – Oprava: TV ukazovala „Hned jsme zpět“ i bez přestávky
 
 - `public/tv/tv.css`: `display:flex` přebíjel atribut `hidden` → obrazovka přestávky a prázdné připnutí byly vidět pořád. Doplněno `[hidden]{display:none}`.

@@ -39,7 +39,7 @@
 
   // ---------- Režie ----------
   let rezie = { pauza: false, vypnute: [], skryte: [], schvalovani: false, schvalene: [], pruh: "", pripnout: null };
-  let videnoDalsi = null, videnoRekni = null, preskocit = false, rekniCeka = "";
+  let videnoDalsi = null, videnoRekni = null, preskocit = false, rekniCeka = "", obnovit = false;
   const klicKarty = (b, k) => `${b.nazev}|${String(k.nadpis || k.fronta?.nazev || k.otazka || "").toLowerCase().slice(0, 100)}`;
   const kartaSmi = (b, k) => !rezie.skryte.includes(klicKarty(b, k)) && (!rezie.schvalovani || rezie.schvalene.includes(klicKarty(b, k)));
   const blokSmi = (b) => !rezie.vypnute.includes(b.nazev);
@@ -60,12 +60,15 @@
     if (videnoDalsi === null) videnoDalsi = r.dalsi; else if (r.dalsi !== videnoDalsi) { videnoDalsi = r.dalsi; preskocit = true; probud(); }
     const rid = r.rekni?.id || 0;
     if (videnoRekni === null) videnoRekni = rid; else if (rid && rid !== videnoRekni) { videnoRekni = rid; rekniCeka = r.rekni.text; probud(); }
+    // Konec přestávky (2026-12-05): nové kolo s čerstvými daty, ne pokračování starého.
+    if (bylaPauza && !rezie.pauza) { obnovit = true; mimoradne.length = 0; }
     if (bylaPauza !== rezie.pauza) probud();
   }
 
   // ---------- Mimořádné vstupy ----------
   const mimoradne = [], videno = { zdarma: null, servery: null, clanky: null };
   async function hlidej() {
+    if (rezie.pauza) return; // přestávka = TV nic nestahuje (jen se jednou za 15 s zeptá režie, jestli už pokračovat)
     const [kat, srv, cl] = await Promise.all([api("katalog"), api("servery"), api("clanky?limit=10")]);
     if (kat) {
       const zd = [...(kat.epic_zdarma || []), ...(kat.steam_zdarma || [])];
@@ -93,7 +96,8 @@
 
   // Pauza, „Puls řekne“ a mimořádné vstupy – kontrola před každou kartou.
   async function obsluhaRezie(b) {
-    while (rezie.pauza) { rekni("Dáváme si krátkou pauzu. Hned jsme zpátky!"); await cekej(15000); }
+    if (rezie.pauza) { rekni("Dáváme si krátkou pauzu. Hned jsme zpátky!"); while (rezie.pauza) await cekej(60000); }
+    if (obnovit) return;
     if (rekniCeka) { const t = rekniCeka; rekniCeka = ""; rekni(t, "ukazuje"); await cekej(Math.max(7000, t.length * 70)); }
     while (mimoradne.length && !rezie.schvalovani) {
       const k = mimoradne.shift();
@@ -285,6 +289,8 @@
     for (;;) {
       // Data se načítají znovu na začátku KAŽDÉHO kola (≈ 8–15 min), takže obrazovka ukazuje stejný stav jako web.
       if (Date.now() - START > 6 * 3600e3) { location.reload(); return; } // jednou za 6 h celé znovu (nová verze stránky)
+      if (rezie.pauza) { await obsluhaRezie(); }
+      obnovit = false;
       const { bloky, titulky } = await sestavBloky();
       $("stav-dat").textContent = `data z webu ${new Date().toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" })}`;
       if (titulky.length) { titulkyWebu = titulky; vykresliListu(); }
@@ -292,6 +298,7 @@
       if (!bloky.length) { $("blok-nazev").textContent = "Data se načítají…"; rekni("Chvilku strpení, sbírám data z webu…", "premysli"); await cekej(30000); continue; }
       for (const [bi, b] of bloky.entries()) {
         await obsluhaRezie();
+        if (obnovit) break;
         const karty = b.karty.filter((k) => kartaSmi(b, k));
         if (!blokSmi(b) || !karty.length) continue;
         preskocit = false;
@@ -304,9 +311,9 @@
         rekni(b.uvod, "premysli");
         await cekej(4000);
         for (const [ki, k] of b.karty.entries()) {
-          if (preskocit) break;
+          if (preskocit || obnovit) break;
           await obsluhaRezie(b);
-          if (preskocit) break;
+          if (preskocit || obnovit) break;
           if (!kartaSmi(b, k) || !blokSmi(b)) continue; // mezitím skryto v režii
           vystav(bloky, bi, ki);
           const dalsiBlok = bloky.slice(bi + 1).concat(bloky.slice(0, bi + 1)).find((x) => blokSmi(x) && x !== b);
