@@ -671,6 +671,13 @@ const aplikace = {
     // Herní puls TV jen pro OBS a náhled v adminu – tajný klíč v adrese (2026-12-05).
     if (url.pathname === "/tv" || url.pathname.startsWith("/tv/")) return tvStranka(request, env);
 
+    // Odhlášení z adminu (2026-12-05): přihlášení heslem si pamatuje prohlížeč. Odpověď 401 se stejnou „realm“ ho přiměje
+    // uložené heslo zapomenout; příští otevření /admin se znovu zeptá na jméno a heslo.
+    if (url.pathname === "/admin/odhlasit") return new Response(`<!doctype html><meta charset="utf-8"><title>Odhlášeno</title><body style="font-family:sans-serif;background:#0d0f14;color:#eee;padding:40px">
+<h1>Odhlášeno</h1><p>Když se objeví okno s heslem, klikni na Zrušit. Pro jistotu můžeš zavřít i okno prohlížeče.</p><p><a href="/" style="color:#ffc04d">Zpět na web</a></p></body>`,
+      { status: 401, headers: { "WWW-Authenticate": 'Basic realm="Herni puls admin", charset="UTF-8"', "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'", "X-Content-Type-Options": "nosniff" } });
+
     // Administrace: každý požadavek musí mít platné přihlášení z Cloudflare Access.
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/") || url.pathname.startsWith("/api/admin/")) {
       const uzivatel = await overAdmina(request, env);

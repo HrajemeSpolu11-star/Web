@@ -8,6 +8,11 @@
 
 ---
 
+## 2026-12-05 – Admin: tlačítko Odhlásit
+
+- `/admin/odhlasit` vrátí 401 se stejnou „realm“ jako přihlášení → prohlížeč zapomene uložené heslo (Basic auth jinak drží do zavření prohlížeče).
+  Odkaz „Odhlásit“ v liště adminu.
+
 ## 2026-12-05 – TV: přestávka opravdu zastaví a po ní čerstvá data
 
 - Během přestávky TV nestahuje data ani nehlídá mimořádné věci (jen se každých 15 s zeptá režie, jestli pokračovat).
