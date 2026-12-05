@@ -11,6 +11,15 @@
 
 
 
+## 2026-12-05 – mírnější kontrola faktů u AI článků, oprava štítku AI u aktualizací
+
+- **Kontrola faktů** (`SYSTEM_KONTROLA` v `src/psani.js`) byla zbytečně přísná: hlásila „není podloženo“ i u volného převyprávění a u detailů
+  z části zdroje, kterou kvůli minutovému limitu Groqu neviděla (podklady + článek se jí zkracují víc než pisateli). Nově vrací
+  `{"chyby": [...], "nejiste": [...]}` – **chyby** (rozpor s podklady, vymyšlený údaj, špatný překlad významu, reklama/pokyny) blokují zveřejnění,
+  **nejisté** věci se jen připíšou do poznámky („ověřit: …“) a zveřejnění neblokují. Kontrola čísel bez AI a pravidla o zdrojích beze změny.
+- **Oprava:** shrnutí aktualizací her měla štítek `ucel: "patche"` omylem u `db.batch` místo u `zeptejSe` → běžela na velkém modelu 120B
+  a v adminu se počítala jako „Ostatní“ (11 volání, ~15 700 tokenů za den). Teď jdou na lehký model 20B a v adminu jako „Aktualizace her“.
+
 ## 2026-12-04 – speedrun ověřen po opravě
 
 - Běh 18:07: 10 her bez odmítnutí (žádné 420), celkem 99 českých a slovenských speedrunnerů, 8 světových rekordů. Seznam „nenalezeno“ už
