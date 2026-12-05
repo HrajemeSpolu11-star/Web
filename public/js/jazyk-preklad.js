@@ -831,7 +831,7 @@
   const mesicSk = (t) => { const i = indexMesice(t); return i < 0 ? t : String(t).replace(/^\S+/, MES_SK[i]); };
   const mesicEn = (t) => { const i = indexMesice(t); return i < 0 ? t : String(t).replace(/^\S+/, MES_EN[i]); };
   const FRAZE = [
-    [/^teď živě do 50 diváků · (\d+) (stream|streamy|streamů) · pořadí se denně mění$/, "teraz naživo do 50 divákov · $1 streamov · poradie sa denne mení", "live now with up to 50 viewers · $1 streams · order changes daily"],
+    [/^teď živě do 15 diváků · (\d+) (stream|streamy|streamů) · pořadí se denně mění$/, "teraz naživo do 15 divákov · $1 streamov · poradie sa denne mení", "live now with up to 15 viewers · $1 streams · order changes daily"],
     [/^(\d+) (den|dny|dní) vysílání$/, "$1 dní vysielania", (m) => `${m[1]} day${m[1] === "1" ? "" : "s"} streaming`],
     [/^(\d+) (hra|hry|her) právě teď$/, "$1 hier práve teraz", (m) => `${m[1]} game${m[1] === "1" ? "" : "s"} right now`],
     [/^až −(\d+) % dnes$/, "až −$1 % dnes", "up to −$1% today"],

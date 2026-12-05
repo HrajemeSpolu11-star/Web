@@ -2386,14 +2386,14 @@
       ${aktivni === "zive" || aktivni === "zacinajici" ? pasZacinajicich(streamy, obl) : ""}
       <nav class="hub-tabs">${pod.map(([k, h, t]) => `<a href="${h}" class="${k === aktivni ? "on" : ""}">${t}</a>`).join("")}</nav>`;
   }
-  // Pás začínajících streamerů, kteří teď vysílají (do 50 diváků) – pořadí se každý den zamíchá, ať nikoho neupřednostníme (2026-12-05).
+  // Pás začínajících streamerů, kteří teď vysílají (do 15 diváků – Michal 2026-12-05) – pořadí se každý den zamíchá, ať nikoho neupřednostníme (2026-12-05).
   function pasZacinajicich(streamy, obl) {
     const den = new Date().toISOString().slice(0, 10);
     const h = (t) => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     const velci = new Set(streamy.slice(0, 24).map(klicS));
-    const mali = streamy.filter((s) => (s.divaci || 0) <= 50 && !velci.has(klicS(s))).sort((a, b) => h(den + klicS(a)) - h(den + klicS(b))).slice(0, 40);
+    const mali = streamy.filter((s) => (s.divaci || 0) <= 15 && !velci.has(klicS(s))).sort((a, b) => h(den + klicS(a)) - h(den + klicS(b))).slice(0, 40);
     if (!mali.length) return "";
-    return `<div class="zac-hlava"><b>Začínající streameři</b><span class="dim">teď živě do 50 diváků · ${pl(streamy.filter((s) => (s.divaci || 0) <= 50).length, "stream", "streamy", "streamů")} · pořadí se denně mění</span>
+    return `<div class="zac-hlava"><b>Začínající streameři</b><span class="dim">teď živě do 15 diváků · ${pl(streamy.filter((s) => (s.divaci || 0) <= 15).length, "stream", "streamy", "streamů")} · pořadí se denně mění</span>
         <a href="/zacinajici">Kdo roste →</a></div>
       <div class="stories stories-male" aria-label="Začínající streameři právě živě">${mali.map((s) =>
         `<a class="story${s.platforma === "kick" ? " kick" : ""}${obl.has(klicS(s)) ? " fav" : ""}" href="${esc(profilUrl(s))}"><div class="ring">${av(s)}</div><b>${esc(s.jmeno)}</b><span>${num(s.divaci || 0)} ${(s.divaci || 0) === 1 ? "divák" : (s.divaci || 0) >= 2 && (s.divaci || 0) <= 4 ? "diváci" : "diváků"}</span></a>`).join("")}</div>`;
@@ -2418,7 +2418,7 @@
     const tab = (id, nadpis, popis, l, druh) => l?.length ? `<div class="section-title">${nadpis}</div><p class="dim zac-popis">${popis}</p>
       <div class="zac-tab" id="${id}">${l.map((r, i) => radek(r, i, druh)).join("")}</div>` : "";
     app.innerHTML = `${hubHlava("zacinajici")}
-      <p class="zac-uvod">Velcí streameři jsou vidět sami. Tady jsou ti, kteří teprve začínají: nikdy neměli víc než ${esc(String(d?.hranice || 100))} diváků najednou.
+      <p class="zac-uvod">Velcí streameři jsou vidět sami. Tady jsou ti, kteří teprve začínají: v průměru mají nejvýš ${esc(String(d?.hranice || 15))} diváků najednou.
         ${d?.aktivnich ? `Za posledních 7 dní jich vysílalo <b>${esc(num(d.aktivnich))}</b>.` : ""}</p>
       ${!d?.cas ? `<p class="empty">Přehled se počítá jednou denně – první čísla tu budou do hodiny.</p>` : `
       ${tab("zac-rostou", "Kdo nejvíc roste", "Srovnání posledních 7 dní s týdnem před tím (aspoň 2 dny vysílání v obou týdnech).", d.rostou, "rostou")}
@@ -2426,7 +2426,7 @@
       ${tab("zac-novi", "Nově u nás", "Poprvé jsme je zachytili za posledních 7 dní.", d.novi, "novi")}
       ${(d.rostou || []).length ? `<p><button type="button" class="btn-maly" id="zac-sdilet">Sdílet žebříček jako obrázek</button></p>` : ""}`}
       <p class="source-note">Čísla z našich denních záznamů z oficiálních API Twitche a Kicku (měříme od 26. 11. 2026)${d?.cas ? `, přepočítáno ${esc(kdy(new Date(d.cas)))}` : ""}.
-        „Průměrná denní špička“ = průměr nejvyššího počtu diváků najednou ve dnech, kdy streamer vysílal. Sledující jen u Twitche (Kick je nezveřejňuje).
+        „Průměrná denní špička“ = průměr nejvyššího počtu diváků najednou ve dnech, kdy streamer vysílal. Začínající = tahle hodnota za 14 dní je nejvýš 15; kdo vyroste výš, ze seznamu „vyroste“. Sledující jen u Twitche (Kick je nezveřejňuje).
         <a href="/soukromi#streameri">Jsi to ty? Úprava nebo odstranění profilu</a></p>`;
     const b = document.getElementById("zac-sdilet");
     if (b) b.onclick = () => sdilejObrazek({ stitek: "Začínající streameři", nadpis: "Kdo tento týden nejvíc roste",

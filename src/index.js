@@ -771,9 +771,9 @@ const aplikace = {
       // Ověření pevných akcí (zrušení, změna termínu, nefunkční odkazy) – 1× denně, ~10 požadavků (2026-12-04).
       ctx.waitUntil(behUlohy(env, "akce", async () => (await zamekNa(env.DB, "akce_beh", 20 * 3600e3)) ? overAkce(env) : null,
         (v) => v ? (v.problemy.length ? `Kontrola akcí našla problém: ${v.problemy.join("; ")}` : `Ověřila termíny a odkazy ${pl(v.akci, "akce", "akcí", "akcí")} – vše sedí.`) : null));
-      // Začínající streameři (do 100 diváků): kdo roste, nejpilnější, noví – 1× denně, jen čtení + 1 zápis (2026-12-05).
+      // Začínající streameři (průměrná denní špička do 15 diváků): kdo roste, nejpilnější, noví – 1× denně, jen čtení + 1 zápis (2026-12-05).
       ctx.waitUntil(behUlohy(env, "zacinajici", async () => (await zamekNa(env.DB, "zacinajici_beh", 20 * 3600e3)) ? spocitejZacinajici(env) : null,
-        (v) => v ? `Spočítala přehled začínajících streamerů (do 100 diváků): ${v.aktivnich} vysílalo za posledních 7 dní, ${pl(v.rostou, "roste", "rostou", "roste")} ve srovnání s minulým týdnem.` : null));
+        (v) => v ? `Spočítala přehled začínajících streamerů (do 15 diváků): ${v.aktivnich} vysílalo za posledních 7 dní, ${pl(v.rostou, "roste", "rostou", "roste")} ve srovnání s minulým týdnem.` : null));
       // Čeští speedrunneři (speedrun.com): každou hodinu 10 her po jedné (speedrun.com odmítá rychlé dávky), 1 zápis (2026-12-04).
       ctx.waitUntil(behUlohy(env, "speedrun", async () => (await zamekNa(env.DB, "speedrun_hod", 50 * 60e3)) ? sberSpeedrun(env) : null,
         (v) => v ? `Obnovila žebříčky ${pl(v.her, "hry", "her", "her")} na speedrun.com – celkem ${pl(v.hracu, "český nebo slovenský speedrunner", "čeští a slovenští speedrunneři", "českých a slovenských speedrunnerů")}` +

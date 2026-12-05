@@ -1,11 +1,12 @@
 // Začínající streameři (2026-12-05, přání Michala): pás „teď živě“ + tabulka, kdo roste. Aby web nebyl jen o největších.
-// „Začínající“ = streamer, který podle našeho měření (od 26. 11. 2026) nikdy neměl víc než HRANICE diváků najednou.
+// „Začínající“ (Michal 2026-12-05: do 15 diváků) = průměrná denní špička diváků za posledních 14 dní nejvýš HRANICE.
+// Průměr místo rekordu: jeden nájezd (raid) nebo náhodná špička streamera nevyřadí. Kdo vyroste nad 15, ze seznamu „vyroste“.
 // Čísla jen z vlastních denních záznamů (tabulka snimky ← oficiální API Twitche a Kicku), nic se nedomýšlí.
 // Počítá se 1× denně v Cronu (čtení ~desítek tisíc řádků) a výsledek se uloží do katalog.zacinajici = 1 zápis denně.
 
 import { nactiKatalog } from "./trendy.js";
 
-export const HRANICE = 100;
+export const HRANICE = 15;
 const DEN = 86400e3;
 const denIso = (t) => new Date(t).toISOString().slice(0, 10);
 
@@ -13,7 +14,7 @@ export async function spocitejZacinajici(env) {
   const db = env.DB, ted = Date.now();
   const odA = denIso(ted - 7 * DEN), odB = denIso(ted - 14 * DEN);
   const { results: lide } = await db.prepare(`SELECT id, login, jmeno, platforma, profilovka, max_divaku, prvni_videno, posledni_zive, sledujici
-    FROM streameri WHERE skryty = 0 AND max_divaku > 0 AND max_divaku <= ?`).bind(HRANICE).all();
+    FROM streameri WHERE skryty = 0 AND max_divaku > 0 AND max_divaku <= ?`).bind(HRANICE * 15).all(); // předvýběr, přesně se filtruje níž
   const mapa = new Map(lide.map((s) => [String(s.id), { s, A: [], B: [] }]));
   // Snímky za 14 dní (bez indexu na den – jednou denně v Cronu to nevadí, jsou to jen čtení).
   const { results: sn } = await db.prepare("SELECT user_id, den, max_divaku, minut, sledujici FROM snimky WHERE den > ?").bind(odB).all();
@@ -34,7 +35,7 @@ export async function spocitejZacinajici(env) {
       sledujici: s.sledujici ?? null, sledujici_zmena: sa && sa[1] != null && sa[0] != null ? sa[1] - sa[0] : null,
       nove: (s.prvni_videno || 0) > ted - 7 * DEN };
   };
-  const vse = [...mapa.values()].filter((m) => dny(m.A) > 0).map(radek);
+  const vse = [...mapa.values()].filter((m) => dny(m.A) > 0 && prumer([...m.A, ...m.B]) <= HRANICE).map(radek);
   // Kdo roste: aspoň 2 dny vysílání v obou týdnech (jinak je srovnání náhoda), seřazeno podle růstu průměrné špičky.
   const rostou = vse.filter((r) => r.dni >= 2 && r.dni_pred >= 2 && r.prumer > r.prumer_pred && r.prumer >= 2)
     .sort((a, b) => (b.prumer - b.prumer_pred) - (a.prumer - a.prumer_pred) || (b.zmena || 0) - (a.zmena || 0)).slice(0, 30);
@@ -42,9 +43,9 @@ export async function spocitejZacinajici(env) {
   const pilni = [...vse].sort((a, b) => b.hodin - a.hodin || b.dni - a.dni).slice(0, 20);
   // Noví u nás: poprvé zachyceni za posledních 7 dní (= nově vysílají česky, nebo jsme je dřív nezachytili).
   const novi = vse.filter((r) => r.nove).sort((a, b) => b.prumer - a.prumer).slice(0, 20);
-  const data = { hranice: HRANICE, od: odB, do: denIso(ted), celkem: lide.length, aktivnich: vse.length, rostou, pilni, novi };
+  const data = { hranice: HRANICE, od: odB, do: denIso(ted), celkem: vse.length, aktivnich: vse.length, rostou, pilni, novi };
   await db.prepare("INSERT OR REPLACE INTO katalog (klic, data, cas) VALUES ('zacinajici', ?, ?)").bind(JSON.stringify(data), ted).run();
-  return { celkem: lide.length, aktivnich: vse.length, rostou: rostou.length };
+  return { celkem: vse.length, aktivnich: vse.length, rostou: rostou.length };
 }
 
 export async function apiZacinajici(env) {

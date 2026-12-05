@@ -11,6 +11,12 @@
 
 
 
+## 2026-12-05 – začínající = do 15 diváků (Michal)
+
+- Pás na Živě: jen streamy s nejvýš 15 diváky (dřív 50). Stránka `/zacinajici`: začínající = průměrná denní špička diváků za 14 dní
+  nejvýš 15 (dřív rekord do 100) – průměr, aby jeden raid nikoho nevyřadil; kdo vyroste výš, ze seznamu „vyroste“.
+  Filtr „Malí streameři (do 50 diváků)“ na Živě zůstává beze změny.
+
 ## 2026-12-05 – začínající streameři (přání Michala: nediskriminovat malé kanály, povzbudit sdílení)
 
 - **Pás „Začínající streameři“** na stránce Živě (a Začínající) pod velkými streamery: kdo teď vysílá s nejvýš 50 diváky (mimo top 24),
