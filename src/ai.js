@@ -46,14 +46,14 @@ export function zkratPodklady(messages, podil) {
     (_, z, t) => z + (t.length > 400 ? t.slice(0, Math.max(400, Math.floor(t.length * podil))).replace(/\s+\S*$/, "") + " …" : t)) });
 }
 
-async function groq(env, messages, model = env.GROQ_MODEL || "openai/gpt-oss-120b") {
+async function groq(env, messages, model = env.GROQ_MODEL || "openai/gpt-oss-120b", volby = {}) {
   const tpm = Number(env.GROQ_TPM) || 8000;
   let zprava = messages;
   // Vejít se do minutového limitu: vstup + výstup (min. 1 600 tokenů na článek v JSON) ≤ tpm s rezervou.
   for (let i = 0; i < 4 && odhadTokenu(zprava) > tpm - 1900; i++) zprava = zkratPodklady(zprava, 0.7);
   const vystup = Math.max(1600, Math.min(3000, tpm - 300 - odhadTokenu(zprava)));
   for (let pokus = 0; pokus < 3; pokus++) {
-    const telo = { model, messages: zprava, temperature: 0.4, max_completion_tokens: vystup, response_format: { type: "json_object" } };
+    const telo = { model, messages: zprava, temperature: Number.isFinite(volby.teplota) ? volby.teplota : 0.4, max_completion_tokens: vystup, response_format: { type: "json_object" } };
     if (model.includes("gpt-oss")) telo.reasoning_effort = "low";
     const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -69,7 +69,8 @@ async function groq(env, messages, model = env.GROQ_MODEL || "openai/gpt-oss-120
     if (r.status === 429) {
       // Denní limit (retry-after v hodinách) nemá smysl čekat – rovnou záloha.
       const cekat = Number(r.headers.get("retry-after")) || 10;
-      if (cekat > 25 || pokus === 2) {
+      // maxCekat (2026-12-05): psaní článku dělá 2–4 volání za sebou → na minutový limit se vyplatí počkat (Cron má čas).
+      if (cekat > (volby.maxCekat || 25) || pokus === 2) {
         await zapisSpotrebu(env, { groq_limit_chyb: 1 }, cekat > 25 ? { groq_vycerpano: Date.now() } : null);
         throw new Error(`Groq HTTP 429 (limit, čekat ${Math.round(cekat)} s)`);
       }
@@ -120,7 +121,7 @@ export async function zeptejSe(env, messages, volby = {}) {
     const poradi = LEHKE_UCELY.has(u) && lehky !== hlavni ? [[lehky, "groql"], [hlavni, "groq"]] : [[hlavni, "groq"]];
     for (const [model, pfx] of poradi) {
       try {
-        const r = await groq(env, messages, model);
+        const r = await groq(env, messages, model, volby);
         const data = vytahniJson(r.text);
         await zapisSpotrebu(env, { [`${pfx}_poz`]: 1, [`${pfx}_tok`]: odhad(r), [`${u}_poz`]: 1, [`${u}_tok`]: odhad(r) },
           Number.isFinite(r.zbyva) ? { [`${pfx}_zbyva`]: r.zbyva, [`${pfx}_cas`]: Date.now() } : null);
@@ -131,7 +132,8 @@ export async function zeptejSe(env, messages, volby = {}) {
   }
   // Strop zálohy (2026-12-04): na Workers Paid se Workers AI nad 10 000 neuronů/den účtuje a Cloudflare „spend limit“
   // Workers AI nezahrnuje. Proto nejvýš CF_AI_DENNE volání denně (výchozí 40 ≈ v rámci bezplatných neuronů).
-  if (env.AI && !(await zalohaVycerpana(env))) {
+  // bezZalohy (2026-12-05): články a jejich kontrola jen přes Groq – slabší záloha dělala chyby a falešné výtky.
+  if (env.AI && !volby.bezZalohy && !(await zalohaVycerpana(env))) {
     try {
       const r = await workersAi(env, messages, volby);
       const data = vytahniJson(r.text);

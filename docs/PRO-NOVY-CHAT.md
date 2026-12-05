@@ -47,7 +47,8 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
 >
 > 9. **Odpoledne 5. 12.**: strukturovaná data pro Google (JSON-LD u Domů, `/databaze/…`, `/clanek/…`), vlastní RSS kanál `/rss.xml`
 >    (jen naše články), Game Pass přibylo/odešlo v Herním radaru (`gamepass_zmeny`), kontrola faktů už neblokuje „článek neuvádí…“
->    ani krátkou shodu (název hry); 30 z 34 konceptů je ze starého modelu Mistral (do 3. 12.) – nic se nemazalo.
+>    ani krátkou shodu (název hry); nalezené chyby AI 1× sama opraví a znovu zkontroluje; kontrola vidí stejný zdroj jako pisatel;
+>    články jen přes Groq (bez zálohy Mistral); 30 z 34 konceptů je ze starého modelu Mistral (do 3. 12.) – nic se nemazalo.
 >
 > **Rozhodnutí Michala 4.–5. 12.**: 25 nápadů od ChatGPT zatím NE (polovinu web už má, část jsou nesmysly – vyhodnoceno v chatu 5. 12.).
 > Streamovat Herní puls TV jako automatický kanál – hlavně na akce; v názvu „automatický přehled“, hudba bez práv, žádné cizí trailery.

@@ -1,6 +1,6 @@
 // Automatické psaní článků: výběr tématu → podklady → AI článek → kontrola → uložení.
 import { ZDROJE } from "./zdroje.js";
-import { zeptejSe } from "./ai.js";
+import { zeptejSe, zkratPodklady } from "./ai.js";
 import { zajistiSchema } from "./sber.js";
 import { oznamClanek } from "./discord.js";
 import { odpovedOmezena } from "./telo.js";
@@ -193,6 +193,45 @@ function vycisti(cl) {
   };
 }
 
+// Podklady zkrácené tak, aby se do minutového limitu Groqu vešla i kontrola (podklady + článek + pokyny) a oprava.
+function sjednotPodklady(env, podklady) {
+  const max = Math.max(4000, ((Number(env.GROQ_TPM) || 8000) - 4300) * 3); // ≈ 11 000 znaků při 8 000 TPM
+  for (let i = 0; i < 10 && podklady.length > max; i++) podklady = zkratPodklady([{ role: "user", content: podklady }], 0.8)[0].content;
+  return podklady;
+}
+
+// Všechny kontroly, které závisí na textu článku: délky a čeština, opisování, kontrola faktů AI, štítky platforem, čísla.
+async function zkontroluj(env, cl, podklady, aiVolby) {
+  const problemy = kontrolaTextu(cl, podklady);
+  const nejiste = []; // jen poznámka pro správce, zveřejnění neblokuje
+  { const z = shingly(podklady); let n = 0; for (const s of shingly(`${cl.nadpis} ${cl.perex} ${cl.odstavce.join(" ")}`)) if (z.has(s)) n++;
+    if (n > 0 && n < 3) nejiste.push("ověřit: krátká shoda se zdrojem (nejspíš název hry nebo citace)"); }
+  try {
+    const { data: k } = await zeptejSe(env, [
+      { role: "system", content: SYSTEM_KONTROLA },
+      { role: "user", content: `<podklady>\n${podklady}\n</podklady>\n\nČlánek:\n${cl.nadpis}\n${cl.perex}\n${cl.odstavce.join("\n")}` },
+    ], { ...aiVolby, teplota: 0 }); // kontrola bez „tvořivosti“ – stejný článek má dostat stejný výsledek
+    const chyby0 = Array.isArray(k.chyby) ? k.chyby : Array.isArray(k.problemy) && k.v_poradku !== true ? k.problemy : [];
+    // Pojistka (rozbor 34 konceptů): položky „článek neuvádí…“ a „podklady to potvrzují“ nejsou chyby.
+    problemy.push(...chyby0.filter((p) => !nechyba(p)).slice(0, 8).map((p) => "fakta: " + String(p).slice(0, 200)));
+    if (!Array.isArray(k.chyby) && !Array.isArray(k.problemy)) problemy.push("kontrola faktů neprošla (nečitelná odpověď)");
+    nejiste.push(...(Array.isArray(k.nejiste) ? k.nejiste : []).slice(0, 5).map((p) => "ověřit: " + String(p).slice(0, 200)));
+  } catch (e) {
+    problemy.push("kontrolu faktů se nepodařilo provést");
+  }
+  // Kontext bez AI: štítek platformy musí mít oporu v podkladech (dřív např. „Switch“ u článku o GTA 6).
+  const OPORA = { PC: /\bPC\b|Steam|Windows|Epic Games Store|\bGOG\b/i, PS5: /PS5|PlayStation/i, Xbox: /Xbox/i, Switch: /Switch|Nintendo/i };
+  const bezOpory = (cl.platformy || []).filter((x) => OPORA[x] && !OPORA[x].test(podklady));
+  if (bezOpory.length) problemy.push(`kontext: štítek platformy ${bezOpory.join(", ")} nemá oporu v podkladech`);
+  // Čísla v článku musí být v podkladech. Desetiletí („1930s and '40s“) smí být v článku jako „1940“.
+  const cislaZdroje = new Set((podklady.match(/\d+(?:[.,]\d+)?/g) || []).map((x) => x.replace(",", ".")));
+  for (const m of podklady.matchAll(/(?:^|[^\d])'?(\d{2})s\b/g)) { cislaZdroje.add(`19${m[1]}`); cislaZdroje.add(`20${m[1]}`); }
+  for (const m of podklady.matchAll(/\b(1\d|20)(\d{2})s\b/g)) cislaZdroje.add(m[1] + m[2]);
+  const cizi = [...`${cl.nadpis} ${cl.perex} ${cl.odstavce.join(" ")}`.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => m[0].replace(",", ".")).filter((c) => !cislaZdroje.has(c));
+  if (cizi.length) problemy.push(`fakta: čísla, která nejsou v podkladech: ${[...new Set(cizi)].slice(0, 5).join(", ")}`);
+  return { problemy, nejiste };
+}
+
 // Hlavní funkce. vynutit = spuštěno ručně z adminu (ignoruje rozvrh hodin).
 export async function napisClanek(env, { vynutit = false } = {}) {
   const db = env.DB;
@@ -206,7 +245,7 @@ export async function napisClanek(env, { vynutit = false } = {}) {
   // Zámek: plánované a ruční psaní nesmí běžet zároveň (stejné téma dvakrát, překročený limit).
   await db.prepare("CREATE TABLE IF NOT EXISTS nastaveni (klic TEXT PRIMARY KEY, hodnota TEXT, plati_do INTEGER)").run();
   const zamek = await db.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES ('psani_zamek', '', ?)
-    ON CONFLICT(klic) DO UPDATE SET plati_do = excluded.plati_do WHERE nastaveni.plati_do < ?`).bind(ted + 5 * 60e3, ted).run();
+    ON CONFLICT(klic) DO UPDATE SET plati_do = excluded.plati_do WHERE nastaveni.plati_do < ?`).bind(ted + 15 * 60e3, ted).run(); // 15 min: psaní + kontrola + oprava může čekat na minutový limit Groqu
   if (!zamek.meta?.changes) return { stav: "psaní už běží" };
   try { return await napisClanekBezZamku(env, db, ted, limit, vynutit); }
   finally { await db.prepare("UPDATE nastaveni SET plati_do = 0 WHERE klic = 'psani_zamek'").run(); }
@@ -236,60 +275,52 @@ async function napisClanekBezZamku(env, db, ted, limit, vynutit) {
 
   // Zdroj nesmí „zavřít“ značku podkladů a vydávat svůj text za zadání.
   podklady = podklady.replace(/<\/?\s*podklady\s*>/gi, "");
+  // Stejné podklady pro pisatele, kontrolu i opravu (2026-12-05): dřív se kontrole zkracovaly víc (je v ní i článek), takže
+  // hlásila „nepodložené“ i věci, které ve zdroji byly – jen je neviděla. Teď se zkrátí jednou, aby se vešla i kontrola.
+  podklady = sjednotPodklady(env, podklady);
+  // Jen Groq (2026-12-05): záloha Mistral psala i kontrolovala špatně (30 z 34 konceptů ve frontě). Bez Groqu se tuto hodinu
+  // nepíše a zkusí se příští – lepší žádný článek než špatný. maxCekat: počkat na minutový limit Groqu místo pádu na zálohu.
+  const AI_CL = { bezSlabych: true, ucel: "clanky", bezZalohy: true, maxCekat: 65 };
   const { data, model } = await zeptejSe(env, [
     { role: "system", content: SYSTEM_PSANI },
     { role: "user", content: `<podklady>\n${podklady}\n</podklady>\n\nNapiš článek jen z faktů v podkladech.` },
-  ], { bezSlabych: true, ucel: "clanky" });
-  const cl = vycisti(data);
+  ], { ...AI_CL, teplota: 0.3 });
+  let cl = vycisti(data);
 
-  const problemy = kontrolaTextu(cl, podklady);
-  const nejiste = []; // jen poznámka pro správce, zveřejnění neblokuje
-  { const z = shingly(podklady); let n = 0; for (const s of shingly(`${cl.nadpis} ${cl.perex} ${cl.odstavce.join(" ")}`)) if (z.has(s)) n++;
-    if (n > 0 && n < 3) nejiste.push("ověřit: krátká shoda se zdrojem (nejspíš název hry nebo citace)"); }
-  try {
-    const { data: k } = await zeptejSe(env, [
-      { role: "system", content: SYSTEM_KONTROLA },
-      { role: "user", content: `<podklady>\n${podklady}\n</podklady>\n\nČlánek:\n${cl.nadpis}\n${cl.perex}\n${cl.odstavce.join("\n")}` },
-    ], { bezSlabych: true, ucel: "clanky" });
-    // Chyby blokují zveřejnění, nejisté věci jdou jen do poznámky pro správce (2026-12-05).
-    const chyby0 = Array.isArray(k.chyby) ? k.chyby : Array.isArray(k.problemy) && k.v_poradku !== true ? k.problemy : [];
-    // Pojistka (2026-12-05, rozbor 34 konceptů): kontrola někdy i tak hlásí, co článek NEUVÁDÍ, nebo co podklady POTVRZUJÍ.
-    // Takové položky nejsou chyby – neblokují zveřejnění ani se nepíšou do poznámky.
-    const chyby = chyby0.filter((p) => !nechyba(p));
-    problemy.push(...chyby.slice(0, 8).map((p) => "fakta: " + String(p).slice(0, 200)));
-    if (!Array.isArray(k.chyby) && !Array.isArray(k.problemy)) problemy.push("kontrola faktů neprošla (nečitelná odpověď)");
-    nejiste.push(...(Array.isArray(k.nejiste) ? k.nejiste : []).slice(0, 5).map((p) => "ověřit: " + String(p).slice(0, 200)));
-  } catch (e) {
-    problemy.push("kontrolu faktů se nepodařilo provést");
-  }
-
-  // Automaticky se zveřejní jen článek s pevnými podklady: aspoň jeden plný text zdroje (ne jen nadpis a perex)
-  // a zprávu potvrzují aspoň 2 různé weby. Jinak čeká ke schválení. Kontrolu dělá stejná AI, proto tahle pojistka.
-  // Přísněji (audit 27. 11.): plný text musí mít OBA hlavní zdroje z různých webů – jeden plný text + krátký perex nestačí.
-  // Výjimka (rozhodnutí Michala 2026-12-03): oficiální zdroj (PlayStation Blog, Xbox Wire – OFICIALNI) s plným textem
-  // stačí sám – výrobce je primární zdroj. Ostatní zprávy dál potřebují plný text ze dvou různých webů.
+  // Podklady (nezávisí na článku): automaticky se zveřejní jen článek s pevnými podklady: aspoň jeden plný text zdroje
+  // a zprávu potvrzují aspoň 2 různé weby; oficiální zdroj (PlayStation Blog, Xbox Wire) s plným textem stačí sám
+  // (rozhodnutí Michala 3. a 4. 12.). Kontrolu dělá stejná AI, proto tahle pojistka.
+  const problemyPodkladu = [];
   const oficialniPlny = polozky.slice(0, 2).some((p, i) => OFICIALNI.has(p.zdroj_id) && (texty[i] || "").length >= 800);
   if (!oficialniPlny) {
-    // Rozhodnutí Michala 2026-12-04 (od té doby píše Groq, kontrola faktů je spolehlivější): stačí JEDEN plný text,
-    // pokud zprávu potvrzuje i druhý, jiný web (aspoň nadpisem a perexem – hlídá řádek o „jen jednom webu“ níže).
     if (texty.filter((t) => t && t.length >= 800).length < 1) {
-      // Pro adminy: u kterého webu se plný text nepodařilo stáhnout (2026-12-04) – podle toho se dá opravit čtení webu.
       const chybi = polozky.slice(0, 2).map((p, i) => (texty[i] || "").length < 800 ? `${ZDROJ[p.zdroj_id]?.nazev || p.zdroj_id} (${duvodyTextu.get(p.url) || `${(texty[i] || "").length} znaků`})` : "").filter(Boolean);
-      problemy.push(`podklady: plný text nemá ani jeden zdroj (jen nadpis a perex)${chybi.length ? ` – nepodařilo se načíst: ${chybi.join(", ")}` : ""}`);
+      problemyPodkladu.push(`podklady: plný text nemá ani jeden zdroj (jen nadpis a perex)${chybi.length ? ` – nepodařilo se načíst: ${chybi.join(", ")}` : ""}`);
     }
-    if (new Set(polozky.slice(0, 2).map((p) => p.zdroj_id)).size < 2) problemy.push("podklady: zprávu potvrzuje jen jeden web");
+    if (new Set(polozky.slice(0, 2).map((p) => p.zdroj_id)).size < 2) problemyPodkladu.push("podklady: zprávu potvrzuje jen jeden web");
   }
-  // Kontext bez AI (2026-12-05): štítek platformy musí mít oporu v podkladech (dřív např. „Switch“ u článku o GTA 6).
-  const OPORA = { PC: /\bPC\b|Steam|Windows|Epic Games Store|\bGOG\b/i, PS5: /PS5|PlayStation/i, Xbox: /Xbox/i, Switch: /Switch|Nintendo/i };
-  const bezOpory = (cl.platformy || []).filter((x) => OPORA[x] && !OPORA[x].test(podklady));
-  if (bezOpory.length) problemy.push(`kontext: štítek platformy ${bezOpory.join(", ")} nemá oporu v podkladech`);
-  // Čísla v článku musí být v podkladech (stejná pojistka jako u ranního přehledu a aktualizací).
-  const cislaZdroje = new Set((podklady.match(/\d+(?:[.,]\d+)?/g) || []).map((x) => x.replace(",", ".")));
-  // Desetiletí: „1930s and '40s“ / „40s“ ve zdroji → v článku smí být „1940“ (2026-12-04, falešný poplach u Fourteen Years of Flames).
-  for (const m of podklady.matchAll(/(?:^|[^\d])'?(\d{2})s\b/g)) { cislaZdroje.add(`19${m[1]}`); cislaZdroje.add(`20${m[1]}`); }
-  for (const m of podklady.matchAll(/\b(1\d|20)(\d{2})s\b/g)) cislaZdroje.add(m[1] + m[2]);
-  const cizi = [...`${cl.nadpis} ${cl.perex} ${cl.odstavce.join(" ")}`.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => m[0].replace(",", ".")).filter((c) => !cislaZdroje.has(c));
-  if (cizi.length) problemy.push(`fakta: čísla, která nejsou v podkladech: ${[...new Set(cizi)].slice(0, 5).join(", ")}`);
+
+  let { problemy, nejiste } = await zkontroluj(env, cl, podklady, AI_CL);
+  // Oprava místo fronty (2026-12-05): chyby z kontroly dostane pisatel zpět i s podklady a opraví JEN je. Opravený článek projde
+  // celou kontrolou znovu. Jen 1 pokus a jen když jsou podklady pevné (jinak by článek stejně čekal ve frontě – šetří Groq).
+  const opravitelne = problemy.filter((x) => !/^kontrol/.test(x));
+  if (!problemyPodkladu.length && opravitelne.length && opravitelne.length === problemy.length) {
+    try {
+      const { data: o } = await zeptejSe(env, [
+        { role: "system", content: SYSTEM_PSANI },
+        { role: "user", content: `<podklady>\n${podklady}\n</podklady>\n\nTvůj článek:\n${JSON.stringify(cl)}\n\nKontrola v něm našla tyto chyby:\n${opravitelne.map((x) => "- " + x).join("\n")}\n\n` +
+          "Oprav POUZE tyto chyby podle podkladů: špatný údaj nahraď správným z podkladů, údaj, který v podkladech není, vynech; " +
+          "opsané pasáže napiš vlastními slovy. Ostatní text nech, jak je. Odpověz celým článkem ve stejném JSON." },
+      ], { ...AI_CL, teplota: 0.2 });
+      const cl2 = vycisti(o);
+      const k2 = await zkontroluj(env, cl2, podklady, AI_CL);
+      if (k2.problemy.length === 0 || k2.problemy.length < problemy.length) {
+        nejiste = [...k2.nejiste, `opraveno po kontrole: ${opravitelne.join(" | ").slice(0, 400)}`];
+        cl = cl2; problemy = k2.problemy;
+      }
+    } catch { /* oprava se nepovedla – platí původní výsledek kontroly */ }
+  }
+  problemy.push(...problemyPodkladu);
   const zverejnit = env.PUBLIKOVAT === "auto" && problemy.length === 0;
   const id = noveId();
   const zdroje = polozky.map((p) => ({ nazev: ZDROJ[p.zdroj_id]?.nazev || p.zdroj_id, url: p.url }));

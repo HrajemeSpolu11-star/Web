@@ -8,6 +8,16 @@
 
 ---
 
+## 2026-12-05 – AI články: oprava místo fronty, stejné podklady pro kontrolu, jen Groq
+
+- **Oprava chyb**: když kontrola najde chyby (fakta, čísla, platforma, opsané), pisatel dostane seznam zpět i s podklady a opraví JEN je;
+  opravený článek projde celou kontrolou znovu. 1 pokus, jen při pevných podkladech. Poznámka „opraveno po kontrole: …“ zůstane v adminu.
+- **Stejné podklady pro pisatele, kontrolu i opravu** (`sjednotPodklady`): dřív kontrola kvůli minutovému limitu Groqu viděla zdroj
+  zkrácený víc než pisatel a hlásila „nepodložené“ i to, co ve zdroji bylo.
+- **Jen Groq pro články** (`bezZalohy`): záloha Mistral psala i kontrolovala špatně (30 z 34 konceptů). Bez Groqu se tu hodinu nepíše.
+  Na minutový limit Groqu se čeká až 65 s (`maxCekat`), zámek psaní 15 min. Kontrola běží s teplotou 0 (stejný článek = stejný výsledek).
+- Ostatní AI (ranní přehled, shrnutí patchů, překlady popisů her) beze změny – mají vlastní pojistky (čísla musí být ve zdroji).
+
 ## 2026-12-05 – zdroje zpráv, mírnější kontrola článků, Google, RSS, Game Pass
 
 - **Zdroje**: Nintendo Life, Push Square a Pure Xbox vrací Workeru HTTP 403 (nikdy se nenačetly) – zakomentovány v `src/zdroje.js`
