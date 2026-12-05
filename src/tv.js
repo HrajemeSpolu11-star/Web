@@ -3,10 +3,10 @@
 // Overlay nemůže nic měnit – GET /api/tv je veřejný a jen pro čtení, změny jdou přes /api/admin/tv (heslo).
 
 import { pridejHlavicky } from "./ochrana.js";
-import { hlasTv } from "./hlas.js";
+import { hlasTv, kanalZive } from "./hlas.js";
 
 const KLIC = "tv_rezie";
-const VYCHOZI = { hlas: true, hlasMin: 1, pauza: false, dalsi: 0, vypnute: [], skryte: [], schvalovani: false, schvalene: [], rekni: null, pruh: "", pripnout: null, zmeneno: 0 };
+const VYCHOZI = { hlas: true, hlasMin: 1, hlasZdroj: "prohlizec", pauza: false, dalsi: 0, vypnute: [], skryte: [], schvalovani: false, schvalene: [], rekni: null, pruh: "", pripnout: null, zmeneno: 0 };
 const txt = (s, max) => String(s ?? "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 const seznam = (a, max, delka = 140) => [...new Set((Array.isArray(a) ? a : []).map((x) => txt(x, delka)).filter(Boolean))].slice(0, max);
 
@@ -38,6 +38,7 @@ export async function adminTv(env, b) {
   else if (a === "pruh") s.pruh = txt(b.text, 200);
   else if (a === "pripnout") { const n = txt(b.nadpis, 90), t = txt(b.text, 200); s.pripnout = n ? { nadpis: n, text: t } : null; }
   else if (a === "hlas") s.hlas = !!b.zapnout;
+  else if (a === "hlasZdroj") s.hlasZdroj = b.zdroj === "azure" ? "azure" : "prohlizec";
   else if (a === "hlasMin") s.hlasMin = [1, 2, 5].includes(Number(b.minut)) ? Number(b.minut) : 1;
   else if (a === "vychozi") Object.assign(s, VYCHOZI, { dalsi: s.dalsi });
   else return { chyba: "Neznámá akce" };
@@ -75,7 +76,9 @@ export async function tvStranka(request, env) {
     const h = pridejHlavicky(new Headers(nf.headers)); h.set("Cache-Control", "no-store");
     return new Response(nf.body, { status: 404, headers: h });
   }
-  if (url.pathname === "/tv/hlas") return hlasTv(request, env); // hlas Pulse – jen se stejným klíčem jako TV
+  if (url.pathname === "/tv/hlas") return hlasTv(request, env);
+  // Vysílá kanál? (pro hlas z prohlížeče – mluví jen při streamu; Twitch max. 1× za minutu, mezipaměť)
+  if (url.pathname === "/tv/zive") return new Response(JSON.stringify({ zive: await kanalZive(env) }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }); // hlas Pulse – jen se stejným klíčem jako TV
   if (url.pathname === "/tv") return Response.redirect(`${url.origin}/tv/${url.search}`, 302);
   const r = await env.ASSETS.fetch(request);
   const h = pridejHlavicky(new Headers(r.headers));

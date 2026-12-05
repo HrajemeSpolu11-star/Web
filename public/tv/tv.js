@@ -193,12 +193,24 @@
   // Nahlas jen 1 věta za rezie.hlasMin minut (+ přednostně „Puls řekne“ a mimořádné). Web sám mlčí, když kanál nevysílá
   // nebo chybí klíč (odpověď 204). Náhled v adminu (rámeček) nemluví nikdy – nespotřebovává znaky.
   const vRamecku = window.top !== window;
-  let posledniHlas = 0, zvuk = null;
+  let posledniHlas = 0, zvuk = null, zivePrave = false;
+  // Hlas z prohlížeče/Windows (2026-12-05, výchozí): zdarma, bez účtu a bez limitu – český hlas systému (Windows: „Jakub“).
+  const hlasCz = () => (window.speechSynthesis?.getVoices() || []).find((v) => /^cs/i.test(v.lang));
+  window.speechSynthesis?.addEventListener?.("voiceschanged", () => {});
+  async function nactiZive() { if (rezie.pauza || vRamecku) return; try { const r = await fetch("/tv/zive"); zivePrave = (await r.json()).zive === true; } catch { /* nevíme = ticho */ } }
+  function mluvProhlizec(t) {
+    const v = hlasCz(); if (!v) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.pitch = 1.3; u.rate = 1.05;
+    speechSynthesis.speak(u);
+  }
   function mluv(text, prednost = false) {
     if (vRamecku || rezie.hlas === false || rezie.pauza) return;
+    if (rezie.hlasZdroj !== "azure" && !zivePrave) return; // hlas z prohlížeče: jen když kanál vysílá
     const t = String(text || "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, "").replace(/\s+/g, " ").trim();
     if (!t || (!prednost && Date.now() - posledniHlas < (Number(rezie.hlasMin) || 1) * 60000)) return;
     posledniHlas = Date.now();
+    if (rezie.hlasZdroj !== "azure") { mluvProhlizec(t.slice(0, 320)); return; }
     try { zvuk?.pause(); zvuk = new Audio(`/tv/hlas?t=${encodeURIComponent(t.slice(0, 320))}`); zvuk.play().catch(() => {}); } catch { /* bez zvuku */ }
   }
 
@@ -356,4 +368,5 @@
   nactiRezii().finally(() => smycka());
   setInterval(nactiRezii, 15000);
   hlidej(); setInterval(hlidej, 120000);
+  nactiZive(); setInterval(nactiZive, 60000);
 })();

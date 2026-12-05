@@ -8,6 +8,11 @@
 
 ---
 
+## 2026-12-05 – Hlas Pulse zdarma: český hlas Windows / prohlížeče (výchozí)
+
+- Michal nechce zadávat kartu do Azure → výchozí hlas je Web Speech API (český hlas systému, ve Windows „Jakub“): zdarma, bez účtu a limitu.
+  Mluví jen když kanál vysílá (`/tv/zive`, Twitch max. 1× za minutu). Azure zůstává jako volba v Režii TV („hlas: Azure“).
+
 ## 2026-12-05 – Hlas maskota Puls (Azure AI Speech)
 
 - Nový `src/hlas.js`, adresa `/tv/hlas?t=…` (za stejným tajným klíčem jako TV). Český hlas `cs-CZ-AntoninNeural`.
