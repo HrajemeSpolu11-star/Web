@@ -8,6 +8,11 @@
 
 ---
 
+## 2026-12-06 – /soukromi: jméno správce a doba uchování údajů streamerů
+
+- Správce: Michal Štosek, soukromá osoba (GDPR čl. 13 – totožnost správce; jméno jen na /soukromi, přání Michala).
+- Doplněna doba uchování u profilů streamerů (po dobu provozu webu / do žádosti o odstranění).
+
 ## 2026-12-06 – Úplný audit kódu (opravy)
 
 - `psani.js`: kontrola „aspoň 2 weby“ brala první 2 zprávy skupiny – když byly ze stejného webu, článek se zbytečně zastavil.

@@ -57,7 +57,7 @@ navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo
 >
 > **Rozhodnutí Michala 4.–5. 12.**: 25 nápadů od ChatGPT zatím NE (polovinu web už má, část jsou nesmysly – vyhodnoceno v chatu 5. 12.).
 > Streamovat Herní puls TV jako automatický kanál – hlavně na akce; v názvu „automatický přehled“, hudba bez práv, žádné cizí trailery.
-> **Čeká na Michala**: GSC pro novou adresu, adresa v OBS (`…hernipuls.workers.dev/tv/`), doména, příjmení na `/soukromi`,
+> **Čeká na Michala**: GSC pro novou adresu, adresa v OBS (`…hernipuls.workers.dev/tv/`), doména,
 > projít AI články s výtkami (např. „Co hrají redaktoři tento víkend“ – špatně přeložené „Knives Out-ish“, smíchané rubriky dvou webů).
 
 > **Stav 4. 12. 2026 (dopoledne) – starší, viz blok 5. 12. výše:**
