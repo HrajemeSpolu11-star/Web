@@ -8,6 +8,11 @@
 
 ---
 
+## 2026-12-06 – TV: ceny ve správné měně
+
+- TV psala ke každé ceně „Kč“ (i u cen v eurech) → hlas četl „18 korun“ místo „18 eur“. Teď podle `mena` z dat: na obrazovce „18,99 €“,
+  hlas „18,99 eur“; koruny dál bez desetin.
+
 ## 2026-12-06 – TV: hlas až po příjezdu karty
 
 - Hlas Windows začíná 0,9 s po zobrazení repliky (karta dojede za 0,8 s) – dřív mluvil dřív, než byl text vidět.

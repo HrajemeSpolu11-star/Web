@@ -31,7 +31,14 @@
   const steamId = (x) => (/^\d{1,10}$/.test(String(x || "")) ? String(x) : (/\/hra\/steam\/(\d{1,10})/.exec(String(x || ""))?.[1] || ""));
   const steamVelky = (id) => (id ? `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${id}/library_hero.jpg` : "");
   const steamObal = (id) => (id ? `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${id}/library_600x900.jpg` : "");
-  const kc = (n) => `${Math.round(Number(n) || 0).toLocaleString("cs-CZ")} Kč`;
+  // Cena podle měny z dat (oprava 2026-12-06: dřív vždy „Kč“, i u cen v eurech → hlas četl „18 korun“ místo „18 eur“).
+  const ZNAK = { CZK: "Kč", EUR: "€", USD: "$", GBP: "£", PLN: "zł" };
+  const kc = (n, mena = "CZK") => { const m = String(mena || "CZK").toUpperCase(), x = Number(n) || 0;
+    return `${x.toLocaleString("cs-CZ", { maximumFractionDigits: m === "CZK" ? 0 : 2 })} ${ZNAK[m] || m}`; };
+  // Pro hlas: měna slovem („18,99 eura“), ať ji hlas Windows přečte správně.
+  const SLOVEM = { CZK: "korun", EUR: "eur", USD: "dolarů", GBP: "liber", PLN: "zlotých" };
+  const kcRec = (n, mena = "CZK") => { const m = String(mena || "CZK").toUpperCase(), x = Number(n) || 0;
+    return `${x.toLocaleString("cs-CZ", { maximumFractionDigits: m === "CZK" ? 0 : 2 })} ${SLOVEM[m] || m}`; };
   const pl = (n, a, b, c) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;
   const zbyva = (iso) => { const ms = Date.parse(iso) - Date.now(); if (!(ms > 0)) return ""; const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24; return d ? `ještě ${d} d ${h} h` : `ještě ${h} h`; };
   const dny = (iso) => { const d = Math.round((Date.parse(iso) - Date.now()) / 864e5); return d <= 0 ? "dnes" : d === 1 ? "zítra" : `za ${pl(d, "den", "dny", "dní")}`; };
@@ -122,8 +129,8 @@
       nalada: "radost", steam: h.obchod === "steam" ? steamId(h.id) : "", fronta: { nazev: h.nazev, info: "zdarma", obrazek: h.obrazek, druh: "zdarma", steam: h.obchod === "steam" ? steamId(h.id) : "" } }));
     if (zdarma.length) bloky.push({ nazev: "Hry zdarma", uvod: "A teď to nejlepší: hry, které si můžete vzít úplně zadarmo.", karty: zdarma });
     const slevy = (katalog?.steam_slevy || []).filter((h) => h.sleva >= 50).slice(0, 5).map((h) => ({ stitek: `Sleva −${h.sleva} %`, druh: "sleva", nadpis: h.nazev, obrazek: h.obrazek,
-      velke: kc(h.cena), puvodni: h.puvodni ? kc(h.puvodni) : "", meta: ["Steam", h.cestina?.rozhrani && "CZ texty"], rec: `${h.nazev} je ve slevě ${h.sleva} procent, teď za ${kc(h.cena)}.`,
-      nalada: "radost", steam: steamId(h.id), fronta: { nazev: h.nazev, info: `−${h.sleva} % · ${kc(h.cena)}`, obrazek: h.obrazek, druh: "sleva", steam: steamId(h.id) } }));
+      velke: kc(h.cena, h.mena), puvodni: h.puvodni ? kc(h.puvodni, h.mena) : "", meta: ["Steam", h.cestina?.rozhrani && "CZ texty"], rec: `${h.nazev} je ve slevě ${h.sleva} procent, teď za ${kcRec(h.cena, h.mena)}.`,
+      nalada: "radost", steam: steamId(h.id), fronta: { nazev: h.nazev, info: `−${h.sleva} % · ${kc(h.cena, h.mena)}`, obrazek: h.obrazek, druh: "sleva", steam: steamId(h.id) } }));
     if (slevy.length) bloky.push({ nazev: "Největší slevy", uvod: "Mrkneme na největší slevy na Steamu.", karty: slevy });
     const brzy = (vydani?.hry || []).filter((h) => h.presne && Date.parse(h.datum) > Date.now() - 864e5).slice(0, 5).map((h) => ({ stitek: "Brzy vyjde", druh: "ai", nadpis: h.nazev,
       obrazek: h.obrazek, velke: dny(h.datum), meta: [new Date(h.datum).toLocaleDateString("cs-CZ"), ...(h.platformy || []).slice(0, 3), h.cestina > 0 && (h.cestina === 2 ? "CZ dabing" : "CZ texty")],
@@ -143,9 +150,9 @@
     if (zapasy.length) bloky.push({ nazev: "České týmy v esportu", uvod: "Jak si vedou české a slovenské týmy?", karty: zapasy });
     // Na radaru: rekordně nízké ceny a hry, které rostou (bez streamerů).
     const radarK = (radar?.udalosti || []).filter((u) => u.typ === "cena" || (u.typ === "trend" && u.oblast !== "cesko")).slice(0, 4).map((u) => u.typ === "cena"
-      ? { stitek: "Na radaru · nejnižší cena", druh: "sleva", nadpis: u.hra, obrazek: u.obrazek, velke: kc(u.cena), puvodni: u.puvodni ? kc(u.puvodni) : "",
-          steam: steamId(u.odkaz), meta: [`nejlevněji od ${new Date(u.od).toLocaleDateString("cs-CZ")}`, u.zdroj], rec: `${u.hra} je teď nejlevnější od začátku našeho měření, za ${kc(u.cena)}.`, nalada: "radost",
-          fronta: { nazev: u.hra, info: `rekordní cena ${kc(u.cena)}`, obrazek: u.obrazek, druh: "sleva", steam: steamId(u.odkaz) } }
+      ? { stitek: "Na radaru · nejnižší cena", druh: "sleva", nadpis: u.hra, obrazek: u.obrazek, velke: kc(u.cena, u.mena), puvodni: u.puvodni ? kc(u.puvodni, u.mena) : "",
+          steam: steamId(u.odkaz), meta: [`nejlevněji od ${new Date(u.od).toLocaleDateString("cs-CZ")}`, u.zdroj], rec: `${u.hra} je teď nejlevnější od začátku našeho měření, za ${kcRec(u.cena, u.mena)}.`, nalada: "radost",
+          fronta: { nazev: u.hra, info: `rekordní cena ${kc(u.cena, u.mena)}`, obrazek: u.obrazek, druh: "sleva", steam: steamId(u.odkaz) } }
       : { stitek: "Na radaru · roste", druh: "ai", nadpis: u.hra, obrazek: u.obrazek, steam: steamId(u.odkaz), velke: u.zmena != null ? `+${u.zmena} %` : "roste", meta: [u.zdroj],
           rec: `${u.hra} teď výrazně roste.`, fronta: { nazev: u.hra, info: "roste", obrazek: u.obrazek } });
     if (radarK.length) bloky.push({ nazev: "Na radaru", uvod: "Co se ve hrách právě děje? Podíváme se na radar.", karty: radarK });
