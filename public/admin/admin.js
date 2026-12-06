@@ -219,8 +219,21 @@
         <button class="adm-btn" data-tv="skryt" data-klic="${esc(k.klic)}" data-zap="${skryte.has(k.klic) ? 0 : 1}">${skryte.has(k.klic) ? "Vrátit" : "Skrýt"}</button></div>`).join("")}
     </div>`).join("");
   }
+  function tvZaj(list) {
+    if (!Array.isArray(list)) return;
+    $("tv-zaj").innerHTML = list.length ? list.map((z) => `<div class="adm-polozka tv-k${z.skryta ? " skryta" : ""}"><span><b>${esc(z.nadpis)}</b><br>${esc(z.text)}
+      <br><small class="dim">${esc(new Date(z.cas).toLocaleString("cs-CZ"))} · podle: ${esc(z.zdroj || "–")}</small></span>
+      <button class="adm-btn" data-zaj="${esc(z.id)}" data-skryt="${z.skryta ? 0 : 1}">${z.skryta ? "Vrátit" : "Skrýt"}</button></div>`).join("") : `<p class="empty">Zatím žádné – první přibude do hodiny.</p>`;
+  }
+  $("tv-zaj").addEventListener("click", async (e) => { const b = e.target.closest("button[data-zaj]"); if (!b) return;
+    try { const r = await api("/tv", { akce: "zajimavost", id: b.dataset.zaj, skryt: b.dataset.skryt === "1" }); tvZaj(r.zajimavosti); zprava(b.dataset.skryt === "1" ? "Zajímavost skryta." : "Zajímavost vrácena."); }
+    catch (err) { zprava(err.message, "chyba"); } });
+  $("tv-zaj-nova").addEventListener("click", async () => { $("tv-zaj-nova").disabled = true; zprava("Píšu zajímavost… (až minutu)");
+    try { const r = await api("/tv", { akce: "zajimavostNova" }); tvZaj(r.zajimavosti); zprava(r.stav === "ok" ? `Hotovo: ${r.nadpis}` : `Nepovedlo se – ${r.stav}`, r.stav === "ok" ? "" : "chyba"); }
+    catch (err) { zprava(err.message, "chyba"); } finally { $("tv-zaj-nova").disabled = false; } });
   async function tvStart() {
     try { tvStav = await api("/tv"); } catch (e) { zprava(e.message, "chyba"); }
+    tvZaj(tvStav?.zajimavosti);
     if (tvStav?.obs) { $("tv-obs").value = tvStav.obs; if (!$("tv-ramec").src) $("tv-ramec").src = tvStav.obs + "&karta=8"; }
     $("tv-pruh").value = tvStav?.pruh || "";
     $("tv-pripnout-n").value = tvStav?.pripnout?.nadpis || ""; $("tv-pripnout-t").value = tvStav?.pripnout?.text || "";

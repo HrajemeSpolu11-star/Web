@@ -11,6 +11,7 @@ import { napisClanek } from "./psani.js";
 import { overAdmina } from "./access.js";
 import { adminApi } from "./admin.js";
 import { apiTv, tvStranka } from "./tv.js";
+import { apiZajimavosti, napisZajimavost } from "./zajimavosti.js";
 import { sberTwitch, sberTwitchPokudStary, zajistiSchemaTwitch, slugHry, ziveTwitchPrimo } from "./twitch.js";
 import { sberKick, kickNastaven, ziveKickPrimo } from "./kick.js";
 import { extraTwitch } from "./extra.js";
@@ -558,6 +559,7 @@ async function verejneApi(request, env, ctx, url) {
     else if (url.pathname === "/api/oficialni") odpoved = json(await apiOficialni(env), 200, 120);
     else if (url.pathname === "/api/youtube-zive") odpoved = json(await apiYoutubeZive(env), 200, 300);
     else if (url.pathname === "/api/servery") odpoved = json(await apiServery(env), 200, 120);
+    else if (url.pathname === "/api/zajimavosti") odpoved = json(await apiZajimavosti(env), 200, 300); // zajímavosti pro TV (AI z dat webu)
     else if (url.pathname === "/api/tv") odpoved = json(await apiTv(env), 200, 0); // režie TV – bez mezipaměti, ať se klik v adminu projeví hned
     else if (url.pathname === "/api/speedrun") odpoved = json(await apiSpeedrun(env), 200, 1800);
     else if (url.pathname === "/api/zacinajici") odpoved = json(await apiZacinajici(env), 200, 1800);
@@ -789,6 +791,11 @@ const aplikace = {
     } else if (event.cron === CRON_PSANI) {
       ctx.waitUntil(behUlohy(env, "psani", () => napisClanek(env), (v) => v?.id || v?.nadpis ? `Napsala článek: ${v.nadpis || v.id}.` : null));
       ctx.waitUntil(behUlohy(env, "ranni", () => generujRanni(env), (v) => v?.bodu ? `Sestavila ranní přehled (${pl(v.bodu, "bod", "body", "bodů")}).` : null));
+      // Zajímavost pro Herní puls TV: 1× za hodinu, AI (Groq) jen z podkladů webu, 1 zápis (2026-12-06).
+      // Start o 75 s později, ať se nepere s psaním článku o minutový limit Groqu.
+      ctx.waitUntil(behUlohy(env, "zajimavosti", async () => { if (!(await zamekNa(env.DB, "zajimavost_hod", 50 * 60e3))) return null;
+        await new Promise((r) => setTimeout(r, 75000)); return napisZajimavost(env); },
+        (v) => v?.stav === "ok" ? `Napsala zajímavost pro TV: ${v.nadpis} (podle ${v.zdroj}).` : v?.stav ? `Zajímavost pro TV: ${v.stav}.` : null));
       // Ověření pevných akcí (zrušení, změna termínu, nefunkční odkazy) – 1× denně, ~10 požadavků (2026-12-04).
       ctx.waitUntil(behUlohy(env, "akce", async () => (await zamekNa(env.DB, "akce_beh", 20 * 3600e3)) ? overAkce(env) : null,
         (v) => v ? (v.problemy.length ? `Kontrola akcí našla problém: ${v.problemy.join("; ")}` : `Ověřila termíny a odkazy ${pl(v.akci, "akce", "akcí", "akcí")} – vše sedí.`) : null));

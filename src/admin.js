@@ -10,6 +10,7 @@ import { stavYoutube } from "./obsah.js";
 import { teloPozadavku } from "./telo.js";
 import { adminTv, nactiRezii, tvKlic } from "./tv.js";
 import { spotrebaHlasu, kanalZive } from "./hlas.js";
+import { nactiZajimavosti, skrytZajimavost, napisZajimavost } from "./zajimavosti.js";
 
 const SITE = ["web", "youtube", "instagram", "tiktok", "x", "discord"];
 
@@ -67,9 +68,11 @@ export async function adminApi(request, env, ctx, uzivatel) {
   // Režie Herní puls TV (2026-12-05).
   if (cesta === "/tv") {
     const obs = async (nove = false) => `${url.origin}/tv/?klic=${await tvKlic(db, nove)}`;
-    if (request.method === "GET") return json({ ...(await nactiRezii(db)), obs: await obs(), hlasStav: { ...(await spotrebaHlasu(env)), zive: await kanalZive(env) } });
+    if (request.method === "GET") return json({ ...(await nactiRezii(db)), obs: await obs(), zajimavosti: (await nactiZajimavosti(db)).slice(0, 24), hlasStav: { ...(await spotrebaHlasu(env)), zive: await kanalZive(env) } });
     let b;
     try { b = JSON.parse(await teloPozadavku(request, 4_000)); } catch { return json({ chyba: "Neplatná data" }, 400); }
+    if (b?.akce === "zajimavost") { const r = await skrytZajimavost(env, String(b.id || ""), !!b.skryt); return json({ ...r, zajimavosti: (await nactiZajimavosti(db)).slice(0, 24) }, r.chyba ? 400 : 200); }
+    if (b?.akce === "zajimavostNova") { const r = await napisZajimavost(env).catch((e) => ({ stav: `chyba: ${String(e.message || e).slice(0, 120)}` })); return json({ ...r, zajimavosti: (await nactiZajimavosti(db)).slice(0, 24) }); }
     if (b?.akce === "novaAdresa") return json({ ...(await nactiRezii(db)), obs: await obs(true) });
     const s = await adminTv(env, b);
     return json(s.chyba ? s : { ...s, obs: await obs() }, s.chyba ? 400 : 200);

@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-06 – Zajímavosti od AI pro Herní puls TV
+
+- Nový `src/zajimavosti.js`: 1× za hodinu (Cron psaní, o 75 s později) napíše Groq jednu delší zajímavost (4–6 vět) VÝHRADNĚ z podkladů webu
+  (náhodné zprávy z posledních 48 h, které ještě nebyly použité, + dnešní výročí her). Každé číslo musí být v podkladech, jinak se zahodí.
+- Uložení: `nastaveni.zajimavosti` (posledních 48), 1 zápis za hodinu. Veřejně `GET /api/zajimavosti` (12 neskrytých, mezipaměť 5 min).
+- TV: blok „Věděli jste?“ (2 nejnovější) hned po Zprávách dne, štítek „Zajímavost · napsala AI“ a „Podle: zdroj“.
+- Režie TV: seznam zajímavostí se Skrýt/Vrátit a tlačítko „Napsat zajímavost teď“.
+
 ## 2026-12-06 – TV: Puls říká víc, bez speedrunu
 
 - Hry zdarma: obchod, jak dlouho ještě (slovy – „4 dny a 23 hodin“), „zůstane vám natrvalo“, čeština. Slevy: původní cena, do kdy platí, čeština/dabing.

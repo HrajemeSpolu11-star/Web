@@ -123,16 +123,22 @@
     const [ranni, katalog, vydani, akt, esport, clanky, radar, vn, vyroci, akce, servery, speedrun, ceske] = await Promise.all([api("ranni"), api("katalog"), api("vydani?limit=12"),
       api("aktualizace"), api("esport"), api("clanky"), api("radar"), api("vyssi-nizsi"), api("vyroci"), api("akce"), api("servery"), null,
       api("clanky?jazyk=cs&limit=30")]); // pás dole: jen české nadpisy (2026-12-06)
+    const zaj = await api("zajimavosti");
     const bloky = [];
     const seznamClanku = Array.isArray(clanky) ? clanky : clanky?.clanky || [];
     const obrClanku = new Map(seznamClanku.map((c) => [String(c.id), https(c.obrazek)]));
     const zpravy = (ranni?.body || []).slice(0, 5).map((b, i, a) => ({ stitek: `Zpráva ${i + 1} z ${a.length} · sestavila AI`, druh: "ai", nadpis: b.nadpis, text: b.text, obrazek: obrClanku.get(String(b.clanek)) || "",
       meta: [b.zdroj && `Zdroj: ${b.zdroj}`], rec: `${b.nadpis}. ${b.text}`, fronta: { nazev: b.nadpis, info: b.zdroj || "", obrazek: obrClanku.get(String(b.clanek)) || "" } }));
+    // Zajímavosti od AI (z podkladů webu, 1× za hodinu) – 2 nejnovější (2026-12-06).
+    const zajK = (zaj?.zajimavosti || []).slice(0, 2).map((z) => ({ stitek: "Zajímavost · napsala AI", druh: "ai", nadpis: z.nadpis, text: z.text,
+      meta: [z.zdroj && `Podle: ${z.zdroj}`], rec: `${z.nadpis}. ${z.text}`, nalada: "premysli", fronta: { nazev: z.nadpis, info: "zajímavost" } }));
+    const pridatZaj = () => { if (zajK.length) bloky.push({ nazev: "Věděli jste?", uvod: "A teď jedna zajímavost ze světa her.", karty: zajK }); };
     if (zpravy.length) bloky.push({ nazev: "Zprávy dne", uvod: "Dobrý den, tady Puls. Tohle jsou herní zprávy dne.", karty: zpravy });
     const zdarma = [...(katalog?.epic_zdarma || []), ...(katalog?.steam_zdarma || [])].slice(0, 5).map((h) => ({ stitek: "Zdarma teď", druh: "zdarma", nadpis: h.nazev,
       obrazek: h.obrazek, velke: "Zdarma", meta: [h.obchod === "steam" ? "Steam" : "Epic Games Store", h.do && zbyva(h.do)], rec: `${h.nazev} je teď zdarma na ${h.obchod === "steam" ? "Steamu" : "Epicu"}${h.do ? `, platí to ${zbyvaRec(h.do)}` : ""}. ` +
         `Stačí si hru přidat do knihovny a zůstane vám natrvalo.${h.cestina?.rozhrani ? " A má i češtinu!" : ""}`,
       nalada: "radost", steam: h.obchod === "steam" ? steamId(h.id) : "", fronta: { nazev: h.nazev, info: "zdarma", obrazek: h.obrazek, druh: "zdarma", steam: h.obchod === "steam" ? steamId(h.id) : "" } }));
+    pridatZaj();
     if (zdarma.length) bloky.push({ nazev: "Hry zdarma", uvod: "A teď to nejlepší: hry, které si můžete vzít úplně zadarmo.", karty: zdarma });
     const slevy = (katalog?.steam_slevy || []).filter((h) => h.sleva >= 50).slice(0, 5).map((h) => ({ stitek: `Sleva −${h.sleva} %`, druh: "sleva", nadpis: h.nazev, obrazek: h.obrazek,
       velke: kc(h.cena, h.mena), puvodni: h.puvodni ? kc(h.puvodni, h.mena) : "", meta: ["Steam", h.cestina?.rozhrani && "CZ texty"], rec: `${h.nazev} je ve slevě ${h.sleva} procent${h.puvodni ? `, z původních ${kcRec(h.puvodni, h.mena)}` : ""} teď za ${kcRec(h.cena, h.mena)}.` +
