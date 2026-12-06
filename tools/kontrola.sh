@@ -6,7 +6,7 @@
 set -u
 cd "$(dirname "$0")/.."
 chyby=0
-for f in src/*.js public/js/*.js public/sw.js public/admin/*.js; do
+for f in src/*.js public/js/*.js public/sw.js public/admin/*.js public/tv/*.js; do
   node --check "$f" 2>/tmp/kontrola-chyba.txt || { echo "✘ syntaxe: $f"; cat /tmp/kontrola-chyba.txt; chyby=1; }
 done
 echo "→ sestavení Workeru nanečisto…"

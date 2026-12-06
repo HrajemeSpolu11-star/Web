@@ -13,7 +13,7 @@ Tabulky se vytvářejí v modulech, které je používají (`CREATE TABLE IF NOT
 - **`snimky`** – denní statistiky `(user_id, den)`: `sledujici`, `max_divaku`, `minut` (odvysíláno).
 - **`hry_streamera`** – `(user_id, hra)`: `minut`, `posledni`.
 - **`hry`** – seznam her: `slug`, `nazev`, `posledni`.
-- **`scena`** – `(cas, platforma)`: počet streamů a diváků v každém běhu (graf scény). Maže se po 35 dnech.
+- **`scena`** – `(cas, platforma)`: počet streamů a diváků v každém běhu (graf scény). Maže se po 400 dnech (kód v `src/twitch.js`; dřív tu chybně stálo 35).
 - **`udalosti`** – `(typ, user_id, den)`: `rekord` (nový rekord diváků) a `milnik` (překonaný počet sledujících), `hodnota`, `cas`.
 - **`rozvrh`** – `(user_id, zacatek)`: plánované streamy z Twitche na 7 dní.
 

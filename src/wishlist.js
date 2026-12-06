@@ -51,12 +51,14 @@ export async function apiWishlist(env, vstup, druh = "") {
   if (druh === "knihovna") return apiKnihovna(env, vstup);
   const db = env.DB;
   // Import může založit až 500 her a záznamů sledování. Rozpočet rezervujeme před DDL i zápisy.
-  if (!await rezervujVerejneZapisy(db, 1000)) return { chyba: "Denní rozpočet databáze je vyčerpaný. Seznam přání zkus znovu zítra.", status: 503 };
-  await zajistiSchemaHlidac(db);
-  await zajistiSchemaPatchu(db);
+  // Pořadí (2026-12-06): nejdřív levné kontroly (limit za minutu, platný profil), teprve pak rezervace –
+  // odmítnuté požadavky si tak neberou rozpočet ostatním.
   if (!await smimNacist(db)) return { chyba: "Teď to zkouší moc lidí najednou. Zkus to za minutu.", status: 429 };
   const sid = await steamIdZVstupu(env, vstup).catch(() => null);
   if (!sid) return { chyba: "Tenhle Steam profil jsme nenašli. Vlož odkaz ve tvaru steamcommunity.com/id/jmeno nebo steamcommunity.com/profiles/číslo.", status: 404 };
+  if (!await rezervujVerejneZapisy(db, 1000)) return { chyba: "Denní rozpočet databáze je vyčerpaný. Seznam přání zkus znovu zítra.", status: 503 };
+  await zajistiSchemaHlidac(db);
+  await zajistiSchemaPatchu(db);
   let d;
   try { d = await json(`https://api.steampowered.com/IWishlistService/GetWishlist/v1/?steamid=${sid}`); }
   catch { return { chyba: "Steam teď seznam přání nevydal. Zkus to za chvíli.", status: 502 }; }
@@ -87,12 +89,12 @@ async function apiKnihovna(env, vstup) {
   const db = env.DB;
   if (!env.STEAM_API_KEY) return { chyba: "Načítání knihovny her ještě není zapnuté (chybí klíč Steamu na serveru). Seznam přání funguje i bez něj.", status: 503 };
   // Knihovna zpracuje nejvýš 100 her; rezervace je atomická a proběhne před databázovými změnami.
-  if (!await rezervujVerejneZapisy(db, 250)) return { chyba: "Denní rozpočet databáze je vyčerpaný. Knihovnu zkus znovu zítra.", status: 503 };
-  await zajistiSchemaHlidac(db);
-  await zajistiSchemaPatchu(db);
   if (!await smimNacist(db)) return { chyba: "Teď to zkouší moc lidí najednou. Zkus to za minutu.", status: 429 };
   const sid = await steamIdZVstupu(env, vstup).catch(() => null);
   if (!sid) return { chyba: "Tenhle Steam profil jsme nenašli. Vlož odkaz ve tvaru steamcommunity.com/id/jmeno nebo steamcommunity.com/profiles/číslo.", status: 404 };
+  if (!await rezervujVerejneZapisy(db, 250)) return { chyba: "Denní rozpočet databáze je vyčerpaný. Knihovnu zkus znovu zítra.", status: 503 };
+  await zajistiSchemaHlidac(db);
+  await zajistiSchemaPatchu(db);
   let d;
   try { d = await json(`https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${encodeURIComponent(env.STEAM_API_KEY)}&steamid=${sid}&include_appinfo=1&include_played_free_games=1`); }
   catch { return { chyba: "Steam teď knihovnu nevydal. Zkus to za chvíli.", status: 502 }; }

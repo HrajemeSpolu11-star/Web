@@ -10,16 +10,18 @@ const VYCHOZI = { hlas: true, hlasMin: 1, hlasZdroj: "prohlizec", pauza: false, 
 const txt = (s, max) => String(s ?? "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 const seznam = (a, max, delka = 140) => [...new Set((Array.isArray(a) ? a : []).map((x) => txt(x, delka)).filter(Boolean))].slice(0, max);
 
+// Chyba čtení (2026-12-06) se NEMASKUJE výchozím stavem – jinak by výpadek D1 zrušil skrytí/schvalování
+// a uložení z adminu by přepsalo skutečný stav výchozím. Rozbitý JSON = výchozí (nemá co zachraňovat).
 export async function nactiRezii(db) {
-  try {
-    const r = await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = ?").bind(KLIC).first();
-    return { ...VYCHOZI, ...(r ? JSON.parse(r.hodnota) : {}) };
-  } catch { return { ...VYCHOZI }; }
+  const r = await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = ?").bind(KLIC).first();
+  let ulozeno = {};
+  try { ulozeno = r ? JSON.parse(r.hodnota) : {}; } catch { /* poškozený záznam */ }
+  return { ...VYCHOZI, ...ulozeno };
 }
 
-// Veřejné čtení pro overlay.
+// Veřejné čtení pro overlay. Při chybě null → 503 a overlay si nechá poslední známý stav.
 export async function apiTv(env) {
-  return nactiRezii(env.DB);
+  return nactiRezii(env.DB).catch(() => null);
 }
 
 // Admin: jedna akce na požadavek. Vrací nový stav.
@@ -56,7 +58,8 @@ export async function adminTv(env, b) {
 const nahodny = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
 export async function tvKlic(db, nove = false) {
   if (!nove) {
-    const r = await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'tv_klic'").first().catch(() => null);
+    // Chyba čtení se propaguje (2026-12-06) – dřív by výpadek D1 vygeneroval nový klíč a OBS adresa by přestala fungovat.
+    const r = await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'tv_klic'").first();
     if (/^[0-9a-f]{32}$/.test(r?.hodnota || "")) return r.hodnota;
   }
   const k = nahodny();

@@ -34,7 +34,7 @@ export async function zajistiSchemaPatchu(db) {
   await db.batch(SCHEMA.map((s) => db.prepare(s)));
   const { results } = await db.prepare("PRAGMA table_info(patche)").all();
   const ma = new Set(results.map((r) => r.name));
-  for (const sl of NOVE_SLOUPCE) if (!ma.has(sl.split(" ")[0])) await db.prepare(`ALTER TABLE patche ADD COLUMN ${sl}`).run().catch(() => {});
+  for (const sl of NOVE_SLOUPCE) if (!ma.has(sl.split(" ")[0])) await db.prepare(`ALTER TABLE patche ADD COLUMN ${sl}`).run().catch((e) => { if (!/duplicate column/i.test(String(e?.message || e))) throw e; }); // jen souběh je v pořádku
   hotovo = true;
 }
 

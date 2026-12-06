@@ -560,7 +560,7 @@ async function verejneApi(request, env, ctx, url) {
     else if (url.pathname === "/api/youtube-zive") odpoved = json(await apiYoutubeZive(env), 200, 300);
     else if (url.pathname === "/api/servery") odpoved = json(await apiServery(env), 200, 120);
     else if (url.pathname === "/api/zajimavosti") odpoved = json(await apiZajimavosti(env), 200, 300); // zajímavosti pro TV (AI z dat webu)
-    else if (url.pathname === "/api/tv") odpoved = json(await apiTv(env), 200, 0); // režie TV – bez mezipaměti, ať se klik v adminu projeví hned
+    else if (url.pathname === "/api/tv") { const t = await apiTv(env); odpoved = t ? json(t, 200, 0) : json({ chyba: "Režie je dočasně nedostupná." }, 503, 0); } // režie TV – bez mezipaměti, ať se klik v adminu projeví hned
     else if (url.pathname === "/api/speedrun") odpoved = json(await apiSpeedrun(env), 200, 1800);
     else if (url.pathname === "/api/zacinajici") odpoved = json(await apiZacinajici(env), 200, 1800);
     else if (url.pathname === "/api/esport") odpoved = json(await apiEsport(env), 200, 300);

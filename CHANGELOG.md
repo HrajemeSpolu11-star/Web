@@ -8,6 +8,13 @@
 
 ---
 
+## 2026-12-06 – Opravy podle auditu (ChatGPT), ověřené v kódu
+- **Wishlist/knihovna Steam:** rezervace rozpočtu D1 (1000/250 zápisů) až po kontrole limitu za minutu a platného profilu. Dřív si ji braly i odmítnuté požadavky a jedna IP mohla za ~40 min vyčerpat veřejný denní rozpočet.
+- **TV režie:** chyba čtení D1 už nevrací výchozí stav (rušil by skrytí a schvalování; admin by ho mohl uložit přes skutečný). `/api/tv` vrátí 503 a overlay si nechá poslední stav.
+- **TV klíč:** chyba čtení už nevygeneruje nový tajný klíč (OBS adresa by přestala fungovat).
+- **Migrace `hlidac.js`, `patche.js`:** ignoruje se jen „duplicate column“ (souběh), skutečná chyba se nepotlačí a schéma se nezapíše jako hotové.
+- `tools/kontrola.sh` kontroluje i `public/tv/*.js`; `/soukromi` zmiňuje technickou cookie `hp_tv` (jen prohlížeč provozovatele); `docs/DATABAZE.md`: `scena` se maže po 400 dnech (ne 35).
+
 ## 2026-12-06 – /soukromi: jméno správce a doba uchování údajů streamerů
 
 - Správce: Michal Štosek, soukromá osoba (GDPR čl. 13 – totožnost správce; jméno jen na /soukromi, přání Michala).
