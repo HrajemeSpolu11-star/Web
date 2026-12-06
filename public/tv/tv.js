@@ -201,7 +201,7 @@
   async function nactiZive() { if (rezie.pauza || vRamecku) return; try { const r = await fetch("/tv/zive"); zivePrave = (await r.json()).zive === true; } catch { /* nevíme = ticho */ } }
   // Oprava 2026-12-06: cancel() hned před speak() Chrome ve Windows občas „zasekne“ a opakuje předchozí větu dokola.
   // Teď: rušit jen když opravdu mluví, novou větu pustit o chvilku později a držet odkaz na promluvu (jinak ji Chrome zahodí).
-  let promluva = null;
+  let promluva = null, poradiHlasu = 0;
   function mluvProhlizec(t) {
     const v = hlasCz(); if (!v) return;
     const s = window.speechSynthesis;
@@ -212,6 +212,7 @@
   // Počkat, až Puls domluví (max. 25 s), než TV přepne kartu – hlas Windows čte každou zprávu celou.
   async function dokudMluvi() {
     const s = window.speechSynthesis, od = Date.now();
+    await new Promise((r) => setTimeout(r, 1000)); // hlas startuje se zpožděním 0,9 s
     while (s && (s.speaking || s.pending) && Date.now() - od < 25000 && !preskocit && !obnovit && !rezie.pauza) await new Promise((r) => setTimeout(r, 300));
   }
   // rucne = „Puls řekne“ z Režie: zazní vždy (i bez vysílání a v náhledu) – aby šel hlas vyzkoušet.
@@ -222,7 +223,8 @@
     // Interval (1/2/5 min) jen pro Azure (placené znaky). Hlas Windows je zdarma → čte každou repliku (přání Michala 6. 12.).
     if (!t || (rezie.hlasZdroj === "azure" && !prednost && Date.now() - posledniHlas < (Number(rezie.hlasMin) || 1) * 60000)) return;
     posledniHlas = Date.now();
-    if (rezie.hlasZdroj !== "azure") { mluvProhlizec(t.slice(0, 320)); return; }
+    // Zpoždění 0,9 s (2026-12-06): hlas začne, až karta dojede na obrazovku (animace příjezdu 0,8 s), ne dřív než text.
+    if (rezie.hlasZdroj !== "azure") { const cislo = ++poradiHlasu; setTimeout(() => { if (cislo === poradiHlasu) mluvProhlizec(t.slice(0, 320)); }, 900); return; }
     try { zvuk?.pause(); zvuk = new Audio(`/tv/hlas?t=${encodeURIComponent(t.slice(0, 320))}${rucne ? "&test=1" : ""}`); zvuk.play().catch(() => {}); } catch { /* bez zvuku */ }
   }
 

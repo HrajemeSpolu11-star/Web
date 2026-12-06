@@ -8,6 +8,10 @@
 
 ---
 
+## 2026-12-06 – TV: hlas až po příjezdu karty
+
+- Hlas Windows začíná 0,9 s po zobrazení repliky (karta dojede za 0,8 s) – dřív mluvil dřív, než byl text vidět.
+
 ## 2026-12-06 – TV: hlas Windows čte každou zprávu, oprava opakování první věty
 
 - Hlas Windows/prohlížeče (zdarma) čte každou repliku; interval 1/2/5 min platí jen pro Azure. TV počká, až Puls domluví (max. 25 s).
