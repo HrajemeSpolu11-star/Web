@@ -210,3 +210,7 @@ body.lehke .karta-obr img{animation:none}
 .hlas-klik{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;font:800 34px/1.2 "Bricolage Grotesque",sans-serif;padding:28px 44px;border-radius:24px;
   border:0;background:var(--zluta);color:#1b1533;cursor:pointer;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .hlas-klik[hidden]{display:none}
+
+/* Fronta: mini obálka bez obrázku (2026-12-06) */
+.fk .fk-obalka{width:72px;height:96px;border-radius:12px;flex:none;display:grid;place-items:center;font:800 30px/1 "Bricolage Grotesque",sans-serif;color:rgba(255,255,255,.9);
+  background:linear-gradient(135deg,hsl(var(--odstin,260) 65% 42%),hsl(calc(var(--odstin,260) + 60) 55% 20%))}

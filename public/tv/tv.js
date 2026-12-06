@@ -20,11 +20,11 @@
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   // Obrázek s náhradami: zkouší adresy postupně (např. velký obrázek ze Steamu → obrázek z dat webu), když nic, zmizí.
-  const obr = (urls, cls) => {
+  const obr = (urls, cls, nahrada) => {
     const seznam = (Array.isArray(urls) ? urls : [urls]).map(https).filter(Boolean);
-    if (!seznam.length) return el("div", cls ? `${cls} fk-bez` : "bez", "");
+    if (!seznam.length) return nahrada ? nahrada() : el("div", cls ? `${cls} fk-bez` : "bez", "");
     const i = el("img", cls); i.alt = ""; i.referrerPolicy = "no-referrer"; let n = 0;
-    const dalsi = () => { if (n < seznam.length) i.src = seznam[n++]; else i.remove(); };
+    const dalsi = () => { if (n < seznam.length) i.src = seznam[n++]; else if (nahrada) i.replaceWith(nahrada()); else i.remove(); };
     i.addEventListener("error", dalsi); dalsi(); return i;
   };
   // Obrázky her ze Steamu podle čísla hry: velký širokoúhlý (pozadí karty) a svislý obal (fronta).
@@ -330,7 +330,11 @@
     fronta.replaceChildren(...karty.slice(od + 1, od + 6).map((k, i) => {
       const f = k.fronta || { nazev: k.nadpis };
       const d = el("div", `fk sklo ${f.druh || ""}${i > 2 ? " dalsi" : ""}`);
-      d.append(obr([steamObal(f.steam), f.obrazek], "fk-obr"));
+      // Bez obrázku (nebo když se nenačte): barevná mini obálka s iniciálami místo prázdného čtverečku (2026-12-06).
+      const mini = () => { const m = el("div", "fk-obr fk-obalka"); let h = 0; for (const ch of String(f.nazev || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+        m.style.setProperty("--odstin", String(h % 360));
+        m.textContent = String(f.nazev || "?").split(/\s+/).filter((w) => /^[\p{L}\d]/u.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase(); return m; };
+      d.append(obr([steamObal(f.steam), f.obrazek], "fk-obr", mini));
       const t = el("div", ""); t.append(el("b", "", f.nazev), el("span", "", f.info || "")); d.append(t);
       return d;
     }));

@@ -8,6 +8,10 @@
 
 ---
 
+## 2026-12-06 – TV: fronta vpravo bez prázdných obrázků
+
+- Položky bez obrázku (zprávy z webů, které ho neposílají) mají barevnou mini obálku s iniciálami; stejně když se obrázek nenačte.
+
 ## 2026-12-06 – Zajímavosti od AI pro Herní puls TV
 
 - Nový `src/zajimavosti.js`: 1× za hodinu (Cron psaní, o 75 s později) napíše Groq jednu delší zajímavost (4–6 vět) VÝHRADNĚ z podkladů webu
