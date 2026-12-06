@@ -212,13 +212,17 @@
   // Oprava 2026-12-06: cancel() hned před speak() Chrome ve Windows občas „zasekne“ a opakuje předchozí větu dokola.
   // Teď: rušit jen když opravdu mluví, novou větu pustit o chvilku později a držet odkaz na promluvu (jinak ji Chrome zahodí).
   let promluva = null, poradiHlasu = 0;
+  const hlasStav = { ok: 0, chyba: "", posledni: "", duvod: "" };
   function mluvProhlizec(t) {
-    const v = hlasCz(); if (!v) return;
+    const v = hlasCz(); if (!v) { hlasStav.duvod = "žádný český hlas"; return; }
     const s = window.speechSynthesis;
     const pust = () => { const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang;
       // Neuronový hlas zní nejlíp přirozeně; starý Jakub trochu výš a rychleji (jako robot).
       const prirozeny = /Natural|Online/i.test(v.name); u.pitch = prirozeny ? 1.05 : 1.3; u.rate = prirozeny ? 1.08 : 1.05;
-      u.onend = u.onerror = () => { if (promluva === u) promluva = null; }; promluva = u; s.speak(u); };
+      u.onend = () => { if (promluva === u) promluva = null; hlasStav.ok++; };
+      u.onerror = (e) => { if (promluva === u) promluva = null; hlasStav.chyba = e.error || "neznámá";
+        if (e.error === "not-allowed") $("hlas-klik").hidden = false; }; // prohlížeč chce nejdřív kliknutí do stránky
+      promluva = u; hlasStav.posledni = t.slice(0, 60); s.speak(u); };
     if (s.speaking || s.pending) { s.cancel(); setTimeout(pust, 120); } else pust();
   }
   // Počkat, až Puls domluví (max. 25 s), než TV přepne kartu – hlas Windows čte každou zprávu celou.
@@ -230,7 +234,10 @@
   // rucne = „Puls řekne“ z Režie: zazní vždy (i bez vysílání a v náhledu) – aby šel hlas vyzkoušet.
   function mluv(text, prednost = false, rucne = false) {
     if (rezie.hlas === false || rezie.pauza) return;
-    if (!rucne && (vRamecku || (rezie.hlasZdroj !== "azure" && !zivePrave))) return; // automaticky: jen v OBS a jen když kanál vysílá
+    if (!rucne && vRamecku) return;
+    // automaticky jen když kanál vysílá – pokud v Režii není „mluvit i bez vysílání“ (test)
+    if (!rucne && rezie.hlasZdroj !== "azure" && !zivePrave && !rezie.hlasVzdy) { hlasStav.duvod = "kanál nevysílá"; return; }
+    hlasStav.duvod = "";
     const t = String(text || "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, "").replace(/\s+/g, " ").trim();
     // Interval (1/2/5 min) jen pro Azure (placené znaky). Hlas Windows je zdarma → čte každou repliku (přání Michala 6. 12.).
     if (!t || (rezie.hlasZdroj === "azure" && !prednost && Date.now() - posledniHlas < (Number(rezie.hlasMin) || 1) * 60000)) return;
@@ -416,4 +423,13 @@
   setInterval(nactiRezii, 15000);
   hlidej(); setInterval(hlidej, 120000);
   nactiZive(); setInterval(nactiZive, 60000);
+  // Kliknutí odemkne hlas (prohlížeč bez něj stránce mluvit nedovolí).
+  addEventListener("click", () => { $("hlas-klik").hidden = true; try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch {} });
+  if (params.get("diag") === "1") {
+    const d = el("div", "diag", ""); document.body.append(d);
+    setInterval(() => { const cz = (window.speechSynthesis?.getVoices() || []).filter((v) => /^cs/i.test(v.lang));
+      d.textContent = `HLAS · české hlasy: ${cz.length}${cz.length ? ` (${cz.map((v) => v.name).join(", ")})` : ""} · vybraný: ${hlasCz()?.name || "–"} · ` +
+        `zapnuto: ${rezie.hlas === false ? "NE" : "ano"} · zdroj: ${rezie.hlasZdroj || "prohlizec"} · kanál vysílá: ${zivePrave ? "ano" : "NE"}${rezie.hlasVzdy ? " (mluví i tak)" : ""} · ` +
+        `přečteno: ${hlasStav.ok} · chyba: ${hlasStav.chyba || "–"} · ${hlasStav.duvod ? `mlčí: ${hlasStav.duvod}` : `poslední: ${hlasStav.posledni || "–"}`}`; }, 1500);
+  }
 })();

@@ -8,6 +8,12 @@
 
 ---
 
+## 2026-12-06 – TV: diagnostika hlasu, výzva ke kliknutí, „mluvit i bez vysílání“
+
+- `?diag=1` v adrese TV ukáže nahoře stav hlasu (české hlasy, vybraný, vysílá, přečteno, chyba, proč mlčí).
+- Když prohlížeč hlas zablokuje (`not-allowed`), uprostřed se ukáže tlačítko „Klikni sem…“; kliknutí hlas odemkne.
+- Režie TV: „mluvit i bez vysílání (test)“ (`hlasVzdy`).
+
 ## 2026-12-06 – TV: nový vzhled (schválil Michal)
 
 - Předěl mezi bloky: barevný pruh přes celou šířku s názvem bloku a EKG křivkou (2,4 s).

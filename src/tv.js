@@ -38,6 +38,7 @@ export async function adminTv(env, b) {
   else if (a === "pruh") s.pruh = txt(b.text, 200);
   else if (a === "pripnout") { const n = txt(b.nadpis, 90), t = txt(b.text, 200); s.pripnout = n ? { nadpis: n, text: t } : null; }
   else if (a === "hlas") s.hlas = !!b.zapnout;
+  else if (a === "hlasVzdy") s.hlasVzdy = !!b.zapnout;
   else if (a === "hlasZdroj") s.hlasZdroj = b.zdroj === "azure" ? "azure" : "prohlizec";
   else if (a === "hlasMin") s.hlasMin = [1, 2, 5].includes(Number(b.minut)) ? Number(b.minut) : 1;
   else if (a === "vychozi") Object.assign(s, VYCHOZI, { dalsi: s.dalsi });
