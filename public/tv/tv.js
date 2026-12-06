@@ -40,6 +40,10 @@
   const kcRec = (n, mena = "CZK") => { const m = String(mena || "CZK").toUpperCase(), x = Number(n) || 0;
     return `${x.toLocaleString("cs-CZ", { maximumFractionDigits: m === "CZK" ? 0 : 2 })} ${SLOVEM[m] || m}`; };
   const pl = (n, a, b, c) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;
+  // Zbývající čas slovy pro hlas („ještě 4 dny a 23 hodin“) – zkratky „d/h“ hlas čte špatně (2026-12-06).
+  const zbyvaRec = (iso) => { const ms = Date.parse(iso) - Date.now(); if (!(ms > 0)) return ""; const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24;
+    const sk = (n, a, b, c) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;
+    return d ? `ještě ${sk(d, "den", "dny", "dní")}${h ? ` a ${sk(h, "hodinu", "hodiny", "hodin")}` : ""}` : `ještě ${sk(Math.max(1, h), "hodinu", "hodiny", "hodin")}`; };
   const zbyva = (iso) => { const ms = Date.parse(iso) - Date.now(); if (!(ms > 0)) return ""; const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24; return d ? `ještě ${d} d ${h} h` : `ještě ${h} h`; };
   const dny = (iso) => { const d = Math.round((Date.parse(iso) - Date.now()) / 864e5); return d <= 0 ? "dnes" : d === 1 ? "zítra" : `za ${pl(d, "den", "dny", "dní")}`; };
   const casCz = (iso) => new Date(iso).toLocaleString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -117,7 +121,7 @@
   // ---------- Data → bloky karet ----------
   async function sestavBloky() {
     const [ranni, katalog, vydani, akt, esport, clanky, radar, vn, vyroci, akce, servery, speedrun, ceske] = await Promise.all([api("ranni"), api("katalog"), api("vydani?limit=12"),
-      api("aktualizace"), api("esport"), api("clanky"), api("radar"), api("vyssi-nizsi"), api("vyroci"), api("akce"), api("servery"), api("speedrun"),
+      api("aktualizace"), api("esport"), api("clanky"), api("radar"), api("vyssi-nizsi"), api("vyroci"), api("akce"), api("servery"), null,
       api("clanky?jazyk=cs&limit=30")]); // pás dole: jen české nadpisy (2026-12-06)
     const bloky = [];
     const seznamClanku = Array.isArray(clanky) ? clanky : clanky?.clanky || [];
@@ -126,11 +130,13 @@
       meta: [b.zdroj && `Zdroj: ${b.zdroj}`], rec: `${b.nadpis}. ${b.text}`, fronta: { nazev: b.nadpis, info: b.zdroj || "", obrazek: obrClanku.get(String(b.clanek)) || "" } }));
     if (zpravy.length) bloky.push({ nazev: "Zprávy dne", uvod: "Dobrý den, tady Puls. Tohle jsou herní zprávy dne.", karty: zpravy });
     const zdarma = [...(katalog?.epic_zdarma || []), ...(katalog?.steam_zdarma || [])].slice(0, 5).map((h) => ({ stitek: "Zdarma teď", druh: "zdarma", nadpis: h.nazev,
-      obrazek: h.obrazek, velke: "Zdarma", meta: [h.obchod === "steam" ? "Steam" : "Epic Games Store", h.do && zbyva(h.do)], rec: `${h.nazev} je teď zdarma${h.do ? `, ${zbyva(h.do)}` : ""}.`,
+      obrazek: h.obrazek, velke: "Zdarma", meta: [h.obchod === "steam" ? "Steam" : "Epic Games Store", h.do && zbyva(h.do)], rec: `${h.nazev} je teď zdarma na ${h.obchod === "steam" ? "Steamu" : "Epicu"}${h.do ? `, platí to ${zbyvaRec(h.do)}` : ""}. ` +
+        `Stačí si hru přidat do knihovny a zůstane vám natrvalo.${h.cestina?.rozhrani ? " A má i češtinu!" : ""}`,
       nalada: "radost", steam: h.obchod === "steam" ? steamId(h.id) : "", fronta: { nazev: h.nazev, info: "zdarma", obrazek: h.obrazek, druh: "zdarma", steam: h.obchod === "steam" ? steamId(h.id) : "" } }));
     if (zdarma.length) bloky.push({ nazev: "Hry zdarma", uvod: "A teď to nejlepší: hry, které si můžete vzít úplně zadarmo.", karty: zdarma });
     const slevy = (katalog?.steam_slevy || []).filter((h) => h.sleva >= 50).slice(0, 5).map((h) => ({ stitek: `Sleva −${h.sleva} %`, druh: "sleva", nadpis: h.nazev, obrazek: h.obrazek,
-      velke: kc(h.cena, h.mena), puvodni: h.puvodni ? kc(h.puvodni, h.mena) : "", meta: ["Steam", h.cestina?.rozhrani && "CZ texty"], rec: `${h.nazev} je ve slevě ${h.sleva} procent, teď za ${kcRec(h.cena, h.mena)}.`,
+      velke: kc(h.cena, h.mena), puvodni: h.puvodni ? kc(h.puvodni, h.mena) : "", meta: ["Steam", h.cestina?.rozhrani && "CZ texty"], rec: `${h.nazev} je ve slevě ${h.sleva} procent${h.puvodni ? `, z původních ${kcRec(h.puvodni, h.mena)}` : ""} teď za ${kcRec(h.cena, h.mena)}.` +
+        `${h.konecSlevy && zbyvaRec(h.konecSlevy) ? ` Sleva platí ${zbyvaRec(h.konecSlevy)}.` : ""}${h.cestina?.dabing ? " Hra má i český dabing." : h.cestina?.rozhrani ? " Hra má české texty." : ""}`,
       nalada: "radost", steam: steamId(h.id), fronta: { nazev: h.nazev, info: `−${h.sleva} % · ${kc(h.cena, h.mena)}`, obrazek: h.obrazek, druh: "sleva", steam: steamId(h.id) } }));
     if (slevy.length) bloky.push({ nazev: "Největší slevy", uvod: "Mrkneme na největší slevy na Steamu.", karty: slevy });
     const brzy = (vydani?.hry || []).filter((h) => h.presne && Date.parse(h.datum) > Date.now() - 864e5).slice(0, 5).map((h) => ({ stitek: "Brzy vyjde", druh: "ai", nadpis: h.nazev,
@@ -181,11 +187,7 @@
       velke: `před ${pl(Number(h.pred) || 0, "rokem", "lety", "lety")}`, meta: [String(h.rok || "")], rec: `Dnes je to přesně ${pl(Number(h.pred) || 0, "rok", "roky", "let")}, co vyšla hra ${h.nazev}.`,
       fronta: { nazev: h.nazev, info: `${h.rok || ""}`, obrazek: h.obrazek, steam: steamId(h.steam) } }));
     if (vyr.length) bloky.push({ nazev: "Dnes v historii her", uvod: "A malé ohlédnutí do historie.", karty: vyr });
-    // Čeští speedrunneři – světové rekordy
-    const wr = (speedrun?.zaznamy || []).filter((z) => z.misto === 1).slice(0, 3).map((z) => ({ stitek: `Speedrun · světový rekord · ${z.zeme === "sk" ? "Slovensko" : "Česko"}`, druh: "zdarma",
-      nadpis: `${z.hrac} – ${z.hra}`, obrazek: z.obrazek, velke: z.cas, meta: [z.kategorie, "speedrun.com"], nalada: "radost",
-      rec: `${z.hrac} drží světový rekord ve hře ${z.hra}, kategorie ${z.kategorie}, s časem ${z.cas}.`, fronta: { nazev: z.hrac, info: `${z.hra} · ${z.cas}`, obrazek: z.obrazek } }));
-    if (wr.length) bloky.push({ nazev: "Čeští rekordmani", uvod: "Víte, že máme světové rekordmany ve speedrunu?", karty: wr });
+    // Blok „Čeští rekordmani“ (speedrun) vyřazen z TV – přání Michala 6. 12. 2026.
     // Stav serverů – jen když něco nejde, jinak krátké „vše běží“
     const problem = (servery?.sluzby || []).filter((x) => x.stav !== "ok");
     if (servery?.sluzby?.length) bloky.push({ nazev: "Stav serverů", uvod: problem.length ? "Pozor, některé služby hlásí potíže." : "A na závěr: jak jsou na tom servery her?",

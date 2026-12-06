@@ -8,6 +8,11 @@
 
 ---
 
+## 2026-12-06 – TV: Puls říká víc, bez speedrunu
+
+- Hry zdarma: obchod, jak dlouho ještě (slovy – „4 dny a 23 hodin“), „zůstane vám natrvalo“, čeština. Slevy: původní cena, do kdy platí, čeština/dabing.
+- Blok „Čeští rekordmani“ (speedrun) z TV vyřazen (přání Michala); TV už nestahuje /api/speedrun.
+
 ## 2026-12-06 – TV: pás dole česky a plnější
 
 - Pás „Novinky“ bral nadpisy ze všech zdrojů (i anglické). Teď jen české (`/api/clanky?jazyk=cs`, až 24) proložené hrami zdarma, slevami a vydáními.
