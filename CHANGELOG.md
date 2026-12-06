@@ -8,6 +8,10 @@
 
 ---
 
+## 2026-12-06 – TV: vycentrování v okně prohlížeče
+
+- Okno prohlížeče nemá poměr 16:9 → TV se zmenšila podle výšky a zarovnala vlevo (prázdný pruh vpravo). Teď je vycentrovaná. V OBS 1920×1080 beze změny.
+
 ## 2026-12-06 – TV: diagnostika hlasu, výzva ke kliknutí, „mluvit i bez vysílání“
 
 - `?diag=1` v adrese TV ukáže nahoře stav hlasu (české hlasy, vybraný, vysílá, přečteno, chyba, proč mlčí).

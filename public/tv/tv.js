@@ -15,7 +15,7 @@
 
   // Plátno 1920×1080 se zmenší/zvětší na velikost okna (OBS i prohlížeč).
   const platno = $("platno");
-  const meritko = () => { const s = Math.min(innerWidth / 1920, innerHeight / 1080); platno.style.transform = `scale(${s})`; };
+  const meritko = () => { const s = Math.min(innerWidth / 1920, innerHeight / 1080); platno.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px, ${(innerHeight - 1080 * s) / 2}px) scale(${s})`; }; // vycentrovat (okno prohlížeče nemá 16:9)
   addEventListener("resize", meritko); meritko();
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
