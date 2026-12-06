@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-06 – Audit překladů SK/EN
+
+- Kontrola `tools/kontrola-prekladu.py` (45 stránek, testovací data). Opraveno v `jazyk-preklad.js`:
+  „N streamů živě · X diváků“ (obecná fráze „… diváků“ přeložila jen konec), „a dalších N –“, „streamerů“, šipky „Posunout zpět/dál“,
+  nadpis „Nejsledovanější hry … (období).“ (/hry), úvod a poznámka ke zdrojům na /zacinajici.
+- Do kontroly přidány dosud vynechané stránky /esport, /o-webu, /servery, /speedrun, /zacinajici.
+- Záměrně nepřekládáno (obsah): nadpisy zpráv, popisy her z dat, shrnutí aktualizací, názvy klipů.
+
 ## 2026-12-05 – TV: úsporný režim pro stream (?lehke=1)
 
 - Stream „kousal“. Nový režim `&lehke=1` v adrese TV vypne živé rozmazávání (backdrop-filter, blur světel a pozadí hry, pohyb obrázků),

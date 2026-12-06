@@ -41,6 +41,8 @@
 
   // ---------- Slovník: česky → [slovensky, anglicky] ----------
   const SLOVNIK = {
+    // Audit překladů 6. 12. 2026
+    "streamerů": ["streamerov", "streamers"], "Posunout zpět": ["Posunúť späť", "Scroll back"], "Posunout dál": ["Posunúť ďalej", "Scroll forward"],
     // hlavička, menu, patička
     "Domů": ["Domov", "Home"], "Novinky": ["Novinky", "News"], "Streameři": ["Streameri", "Streamers"],
     "AI web": ["AI web", "AI site"], "Herní puls": ["Herní puls", "Herní puls"],
@@ -953,7 +955,7 @@
     [/^Za (.+) měření nebyla ve slevě – kdy bude, nevíme\.$/, "Za $1 merania nebola v zľave – kedy bude, nevieme.", "It hasn't been on sale in $1 of measuring – we don't know when it will be."],
     [/^Zobrazit celou sérii \((\d+) (?:hra|hry|her)\)$/, "Zobraziť celú sériu ($1 hier)", "Show the whole series ($1 games)"], [/^\((\d+) (?:hra|hry|her)\)$/, "($1 hier)", "($1 games)"],
     [/^kladných recenzí na Steamu \((.+)\)$/, "kladných recenzií na Steame ($1)", "positive Steam reviews ($1)"], [/^hodnocení kritiků \((\d+) (?:recenze|recenzí)\)$/, "hodnotenie kritikov ($1 recenzií)", "critic score ($1 reviews)"],
-    [/^hodnocení hráčů IGDB \((.+)\)$/, "hodnotenie hráčov IGDB ($1)", "IGDB player score ($1)"], [/^a dalších (\d+)$/, "a ďalších $1", "and $1 more"],
+    [/^hodnocení hráčů IGDB \((.+)\)$/, "hodnotenie hráčov IGDB ($1)", "IGDB player score ($1)"], [/^a dalších (\d+)( –)?$/, "a ďalších $1$2", "and $1 more$2"],
     [/^Údaje o hře jsou z databáze IGDB(?: \(stav (.+)\))?\.$/, (m) => `Údaje o hre sú z databázy IGDB${m[1] ? ` (stav ${m[1]})` : ""}.`, (m) => `Game data comes from the IGDB database${m[1] ? ` (as of ${m[1].replace(/^před /, "")} ago)` : ""}.`],
     [/^kritici · (\d+) (?:recenze|recenzí)$/, "kritici · $1 recenzií", "critics · $1 reviews"], [/^hráči IGDB · (.+) hodnocení$/, "hráči IGDB · $1 hodnotení", "IGDB players · $1 ratings"],
     [/^kladných na Steamu · (.+)$/, "kladných na Steame · $1", "positive on Steam · $1"], [/^Výsledky pro „(.+)“$/, "Výsledky pre „$1“", "Results for “$1”"],
@@ -1024,6 +1026,15 @@
     [/^(.+) hráčů ve špičce$/, "$1 hráčov v špičke", "$1 peak players"],
     [/^obchody zkontrolovány v (\S+)$/, "obchody skontrolované o $1", "stores checked at $1"],
     [/^čtu zprávy z (\d+) (?:webu|webů)$/, "čítam správy z $1 webov", "reading news from $1 sites"],
+    // Audit překladů 6. 12. 2026 – musí být PŘED obecným „(.+) diváků“, jinak se přeloží jen konec.
+    [/^(\d+) (?:stream|streamy|streamů) živě · (.+) diváků$/, "$1 streamov naživo · $2 divákov", (m) => `${m[1]} live stream${m[1] === "1" ? "" : "s"} · ${m[2]} viewers`],
+    [/^Nejsledovanější hry na českých streamech za posledních 7 dní \((.+)\)\.$/, "Najsledovanejšie hry na českých streamoch za posledných 7 dní ($1).", "Most watched games on Czech streams in the last 7 days ($1)."],
+    [/^Velcí streameři jsou vidět sami\. Tady jsou ti, kteří teprve začínají: v průměru mají nejvýš (\d+) diváků najednou\.( Za posledních 7 dní jich vysílalo)?$/,
+      (m) => `Veľkých streamerov je vidieť aj bez nás. Tu sú tí, ktorí len začínajú: v priemere majú najviac ${m[1]} divákov naraz.${m[2] ? " Za posledných 7 dní ich vysielalo" : ""}`,
+      (m) => `Big streamers get noticed on their own. Here are the ones just starting out: on average at most ${m[1]} viewers at once.${m[2] ? " Streamed in the last 7 days:" : ""}`],
+    [/^Čísla z našich denních záznamů z oficiálních API Twitche a Kicku \(měříme od (.+?)\)(?:, přepočítáno (.+?))?\. „Průměrná denní špička“ = průměr nejvyššího počtu diváků najednou ve dnech, kdy streamer vysílal\. Začínající = tahle hodnota za 14 dní je nejvýš (\d+); kdo vyroste výš, ze seznamu „vyroste“\. Sledující jen u Twitche \(Kick je nezveřejňuje\)\.$/,
+      (m) => `Čísla z našich denných záznamov z oficiálnych API Twitchu a Kicku (meriame od ${m[1]})${m[2] ? `, prepočítané ${m[2].replace(/^před /, "pred ")}` : ""}. „Priemerná denná špička“ = priemer najvyššieho počtu divákov naraz v dňoch, keď streamer vysielal. Začínajúci = táto hodnota za 14 dní je najviac ${m[3]}; kto vyrastie vyššie, zo zoznamu „vyrastie“. Sledujúci len pri Twitchi (Kick ich nezverejňuje).`,
+      (m) => `Numbers from our daily records via the official Twitch and Kick APIs (measured since ${m[1]})${m[2] ? `, recalculated ${m[2].replace(/^před (.+)$/, "$1 ago")}` : ""}. "Average daily peak" = the average of the highest number of concurrent viewers on the days a streamer was live. Starting out = this value over 14 days is at most ${m[3]}; anyone who grows past it "graduates" from the list. Followers only for Twitch (Kick doesn't publish them).`],
     [/^(\d+) (?:český stream|české streamy|českých streamů) právě živě · (.+) diváků$/, "$1 českých streamov práve naživo · $2 divákov", (m) => `${m[1]} Czech stream${+m[1] === 1 ? "" : "s"} live now · ${m[2]} viewers`],
     [/^překonal(?:\(a\))? (.+) sledujících$/, "prekonal(a) $1 sledujúcich", "passed $1 followers"],
     [/^(?:má )?nový rekord: (.+) diváků$/, "nový rekord: $1 divákov", "new record: $1 viewers"],
