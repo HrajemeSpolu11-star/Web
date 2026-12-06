@@ -116,8 +116,9 @@
 
   // ---------- Data → bloky karet ----------
   async function sestavBloky() {
-    const [ranni, katalog, vydani, akt, esport, clanky, radar, vn, vyroci, akce, servery, speedrun] = await Promise.all([api("ranni"), api("katalog"), api("vydani?limit=12"),
-      api("aktualizace"), api("esport"), api("clanky"), api("radar"), api("vyssi-nizsi"), api("vyroci"), api("akce"), api("servery"), api("speedrun")]);
+    const [ranni, katalog, vydani, akt, esport, clanky, radar, vn, vyroci, akce, servery, speedrun, ceske] = await Promise.all([api("ranni"), api("katalog"), api("vydani?limit=12"),
+      api("aktualizace"), api("esport"), api("clanky"), api("radar"), api("vyssi-nizsi"), api("vyroci"), api("akce"), api("servery"), api("speedrun"),
+      api("clanky?jazyk=cs&limit=30")]); // pás dole: jen české nadpisy (2026-12-06)
     const bloky = [];
     const seznamClanku = Array.isArray(clanky) ? clanky : clanky?.clanky || [];
     const obrClanku = new Map(seznamClanku.map((c) => [String(c.id), https(c.obrazek)]));
@@ -193,7 +194,15 @@
         fronta: { nazev: x.nazev.replace(/\s*\(.*\)$/, ""), info: "potíže" } }))
         : [{ stitek: "Stav serverů", druh: "zdarma", nadpis: "Všechny sledované služby běží", velke: `${servery.sluzby.length} služeb v pořádku`, meta: ["podle oficiálních stavových stránek"],
           rec: "Dobrá zpráva: všechny sledované herní služby běží bez potíží.", nalada: "radost", fronta: { nazev: "Servery", info: "vše běží" } }] });
-    const titulky = seznamClanku.slice(0, 14).map((c) => c.nadpis).filter(Boolean);
+    // Pás dole (2026-12-06): české nadpisy (naše články + české weby) proložené hrami zdarma, slevami a vydáními.
+    const cz = (Array.isArray(ceske) ? ceske : ceske?.clanky || []).map((c) => c.nadpis).filter(Boolean).slice(0, 24);
+    const info = [
+      ...[...(katalog?.epic_zdarma || []), ...(katalog?.steam_zdarma || [])].slice(0, 4).map((h) => `🎁 Zdarma: ${h.nazev}${h.do ? ` (${zbyva(h.do)})` : ""}`),
+      ...(katalog?.steam_slevy || []).slice(0, 4).map((h) => `💸 ${h.nazev} −${h.sleva} % za ${kc(h.cena, h.mena)}`),
+      ...((Array.isArray(vydani) ? vydani : vydani?.hry) || []).slice(0, 3).map((h) => `📅 Vychází: ${h.nazev}${h.datum ? ` (${new Date(h.datum).toLocaleDateString("cs-CZ")})` : ""}`),
+    ];
+    const titulky = [];
+    for (let i = 0, j = 0; i < cz.length || j < info.length; i++) { if (cz[i]) titulky.push(cz[i]); if (i % 3 === 2 && info[j]) titulky.push(info[j++]); if (i >= cz.length && info[j]) titulky.push(info[j++]); }
     return { bloky, titulky };
   }
 

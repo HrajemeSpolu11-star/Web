@@ -8,6 +8,10 @@
 
 ---
 
+## 2026-12-06 – TV: pás dole česky a plnější
+
+- Pás „Novinky“ bral nadpisy ze všech zdrojů (i anglické). Teď jen české (`/api/clanky?jazyk=cs`, až 24) proložené hrami zdarma, slevami a vydáními.
+
 ## 2026-12-06 – TV: vycentrování v okně prohlížeče
 
 - Okno prohlížeče nemá poměr 16:9 → TV se zmenšila podle výšky a zarovnala vlevo (prázdný pruh vpravo). Teď je vycentrovaná. V OBS 1920×1080 beze změny.
