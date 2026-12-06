@@ -40,6 +40,11 @@
   const kcRec = (n, mena = "CZK") => { const m = String(mena || "CZK").toUpperCase(), x = Number(n) || 0;
     return `${x.toLocaleString("cs-CZ", { maximumFractionDigits: m === "CZK" ? 0 : 2 })} ${SLOVEM[m] || m}`; };
   const pl = (n, a, b, c) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;
+  // Všechny hry zdarma jako na stránce „Zdarma teď“: Epic + Steam z obchodů + další rozdávačky (GOG, IndieGala, itch.io…) bez duplicit (2026-12-06).
+  const normN = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const vsechnyZdarma = (k) => { const o = [...(k?.epic_zdarma || []), ...(k?.steam_zdarma || [])]; const u = new Set(o.map((h) => normN(h.nazev)));
+    return [...o, ...(k?.darky_hry || []).filter((h) => !u.has(normN(h.nazev)) && u.add(normN(h.nazev)))]; };
+  const kdeZdarma = (h) => h.obchod === "steam" ? "Steamu" : h.obchod === "epic" || !h.platformy ? "Epicu" : String(h.platformy).split(",").map((x) => x.trim()).filter(Boolean).slice(0, 2).join(" a ");
   // Zbývající čas slovy pro hlas („ještě 4 dny a 23 hodin“) – zkratky „d/h“ hlas čte špatně (2026-12-06).
   const zbyvaRec = (iso) => { const ms = Date.parse(iso) - Date.now(); if (!(ms > 0)) return ""; const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24;
     const sk = (n, a, b, c) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;
@@ -83,7 +88,7 @@
     if (rezie.pauza) return; // přestávka = TV nic nestahuje (jen se jednou za 15 s zeptá režie, jestli už pokračovat)
     const [kat, srv, cl] = await Promise.all([api("katalog"), api("servery"), api("clanky?limit=10")]);
     if (kat) {
-      const zd = [...(kat.epic_zdarma || []), ...(kat.steam_zdarma || [])];
+      const zd = vsechnyZdarma(kat);
       if (videno.zdarma) for (const h of zd) if (h.nazev && !videno.zdarma.has(h.nazev)) mimoradne.push({ stitek: "Mimořádně · nově zdarma", druh: "mimoradne", nadpis: h.nazev,
         obrazek: h.obrazek, velke: "Zdarma", meta: [h.obchod === "steam" ? "Steam" : "Epic Games Store", h.do && zbyva(h.do)], nalada: "radost",
         steam: h.obchod === "steam" ? steamId(h.id) : "", rec: `Mimořádná zpráva! ${h.nazev} je právě teď zdarma${h.do ? `, ${zbyva(h.do)}` : ""}.` });
@@ -134,9 +139,10 @@
       meta: [z.zdroj && `Podle: ${z.zdroj}`], rec: `${z.nadpis}. ${z.text}`, nalada: "premysli", fronta: { nazev: z.nadpis, info: "zajímavost" } }));
     const pridatZaj = () => { if (zajK.length) bloky.push({ nazev: "Věděli jste?", uvod: "A teď jedna zajímavost ze světa her.", karty: zajK }); };
     if (zpravy.length) bloky.push({ nazev: "Zprávy dne", uvod: "Dobrý den, tady Puls. Tohle jsou herní zprávy dne.", karty: zpravy });
-    const zdarma = [...(katalog?.epic_zdarma || []), ...(katalog?.steam_zdarma || [])].slice(0, 5).map((h) => ({ stitek: "Zdarma teď", druh: "zdarma", nadpis: h.nazev,
-      obrazek: h.obrazek, velke: "Zdarma", meta: [h.obchod === "steam" ? "Steam" : "Epic Games Store", h.do && zbyva(h.do)], rec: `${h.nazev} je teď zdarma na ${h.obchod === "steam" ? "Steamu" : "Epicu"}${h.do ? `, platí to ${zbyvaRec(h.do)}` : ""}. ` +
-        `Stačí si hru přidat do knihovny a zůstane vám natrvalo.${h.cestina?.rozhrani ? " A má i češtinu!" : ""}`,
+    const zdarma = vsechnyZdarma(katalog).slice(0, 8).map((h) => ({ stitek: "Zdarma teď", druh: "zdarma", nadpis: h.nazev,
+      obrazek: h.obrazek, velke: "Zdarma", meta: [h.obchod === "steam" ? "Steam" : h.obchod === "epic" || !h.platformy ? "Epic Games Store" : h.platformy, h.do ? zbyva(h.do) : (h.platformy ? "do vyčerpání" : "")],
+      rec: `${h.nazev} je teď zdarma na ${kdeZdarma(h)}${h.do ? `, platí to ${zbyvaRec(h.do)}` : h.platformy ? ", dokud nedojdou klíče" : ""}. ` +
+        (h.predplatne ? `Pozor, potřebujete k tomu ${h.predplatne}.` : "Stačí si hru vyzvednout a zůstane vám natrvalo.") + (h.cestina?.rozhrani ? " A má i češtinu!" : ""),
       nalada: "radost", steam: h.obchod === "steam" ? steamId(h.id) : "", fronta: { nazev: h.nazev, info: "zdarma", obrazek: h.obrazek, druh: "zdarma", steam: h.obchod === "steam" ? steamId(h.id) : "" } }));
     pridatZaj();
     if (zdarma.length) bloky.push({ nazev: "Hry zdarma", uvod: "A teď to nejlepší: hry, které si můžete vzít úplně zadarmo.", karty: zdarma });
@@ -205,7 +211,7 @@
     // Pás dole (2026-12-06): české nadpisy (naše články + české weby) proložené hrami zdarma, slevami a vydáními.
     const cz = (Array.isArray(ceske) ? ceske : ceske?.clanky || []).map((c) => c.nadpis).filter(Boolean).slice(0, 24);
     const info = [
-      ...[...(katalog?.epic_zdarma || []), ...(katalog?.steam_zdarma || [])].slice(0, 4).map((h) => `🎁 Zdarma: ${h.nazev}${h.do ? ` (${zbyva(h.do)})` : ""}`),
+      ...vsechnyZdarma(katalog).slice(0, 5).map((h) => `🎁 Zdarma: ${h.nazev}${h.do ? ` (${zbyva(h.do)})` : ""}`),
       ...(katalog?.steam_slevy || []).slice(0, 4).map((h) => `💸 ${h.nazev} −${h.sleva} % za ${kc(h.cena, h.mena)}`),
       ...((Array.isArray(vydani) ? vydani : vydani?.hry) || []).slice(0, 3).map((h) => `📅 Vychází: ${h.nazev}${h.datum ? ` (${new Date(h.datum).toLocaleDateString("cs-CZ")})` : ""}`),
     ];

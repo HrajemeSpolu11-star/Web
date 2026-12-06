@@ -8,6 +8,12 @@
 
 ---
 
+## 2026-12-06 – Hry zdarma: TV i dlaždice Domů počítají všechny rozdávačky
+
+- Dlaždice „Hry zdarma“ na Domů i TV braly jen Epic + Steam (např. „1 hra“), stránka „Zdarma teď“ ale ukazuje i GOG, IndieGala, itch.io, Android…
+  (GamerPower). Teď stejný seznam bez duplicit všude: dlaždice, TV blok (až 8), pás dole i mimořádné „nově zdarma“.
+- Puls říká, kde je hra zdarma (Epic, Steam, GOG…), do kdy nebo „dokud nedojdou klíče“, a u Amazon Prime upozorní na předplatné.
+
 ## 2026-12-06 – TV: fronta vpravo bez prázdných obrázků
 
 - Položky bez obrázku (zprávy z webů, které ho neposílají) mají barevnou mini obálku s iniciálami; stejně když se obrázek nenačte.

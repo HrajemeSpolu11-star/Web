@@ -3508,7 +3508,9 @@
     const ofiZive = (oficialni?.zive || []).filter((z) => !z.esport)[0];
     const k = state.katalog || {};
     const tydne = vyberHruTydne(k);
-    const zdarmaVse = [...(k.epic_zdarma || []), ...(k.steam_zdarma || [])];
+    // Stejný počet jako na stránce „Zdarma teď“: Epic + Steam + další rozdávačky (GamerPower) bez duplicit (oprava 2026-12-06).
+    const zdarmaVse = (() => { const o = [...(k.epic_zdarma || []), ...(k.steam_zdarma || [])]; const u = new Set(o.map((h) => normNazev(h.nazev)));
+      return [...o, ...(k.darky_hry || []).filter((h) => !u.has(normNazev(h.nazev)) && u.add(normNazev(h.nazev)))]; })();
     const maxSleva = Math.max(0, ...(k.steam_slevy || []).map((h) => h.sleva || 0), ...(k.gog_slevy || []).map((h) => h.sleva || 0));
     const prednost = (c) => (vJazyku(c) && Date.now() - datum(c) < 2 * 864e5 ? 1 : 0); // čerstvé zprávy v jazyce návštěvníka první
     const zpravy = [...state.clanky].sort((a, b) => (prednost(b) - prednost(a)) || (datum(b) - datum(a))).slice(0, 4);
