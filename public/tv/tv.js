@@ -199,18 +199,28 @@
   const hlasCz = () => (window.speechSynthesis?.getVoices() || []).find((v) => /^cs/i.test(v.lang));
   window.speechSynthesis?.addEventListener?.("voiceschanged", () => {});
   async function nactiZive() { if (rezie.pauza || vRamecku) return; try { const r = await fetch("/tv/zive"); zivePrave = (await r.json()).zive === true; } catch { /* nevíme = ticho */ } }
+  // Oprava 2026-12-06: cancel() hned před speak() Chrome ve Windows občas „zasekne“ a opakuje předchozí větu dokola.
+  // Teď: rušit jen když opravdu mluví, novou větu pustit o chvilku později a držet odkaz na promluvu (jinak ji Chrome zahodí).
+  let promluva = null;
   function mluvProhlizec(t) {
     const v = hlasCz(); if (!v) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.pitch = 1.3; u.rate = 1.05;
-    speechSynthesis.speak(u);
+    const s = window.speechSynthesis;
+    const pust = () => { const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.pitch = 1.3; u.rate = 1.05;
+      u.onend = u.onerror = () => { if (promluva === u) promluva = null; }; promluva = u; s.speak(u); };
+    if (s.speaking || s.pending) { s.cancel(); setTimeout(pust, 120); } else pust();
+  }
+  // Počkat, až Puls domluví (max. 25 s), než TV přepne kartu – hlas Windows čte každou zprávu celou.
+  async function dokudMluvi() {
+    const s = window.speechSynthesis, od = Date.now();
+    while (s && (s.speaking || s.pending) && Date.now() - od < 25000 && !preskocit && !obnovit && !rezie.pauza) await new Promise((r) => setTimeout(r, 300));
   }
   // rucne = „Puls řekne“ z Režie: zazní vždy (i bez vysílání a v náhledu) – aby šel hlas vyzkoušet.
   function mluv(text, prednost = false, rucne = false) {
     if (rezie.hlas === false || rezie.pauza) return;
     if (!rucne && (vRamecku || (rezie.hlasZdroj !== "azure" && !zivePrave))) return; // automaticky: jen v OBS a jen když kanál vysílá
     const t = String(text || "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, "").replace(/\s+/g, " ").trim();
-    if (!t || (!prednost && Date.now() - posledniHlas < (Number(rezie.hlasMin) || 1) * 60000)) return;
+    // Interval (1/2/5 min) jen pro Azure (placené znaky). Hlas Windows je zdarma → čte každou repliku (přání Michala 6. 12.).
+    if (!t || (rezie.hlasZdroj === "azure" && !prednost && Date.now() - posledniHlas < (Number(rezie.hlasMin) || 1) * 60000)) return;
     posledniHlas = Date.now();
     if (rezie.hlasZdroj !== "azure") { mluvProhlizec(t.slice(0, 320)); return; }
     try { zvuk?.pause(); zvuk = new Audio(`/tv/hlas?t=${encodeURIComponent(t.slice(0, 320))}${rucne ? "&test=1" : ""}`); zvuk.play().catch(() => {}); } catch { /* bez zvuku */ }
@@ -338,6 +348,7 @@
         vykresliFrontu(karty, -1);
         rekni(b.uvod, "premysli");
         await cekej(4000);
+        await dokudMluvi();
         for (const [ki, k] of b.karty.entries()) {
           if (preskocit || obnovit) break;
           await obsluhaRezie(b);
@@ -358,6 +369,7 @@
           }
           rekni(k.rec, k.nalada || "ukazuje");
           await cekej(KARTA_MS);
+          await dokudMluvi();
         }
       }
     }

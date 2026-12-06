@@ -8,6 +8,12 @@
 
 ---
 
+## 2026-12-06 – TV: hlas Windows čte každou zprávu, oprava opakování první věty
+
+- Hlas Windows/prohlížeče (zdarma) čte každou repliku; interval 1/2/5 min platí jen pro Azure. TV počká, až Puls domluví (max. 25 s).
+- Opakování věty dokola: `speechSynthesis.cancel()` hned před `speak()` dělá v Chrome ve Windows potíže → ruší se jen když opravdu mluví,
+  nová věta o 120 ms později, odkaz na promluvu se drží. Simulace (Playwright, testovací data) – smyčka i hlas běží dál správně.
+
 ## 2026-12-06 – Audit překladů SK/EN
 
 - Kontrola `tools/kontrola-prekladu.py` (45 stránek, testovací data). Opraveno v `jazyk-preklad.js`:
