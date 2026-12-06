@@ -11,7 +11,7 @@
 <body>
 <!-- Herní puls TV (2026-12-04): stránka 1920×1080 pro OBS (Zdroj prohlížeče). ?pruhledne=1 = průhledné pozadí. Jen čte data webu, nic nezapisuje. -->
 <div id="platno" class="platno">
-  <div class="pozadi" aria-hidden="true"><div class="pozadi-hra"></div><i class="sv sv1"></i><i class="sv sv2"></i><i class="sv sv3"></i></div>
+  <div class="pozadi" aria-hidden="true"><div class="pozadi-hra"></div><i class="sv sv1"></i><i class="sv sv2"></i><i class="sv sv3"></i><div class="castice" id="castice"></div></div>
 
   <header class="hlava sklo">
     <div class="logo"><span class="logo-tep" aria-hidden="true"></span>Herní <b>puls</b> <em>TV</em></div>
@@ -53,6 +53,9 @@
     <div class="lista-okno"><div class="lista-pas" id="lista"></div></div>
     <span class="adresa"></span>
   </footer>
+  <!-- Předěl mezi bloky (2026-12-06): pruh s názvem bloku a EKG křivkou přes celou šířku. -->
+  <div class="predel" id="predel" aria-hidden="true"><div class="predel-pas"><span class="predel-cislo" id="predel-cislo"></span><b id="predel-nazev"></b>
+    <svg class="predel-ekg" viewBox="0 0 1920 120" preserveAspectRatio="none"><polyline points="0,60 760,60 800,60 830,14 870,110 905,30 930,60 1920,60"/></svg></div></div>
   <!-- Režie (2026-12-05): připnutá zpráva a obrazovka přestávky – řídí se z adminu (/admin#tv). -->
   <div class="pripnuto sklo" id="pripnuto" hidden><b id="pripnuto-nadpis"></b><span id="pripnuto-text"></span></div>
   <div class="pauza" id="pauza" hidden><div class="pauza-okno sklo"><b>Hned jsme zpět</b><span>Herní puls TV má krátkou přestávku.</span></div></div>

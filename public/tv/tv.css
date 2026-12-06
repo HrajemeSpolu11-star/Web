@@ -163,3 +163,44 @@ body.lehke .sv{filter:none;animation:none;background:radial-gradient(circle,var(
 body.lehke .sv1{--c:rgba(124,92,255,.55)}body.lehke .sv2{--c:rgba(255,61,127,.35)}body.lehke .sv3{--c:rgba(255,192,77,.18)}
 body.lehke .pozadi-hra{display:none}
 body.lehke .karta-obr img{animation:none}
+
+/* ---------- Nový vzhled (2026-12-06, schválil Michal) ---------- */
+/* Bublina: pevná výška, delší text menším písmem – nikdy nepřeteče přes Pulse */
+.bublina{height:230px;min-height:0;display:flex;align-items:center;overflow:hidden}
+.bublina.delsi{font-size:23px}.bublina.dlouha{font-size:20px;line-height:1.35}.bublina.nejdelsi{font-size:18px;line-height:1.32}
+/* Puls: při mluvení kývá hlavou, nálady v očích, ukazování rukou */
+.mluvi .p-telo{animation:vznas 3.2s ease-in-out infinite,kyv .9s ease-in-out infinite}
+@keyframes kyv{0%,100%{rotate:0deg}50%{rotate:-2.5deg}}
+.p-telo{transform-box:fill-box;transform-origin:50% 100%}
+.radost .p-oko{animation:none;transform:scaleY(.42);transition:transform .25s}
+.premysli .p-oci{transform:translate(4px,-7px);transition:transform .4s}
+.ukazuje .p-ruka-p{transform-box:fill-box;transform-origin:50% 10%;transform:rotate(-60deg);transition:transform .4s}
+.p-svetlo{filter:drop-shadow(0 0 8px var(--ruzova))}
+/* Karta bez obrázku: barevná obálka */
+.karta-obr .obalka{background:radial-gradient(circle at 30% 20%,hsl(var(--odstin) 70% 45% / .9),transparent 60%),linear-gradient(135deg,hsl(var(--odstin) 60% 22%),hsl(calc(var(--odstin) + 60) 55% 14%));
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 60px;gap:24px;font-size:inherit;color:inherit}
+.obalka-nazev{font:800 88px/1.05 "Bricolage Grotesque",sans-serif;color:rgba(255,255,255,.92);max-width:80%;text-shadow:0 6px 30px rgba(0,0,0,.35)}
+.obalka-ekg{display:block;width:70%;height:60px;background:no-repeat center/100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpolyline points='0,30 150,30 165,8 185,54 200,18 212,30 400,30' fill='none' stroke='%23ffc04d' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+/* Průběh karty: tenká linka dole, za jak dlouho přijde další */
+.karta::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--zluta),var(--ruzova));transform-origin:0 50%;
+  animation:prubeh var(--karta-ms,12s) linear both;z-index:5;opacity:.85}
+/* Předěl mezi bloky */
+.predel{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none;z-index:15;opacity:0}
+.predel.on{animation:predel-ok 2.4s ease both}
+@keyframes predel-ok{0%{opacity:0}12%,85%{opacity:1}100%{opacity:0}}
+.predel-pas{position:relative;width:100%;height:240px;background:linear-gradient(90deg,rgba(124,92,255,.94),rgba(255,61,127,.94));display:flex;align-items:center;gap:40px;padding:0 120px;overflow:hidden;
+  transform:translateX(-100%)}
+.predel.on .predel-pas{animation:predel-pas 2.4s cubic-bezier(.7,0,.2,1) both}
+@keyframes predel-pas{0%{transform:translateX(-100%)}18%,82%{transform:none}100%{transform:translateX(100%)}}
+.predel-pas b{font:800 96px/1 "Bricolage Grotesque",sans-serif;color:#fff;position:relative;z-index:1;letter-spacing:-1px}
+.predel-cislo{font:700 34px/1 Rubik,sans-serif;color:rgba(255,255,255,.75);position:relative;z-index:1}
+.predel-ekg{position:absolute;inset:0;width:100%;height:100%}
+.predel-ekg polyline{fill:none;stroke:rgba(255,255,255,.35);stroke-width:6;stroke-dasharray:2400;stroke-dashoffset:2400}
+.predel.on .predel-ekg polyline{animation:predel-ekg 1.6s .3s ease-out forwards}
+@keyframes predel-ekg{to{stroke-dashoffset:0}}
+/* Plovoucí částice v pozadí (jen transform – levné) */
+.castice{position:absolute;inset:0;overflow:hidden}
+.castice i{position:absolute;bottom:-20px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:rgba(255,255,255,.35);
+  animation:castice var(--d) linear var(--z) infinite}
+@keyframes castice{from{transform:translateY(0)}to{transform:translateY(-1150px)}}
+@media (prefers-reduced-motion:reduce){.castice{display:none}.predel.on .predel-pas{animation:none;transform:none}}

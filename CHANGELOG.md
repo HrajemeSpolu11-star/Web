@@ -8,6 +8,15 @@
 
 ---
 
+## 2026-12-06 – TV: nový vzhled (schválil Michal)
+
+- Předěl mezi bloky: barevný pruh přes celou šířku s názvem bloku a EKG křivkou (2,4 s).
+- Bublina má pevnou výšku a delší text menším písmem – nepřeteče přes Pulse.
+- Puls: při mluvení kývá hlavou, u radosti přimhouřené oči, u přemýšlení pohled nahoru, při ukazování zvednutá ruka.
+- Karta bez obrázku: barevná obálka (barva podle nadpisu) s názvem zdroje a EKG místo šedého písmene.
+- Tenká linka průběhu karty dole, plovoucí částice v pozadí (jen transform – funguje i v úsporném režimu).
+- Kontrola: snímky z testovacího serveru (Playwright). Pozn.: při úpravě omylem vymazán tv.js – obnoven z gitu před commitem.
+
 ## 2026-12-06 – TV: lepší hlas zdarma (Edge Natural)
 
 - TV si vybere nejlepší český hlas: v prohlížeči Microsoft Edge neuronový „Antonín Online (Natural)“ (zdarma, bez účtu), jinak starý Jakub.

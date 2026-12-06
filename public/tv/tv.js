@@ -250,6 +250,9 @@
     robot.classList.add("mluvi");
     clearInterval(psani);
     const cele = String(text || ""); let i = 0;
+    // Bublina má pevnou výšku – delší text menším písmem, aby nikdy nepřetekla (2026-12-06).
+    const bub = $("bublina"); bub.classList.remove("delsi", "dlouha", "nejdelsi");
+    if (cele.length > 210) bub.classList.add("nejdelsi"); else if (cele.length > 150) bub.classList.add("dlouha"); else if (cele.length > 95) bub.classList.add("delsi");
     bublina.textContent = "";
     psani = setInterval(() => {
       i = Math.min(cele.length, i + 2); bublina.textContent = cele.slice(0, i);
@@ -281,7 +284,13 @@
     const c = el("article", "karta sklo");
     const o = el("div", "karta-obr");
     const zdroje = [steamVelky(k.steam), k.obrazek].map(https).filter(Boolean);
-    o.append(el("div", "bez", (k.nadpis || "?").trim()[0] || "?"));
+    // Bez obrázku: barevná obálka s názvem a EKG křivkou (2026-12-06, dřív jen šedé velké písmeno).
+    const bez = el("div", "bez obalka"); let h = 0; for (const ch of String(k.nadpis || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    bez.style.setProperty("--odstin", String(h % 360));
+    // Na obálce zdroj (IGN, Zing.cz…) nebo typ karty – ne nadpis, ten je hned pod ní.
+    const zdroj = String((k.meta || []).find((x) => /^Zdroj: /.test(x || "")) || "").replace(/^Zdroj: /, "") || k.stitek || "Herní puls";
+    bez.append(el("span", "obalka-nazev", zdroj.slice(0, 40)), el("span", "obalka-ekg", ""));
+    o.append(bez);
     if (zdroje.length) o.append(obr(zdroje));
     o.append(el("span", `karta-stitek ${k.druh || ""}`, k.stitek));
     const t = el("div", "karta-t");
@@ -311,11 +320,19 @@
     if (nove) { nove.classList.add("ph"); pozadiHry.append(nove); }
     stare.forEach((x) => { x.classList.add("pryc"); setTimeout(() => x.remove(), 1500); });
   }
+  // Předěl mezi bloky: 2,4 s pruh s názvem bloku (jen transform/opacity – levné i pro OBS).
+  function predel(nazev, cislo) {
+    $("predel-nazev").textContent = nazev; $("predel-cislo").textContent = cislo;
+    const p = $("predel"); p.classList.remove("on"); void p.offsetWidth; p.classList.add("on");
+    return cekej(2400);
+  }
+  { const c = $("castice"); for (let i = 0; i < 16; i++) { const t = el("i", "", ""); t.style.setProperty("--x", `${(i * 61) % 100}%`);
+      t.style.setProperty("--d", `${14 + (i * 7) % 12}s`); t.style.setProperty("--z", `${-(i * 3.1) % 14}s`); t.style.setProperty("--s", `${4 + (i % 4) * 2}px`); c.append(t); } }
   function ukazKartu(k) {
     if (!k.uvodni) nastavPozadi(k);
     const stara = hlavni.firstElementChild;
     if (stara) { stara.classList.add("odjezd"); setTimeout(() => stara.remove(), 600); }
-    hlavni.append(kartaEl(k));
+    const ke = kartaEl(k); ke.style.setProperty("--karta-ms", `${k.uvodni ? 4000 : KARTA_MS}ms`); hlavni.append(ke);
   }
   function bodyBloku(n, ted) {
     $("body").replaceChildren(...Array.from({ length: n }, (_, i) => { const b = el("i", i < ted ? "hotovo" : i === ted ? "ted" : ""); return b; }));
@@ -358,6 +375,8 @@
         bodyBloku(bloky.length, bi);
         document.querySelector(".body i.ted")?.style.setProperty("--delka", `${(karty.length * KARTA_MS + 3500) / 1000}s`);
         vystav(bloky, bi, -1);
+        await predel(b.nazev, `${bi + 1} / ${bloky.length}`);
+        if (preskocit || obnovit) continue;
         ukazKartu({ uvodni: true, cislo: `${bi + 1} / ${bloky.length}`, nadpis: b.nazev, text: pl(karty.length, "položka", "položky", "položek") });
         vykresliFrontu(karty, -1);
         rekni(b.uvod, "premysli");
