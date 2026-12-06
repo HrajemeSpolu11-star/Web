@@ -8,6 +8,17 @@
 
 ---
 
+## 2026-12-06 – Úplný audit kódu (opravy)
+
+- `psani.js`: kontrola „aspoň 2 weby“ brala první 2 zprávy skupiny – když byly ze stejného webu, článek se zbytečně zastavil.
+  Teď jsou dopředu zprávy z různých webů. Automatické psaní přeskočí téma jen z jednoho (neoficiálního) webu – článek by se stejně
+  nezveřejnil, šetří Groq; ruční „napsat teď“ píše dál.
+- TV: odstraněn nepoužívaný kód staré fronty.
+- Ověřeno bez nálezu: XSS (escapování v app.js/admin.js/tv.js), SQL (jen `.bind()`, interpolují se konstanty), admin (heslo, 429 po 20 pokusech,
+  CSRF Origin + X-Admin, Access JWT), tajné klíče v repu (žádné), časové limity fetch, mazání rostoucích tabulek.
+- Ověřeno v D1: Twitch 353 živých (oprava stránkování funguje), nové zdroje OK kromě XboxEra (HTTP 525), zajímavosti se píšou,
+  oprava článků zachránila článek („opraveno po kontrole“).
+
 ## 2026-12-06 – TV: pravý sloupec s daty webu místo „co přijde“
 
 - Fronta vpravo opakovala totéž co karta a hlas (3× stejná informace). Teď 2 panely z webu, střídají se po 15 s: Právě živě v Česku

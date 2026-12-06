@@ -51,7 +51,14 @@ export function vyberTema(clanky, ted = Date.now()) {
     g.skore = zdroje.size * 3 + ([...zdroje].some((z) => OFICIALNI.has(z)) ? 2 : 0) - (ted - nejnovejsi) / 3600e3 * 0.3;
   }
   skupiny.sort((a, b) => b.skore - a.skore);
-  return skupiny[0] || null;
+  const g = skupiny[0];
+  if (!g) return null;
+  // Oprava 2026-12-06 (audit): podklady berou první 2 zprávy – dát dopředu zprávy z RŮZNÝCH webů, jinak kontrola
+  // hlásila „potvrzuje jen jeden web“, i když druhý web ve skupině byl (jen až na 3. místě).
+  const videno = new Set(), prvni = [], dalsi = [];
+  for (const p of g.polozky) (videno.has(p.zdroj_id) ? dalsi : (videno.add(p.zdroj_id), prvni)).push(p);
+  g.polozky = [...prvni, ...dalsi];
+  return g;
 }
 
 // Stáhne text článku ze zdroje (jen odstavce, max ~6000 znaků).
@@ -266,6 +273,10 @@ async function napisClanekBezZamku(env, db, ted, limit, vynutit) {
   ).bind(ted - 12 * 3600e3).all();
   const tema = vyberTema(results, ted);
   if (!tema) return { stav: "žádné nové téma" };
+  // Šetří Groq (audit 2026-12-06): téma jen z jednoho webu (a ne oficiální zdroj) by se podle pravidla stejně nezveřejnilo
+  // – při automatickém psaní ho přeskočit a zkusit příští hodinu. Ruční „napsat teď“ z adminu píše dál (koncept ke schválení).
+  if (!vynutit && new Set(tema.polozky.map((p) => p.zdroj_id)).size < 2 && !tema.polozky.some((p) => OFICIALNI.has(p.zdroj_id)))
+    return { stav: "téma potvrzuje jen jeden web – čekám na další zdroj" };
 
   const polozky = tema.polozky.slice(0, 4);
   const texty = await Promise.all(polozky.slice(0, 2).map((p) => textStranky(p.url, p.zdroj_id)));

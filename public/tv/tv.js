@@ -374,19 +374,7 @@
   }
   setInterval(vykresliPanely, 15000);
   function vykresliFrontu() { /* nahrazeno panely z webu (vykresliPanely) */ }
-  function vykresliFrontuPuvodni(karty, od) {
-    fronta.replaceChildren(...karty.slice(od + 1, od + 6).map((k, i) => {
-      const f = k.fronta || { nazev: k.nadpis };
-      const d = el("div", `fk sklo ${f.druh || ""}${i > 2 ? " dalsi" : ""}`);
-      // Bez obrázku (nebo když se nenačte): barevná mini obálka s iniciálami místo prázdného čtverečku (2026-12-06).
-      const mini = () => { const m = el("div", "fk-obr fk-obalka"); let h = 0; for (const ch of String(f.nazev || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-        m.style.setProperty("--odstin", String(h % 360));
-        m.textContent = String(f.nazev || "?").split(/\s+/).filter((w) => /^[\p{L}\d]/u.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase(); return m; };
-      d.append(obr([steamObal(f.steam), f.obrazek], "fk-obr", mini));
-      const t = el("div", ""); t.append(el("b", "", f.nazev), el("span", "", f.info || "")); d.append(t);
-      return d;
-    }));
-  }
+
   // Pozadí celé obrazovky = rozmazaný obrázek aktuální hry (prolnutí).
   const pozadiHry = document.querySelector(".pozadi-hra");
   function nastavPozadi(k) {
