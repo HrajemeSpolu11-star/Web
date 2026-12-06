@@ -8,6 +8,11 @@
 
 ---
 
+## 2026-12-06 – TV: lepší hlas zdarma (Edge Natural)
+
+- TV si vybere nejlepší český hlas: v prohlížeči Microsoft Edge neuronový „Antonín Online (Natural)“ (zdarma, bez účtu), jinak starý Jakub.
+  Neuronový hlas bez zvýšení výšky (přirozenější).
+
 ## 2026-12-06 – TV: ceny ve správné měně
 
 - TV psala ke každé ceně „Kč“ (i u cen v eurech) → hlas četl „18 korun“ místo „18 eur“. Teď podle `mena` z dat: na obrazovce „18,99 €“,

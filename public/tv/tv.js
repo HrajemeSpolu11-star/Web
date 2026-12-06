@@ -203,7 +203,10 @@
   const vRamecku = window.top !== window;
   let posledniHlas = 0, zvuk = null, zivePrave = false;
   // Hlas z prohlížeče/Windows (2026-12-05, výchozí): zdarma, bez účtu a bez limitu – český hlas systému (Windows: „Jakub“).
-  const hlasCz = () => (window.speechSynthesis?.getVoices() || []).find((v) => /^cs/i.test(v.lang));
+  // Nejlepší dostupný český hlas (2026-12-06): Edge nabízí zdarma neuronové „Antonín/Vlasta Online (Natural)“ – zní
+  // mnohem líp než starý „Jakub“ z Windows. Pořadí: Antonín Natural → jakýkoli Natural/Online → jakýkoli český.
+  const hlasCz = () => { const cz = (window.speechSynthesis?.getVoices() || []).filter((v) => /^cs/i.test(v.lang));
+    return cz.find((v) => /Anton/i.test(v.name) && /Natural|Online/i.test(v.name)) || cz.find((v) => /Natural|Online/i.test(v.name)) || cz[0]; };
   window.speechSynthesis?.addEventListener?.("voiceschanged", () => {});
   async function nactiZive() { if (rezie.pauza || vRamecku) return; try { const r = await fetch("/tv/zive"); zivePrave = (await r.json()).zive === true; } catch { /* nevíme = ticho */ } }
   // Oprava 2026-12-06: cancel() hned před speak() Chrome ve Windows občas „zasekne“ a opakuje předchozí větu dokola.
@@ -212,7 +215,9 @@
   function mluvProhlizec(t) {
     const v = hlasCz(); if (!v) return;
     const s = window.speechSynthesis;
-    const pust = () => { const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.pitch = 1.3; u.rate = 1.05;
+    const pust = () => { const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang;
+      // Neuronový hlas zní nejlíp přirozeně; starý Jakub trochu výš a rychleji (jako robot).
+      const prirozeny = /Natural|Online/i.test(v.name); u.pitch = prirozeny ? 1.05 : 1.3; u.rate = prirozeny ? 1.08 : 1.05;
       u.onend = u.onerror = () => { if (promluva === u) promluva = null; }; promluva = u; s.speak(u); };
     if (s.speaking || s.pending) { s.cancel(); setTimeout(pust, 120); } else pust();
   }
