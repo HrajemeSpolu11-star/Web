@@ -214,3 +214,13 @@ body.lehke .karta-obr img{animation:none}
 /* Fronta: mini obálka bez obrázku (2026-12-06) */
 .fk .fk-obalka{width:72px;height:96px;border-radius:12px;flex:none;display:grid;place-items:center;font:800 30px/1 "Bricolage Grotesque",sans-serif;color:rgba(255,255,255,.9);
   background:linear-gradient(135deg,hsl(var(--odstin,260) 65% 42%),hsl(calc(var(--odstin,260) + 60) 55% 20%))}
+
+/* Pravý sloupec: panely s daty webu (2026-12-06) */
+.pw{border-radius:26px;padding:22px 24px;display:flex;flex-direction:column;gap:12px;animation:prijezd-p .7s cubic-bezier(.2,.8,.2,1) both}
+.pw h4{margin:0;font:800 24px/1.15 "Bricolage Grotesque",sans-serif;color:var(--text)}
+.pw-velke{font:800 40px/1 "Bricolage Grotesque",sans-serif;color:var(--zluta);display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.pw-velke small{font:500 20px/1 Rubik,sans-serif;color:var(--muted)}
+.pw ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.pw li{display:flex;flex-direction:column;gap:2px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px}
+.pw li b{font:600 20px/1.2 Rubik,sans-serif;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pw li span{font:400 17px/1.2 Rubik,sans-serif;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

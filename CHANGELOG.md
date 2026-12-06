@@ -8,6 +8,12 @@
 
 ---
 
+## 2026-12-06 – TV: pravý sloupec s daty webu místo „co přijde“
+
+- Fronta vpravo opakovala totéž co karta a hlas (3× stejná informace). Teď 2 panely z webu, střídají se po 15 s: Právě živě v Česku
+  (počet, diváci, top 4), Co se sleduje v Česku, Zdarma právě teď, Nejvyšší slevy, Stav serverů, Esport, Brzy vychází, Nejnovější na webu.
+  Panel k tématu, které právě běží uprostřed, se přeskočí. Data se obnovují každé kolo (+1 požadavek /api/zive).
+
 ## 2026-12-06 – Hry zdarma: TV i dlaždice Domů počítají všechny rozdávačky
 
 - Dlaždice „Hry zdarma“ na Domů i TV braly jen Epic + Steam (např. „1 hra“), stránka „Zdarma teď“ ale ukazuje i GOG, IndieGala, itch.io, Android…

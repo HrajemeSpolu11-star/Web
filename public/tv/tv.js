@@ -128,6 +128,7 @@
     const [ranni, katalog, vydani, akt, esport, clanky, radar, vn, vyroci, akce, servery, speedrun, ceske] = await Promise.all([api("ranni"), api("katalog"), api("vydani?limit=12"),
       api("aktualizace"), api("esport"), api("clanky"), api("radar"), api("vyssi-nizsi"), api("vyroci"), api("akce"), api("servery"), null,
       api("clanky?jazyk=cs&limit=30")]); // pás dole: jen české nadpisy (2026-12-06)
+    const zive = await api("zive"); // pravý sloupec: živé české streamy (2026-12-06)
     const zaj = await api("zajimavosti");
     const bloky = [];
     const seznamClanku = Array.isArray(clanky) ? clanky : clanky?.clanky || [];
@@ -217,6 +218,27 @@
     ];
     const titulky = [];
     for (let i = 0, j = 0; i < cz.length || j < info.length; i++) { if (cz[i]) titulky.push(cz[i]); if (i % 3 === 2 && info[j]) titulky.push(info[j++]); if (i >= cz.length && info[j]) titulky.push(info[j++]); }
+    // Pravý sloupec (2026-12-06, přání Michala): místo „co přijde“ (opakovalo kartu i hlas) střídající se panely s daty webu.
+    const num = (n) => Math.round(Number(n) || 0).toLocaleString("cs-CZ");
+    const st = (Array.isArray(zive?.streamy) ? zive.streamy : []).filter((x) => x.zive);
+    const P = [];
+    if (st.length) P.push({ klic: "zive", ikona: "🔴", nadpis: "Právě živě v Česku", velke: `${num(st.length)} streamerů`, male: `${num(st.reduce((a, x) => a + (x.divaci || 0), 0))} diváků`,
+      radky: st.slice(0, 4).map((x) => [x.jmeno || x.login, `${num(x.divaci)} · ${x.hra || ""}`]) });
+    if ((zive?.hry || []).length) P.push({ klic: "hry", ikona: "🎮", nadpis: "Co se teď sleduje v Česku", radky: zive.hry.slice(0, 5).map((h, i) => [`${i + 1}. ${h.hra}`, `${num(h.divaci)} diváků`]) });
+    const zd = vsechnyZdarma(katalog);
+    if (zd.length) P.push({ klic: "zdarma", ikona: "🎁", nadpis: "Zdarma právě teď", velke: `${zd.length} ${zd.length === 1 ? "hra" : zd.length < 5 ? "hry" : "her"}`, radky: zd.slice(0, 4).map((h) => [h.nazev, h.obchod === "steam" ? "Steam" : h.obchod === "epic" || !h.platformy ? "Epic Games" : h.platformy]) });
+    const sl = [...(katalog?.steam_slevy || [])].sort((a, b) => (b.sleva || 0) - (a.sleva || 0));
+    if (sl.length) P.push({ klic: "slevy", ikona: "💸", nadpis: "Nejvyšší slevy na Steamu", radky: sl.slice(0, 4).map((h) => [h.nazev, `−${h.sleva} % · ${kc(h.cena, h.mena)}`]) });
+    const sv = servery?.sluzby || [], prob = sv.filter((x) => x.stav !== "ok");
+    if (sv.length) P.push({ klic: "servery", ikona: "🖥️", nadpis: "Stav herních serverů", velke: prob.length ? `${prob.length} s potížemi` : "Vše běží", male: `sledujeme ${sv.length} služeb`,
+      radky: prob.slice(0, 4).map((x) => [x.nazev.replace(/\s*\(.*\)$/, ""), x.stav === "vypadek" ? "výpadek" : "potíže"]) });
+    const zap = [...(esport?.zive || []), ...(esport?.pristi || [])].slice(0, 3);
+    if (zap.length) P.push({ klic: "esport", ikona: "🏆", nadpis: "České týmy v esportu", radky: zap.map((z) => { const t = z.tymy || [];
+      return [`${t[0]?.nazev || "?"} vs. ${t[1]?.nazev || "?"}`, z.stav === "running" ? "právě se hraje" : z.zacatek ? new Date(z.zacatek).toLocaleString("cs-CZ", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : ""]; }) });
+    const vy = (vydani?.hry || []).filter((h) => Date.parse(h.datum) > Date.now() - 864e5).slice(0, 4);
+    if (vy.length) P.push({ klic: "vydani", ikona: "📅", nadpis: "Brzy vychází", radky: vy.map((h) => [h.nazev, new Date(h.datum).toLocaleDateString("cs-CZ")]) });
+    if (cz.length) P.push({ klic: "zpravy", ikona: "📰", nadpis: "Nejnovější na webu", radky: cz.slice(0, 4).map((t) => [t, ""]) });
+    panely = P;
     return { bloky, titulky };
   }
 
@@ -332,7 +354,27 @@
     t.append(m); c.append(o, t);
     return c;
   }
-  function vykresliFrontu(karty, od) {
+  // ---------- Pravý sloupec: panely z webu (2026-12-06) ----------
+  let panely = [], panelI = 0, aktualniBlok = "";
+  // Panel k tématu, které právě běží uprostřed, se přeskočí (ať se informace neopakuje).
+  const TEMA = { "Hry zdarma": "zdarma", "Největší slevy": "slevy", "Brzy vyjde": "vydani", "České týmy v esportu": "esport", "Stav herních serverů": "servery", "Zprávy dne": "zpravy" };
+  function vykresliPanely() {
+    const vhodne = panely.filter((p) => p.klic !== TEMA[aktualniBlok]);
+    if (!vhodne.length) { fronta.replaceChildren(); return; }
+    const vyber = [vhodne[panelI % vhodne.length], vhodne[(panelI + 1) % vhodne.length]].filter((p, i, a) => a.indexOf(p) === i);
+    panelI += 2;
+    fronta.replaceChildren(...vyber.map((p) => {
+      const d = el("section", "pw sklo");
+      d.append(el("h4", "", `${p.ikona} ${p.nadpis}`));
+      if (p.velke) { const v = el("div", "pw-velke", p.velke); if (p.male) v.append(el("small", "", p.male)); d.append(v); }
+      const ul = el("ul", "");
+      for (const [a, b] of p.radky || []) { const li = el("li", ""); li.append(el("b", "", a)); if (b) li.append(el("span", "", b)); ul.append(li); }
+      d.append(ul); return d;
+    }));
+  }
+  setInterval(vykresliPanely, 15000);
+  function vykresliFrontu() { /* nahrazeno panely z webu (vykresliPanely) */ }
+  function vykresliFrontuPuvodni(karty, od) {
     fronta.replaceChildren(...karty.slice(od + 1, od + 6).map((k, i) => {
       const f = k.fronta || { nazev: k.nadpis };
       const d = el("div", `fk sklo ${f.druh || ""}${i > 2 ? " dalsi" : ""}`);
@@ -405,7 +447,7 @@
         const karty = b.karty.filter((k) => kartaSmi(b, k));
         if (!blokSmi(b) || !karty.length) continue;
         preskocit = false;
-        $("blok-nazev").textContent = b.nazev;
+        $("blok-nazev").textContent = b.nazev; aktualniBlok = b.nazev; vykresliPanely();
         bodyBloku(bloky.length, bi);
         document.querySelector(".body i.ted")?.style.setProperty("--delka", `${(karty.length * KARTA_MS + 3500) / 1000}s`);
         vystav(bloky, bi, -1);
