@@ -5,62 +5,65 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Herní puls TV – overlay pro OBS</title>
+<link rel="preload" href="/tv/pozadi.webp" as="image">
 <link rel="stylesheet" href="/tv/tv.css">
 <script src="/tv/tv.js" defer></script>
 </head>
 <body>
-<!-- Herní puls TV (2026-12-04): stránka 1920×1080 pro OBS (Zdroj prohlížeče). ?pruhledne=1 = průhledné pozadí. Jen čte data webu, nic nezapisuje. -->
+<!-- Herní puls TV (2026-12-04): stránka 1920×1080 pro OBS (Zdroj prohlížeče). ?pruhledne=1 = průhledné pozadí. Jen čte data webu, nic nezapisuje.
+     Vzhled 2026-12-07 (návrh Michala): pozadí je předem vykreslený obrázek (pozadi.webp), panely bez živého rozmazávání → plynulé i v OBS. -->
 <div id="platno" class="platno">
-  <div class="pozadi" aria-hidden="true"><div class="pozadi-hra"></div><i class="sv sv1"></i><i class="sv sv2"></i><i class="sv sv3"></i><div class="castice" id="castice"></div></div>
+  <div class="pozadi" aria-hidden="true"><div class="castice" id="castice"></div></div>
 
-  <header class="hlava sklo">
-    <div class="logo"><span class="logo-tep" aria-hidden="true"></span>Herní <b>puls</b> <em>TV</em></div>
-    <div class="blok-nazev" id="blok-nazev">Načítám…</div>
-    <div class="body" id="body" aria-hidden="true"></div>
-    <div class="cas" id="cas">--:--</div>
+  <header class="hlava">
+    <div class="logo"><svg viewBox="0 0 64 40" class="ik-pad" aria-hidden="true"><path d="M16 4h32c8 0 13 6 15 16l1 8c1 8-7 11-12 5l-5-6H17l-5 6c-5 6-13 3-12-5l1-8C3 10 8 4 16 4z" fill="currentColor"/><path d="M15 14v12M9 20h12" stroke="#1a0b3d" stroke-width="4" stroke-linecap="round"/><circle cx="45" cy="15" r="3" fill="#1a0b3d"/><circle cx="51" cy="21" r="3" fill="#1a0b3d"/><circle cx="39" cy="21" r="3" fill="#1a0b3d"/><circle cx="45" cy="27" r="3" fill="#1a0b3d"/></svg><span>Herní <b>puls</b></span><em>TV</em></div>
+    <nav class="hlava-bloky" id="hlava-bloky" aria-label="Pořad"><b id="blok-nazev">Načítám…</b></nav>
+    <div class="hlava-pruhy" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="hlava-zive" id="hlava-zive" hidden><span class="tecka"></span>ŽIVĚ<span class="divaci" id="divaci-kanalu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z" fill="currentColor"/></svg><span id="divaci-pocet"></span></span></div>
+    <div class="hlava-cas"><b class="cas" id="cas">--:--</b><span id="datum"></span></div>
   </header>
 
   <section class="maskot">
-    <div class="bublina sklo" id="bublina"><span id="bublina-text">Ahoj, tady Puls. Chystám pro vás herní novinky…</span></div>
-    <svg class="robot" id="robot" viewBox="0 0 200 220" role="img" aria-label="Puls, maskot Herního pulsu">
-      <ellipse class="p-stin" cx="100" cy="210" rx="52" ry="8"/>
+    <div class="bublina" id="bublina"><span class="bublina-vlna" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="bublina-text">Ahoj, tady Puls. Chystám pro vás herní novinky…</span></div>
+    <svg class="robot" id="robot" data-tvar="usmev" viewBox="0 0 1213 1296" role="img" aria-label="Puls, maskot Herního pulsu">
+      <defs><filter id="pf-zar" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
       <g class="p-telo">
-        <line class="p-antena" x1="100" y1="18" x2="100" y2="40"/>
-        <circle class="p-svetlo" cx="100" cy="14" r="9"/>
-        <rect class="p-hlava" x="30" y="40" width="140" height="110" rx="36"/>
-        <rect class="p-ucho" x="20" y="74" width="14" height="40" rx="7"/>
-        <rect class="p-ucho" x="166" y="74" width="14" height="40" rx="7"/>
-        <rect class="p-displej" x="44" y="54" width="112" height="80" rx="24"/>
-        <g class="p-oci">
-          <rect class="p-oko" x="70" y="70" width="17" height="24" rx="8.5"/>
-          <rect class="p-oko" x="113" y="70" width="17" height="24" rx="8.5"/>
-        </g>
-        <circle class="p-tvar" cx="62" cy="104" r="5"/><circle class="p-tvar" cx="138" cy="104" r="5"/>
-        <polyline class="p-pusa" points="66,116 82,116 88,107 96,125 104,110 110,116 134,116"/>
-        <rect class="p-trup" x="66" y="154" width="68" height="40" rx="16"/>
-        <circle class="p-srdce" cx="100" cy="174" r="9"/>
-        <rect class="p-ruka p-ruka-l" x="48" y="158" width="14" height="32" rx="7"/>
-        <rect class="p-ruka p-ruka-p" x="138" y="158" width="14" height="32" rx="7"/>
+        <image href="/tv/puls.webp" width="1213" height="1296"/>
+        <g class="pf-oblicej" filter="url(#pf-zar)"><g class="pf pf-usmev"><g class="pf-oci"><rect class="pf-v" x="478" y="520" width="40" height="72" rx="20"/><rect class="pf-v" x="700" y="520" width="40" height="72" rx="20"/></g><g class="pf-usta"><path class="pf-c" d="M550 650 q60 46 120 0"/></g></g><g class="pf pf-radost"><g><path class="pf-c" d="M455 588 q43 -64 86 0"/><path class="pf-c" d="M677 588 q43 -64 86 0"/><path class="pf-c" d="M420 650 l14 -24 M450 654 l14 -24 M752 654 l14 -24 M782 650 l14 -24"/></g><g class="pf-usta"><path class="pf-v" d="M560 640 h100 q0 64 -50 64 q-50 0 -50 -64z"/></g></g><g class="pf pf-nadseni"><g><polygon class="pf-v" points="498,507 510,539 544,540 517,561 526,594 498,575 470,594 479,561 452,540 486,539"/><polygon class="pf-v" points="720,507 732,539 766,540 739,561 748,594 720,575 692,594 701,561 674,540 708,539"/></g><g class="pf-usta"><path class="pf-v" d="M535 632 h150 q0 84 -75 84 q-75 0 -75 -84z"/></g></g><g class="pf pf-premysli"><g class="pf-oci"><rect class="pf-v" x="478" y="520" width="40" height="72" rx="20"/></g><g><path class="pf-c" d="M690 556 h60"/><path class="pf-c" d="M684 506 l72 -16"/><circle class="pf-v" cx="800" cy="460" r="9"/><circle class="pf-v" cx="828" cy="440" r="11"/><circle class="pf-v" cx="858" cy="418" r="13"/></g><g class="pf-usta"><path class="pf-c" d="M565 682 q45 -20 90 2"/></g></g><g class="pf pf-prekvapeni"><g><circle class="pf-c" cx="498" cy="555" r="34"/><circle class="pf-c" cx="720" cy="555" r="34"/></g><g class="pf-usta"><ellipse class="pf-c" cx="610" cy="680" rx="28" ry="36"/></g></g><g class="pf pf-smutek"><g><path class="pf-c" d="M458 548 q40 34 80 0"/><path class="pf-c" d="M680 548 q40 34 80 0"/><path class="pf-c" d="M466 500 l66 -18"/><path class="pf-c" d="M754 500 l-66 -18"/><path class="pf-v" d="M470 600 q-14 26 0 36 q14 -10 0 -36z"/></g><g class="pf-usta"><path class="pf-c" d="M555 698 q55 -46 110 0"/></g></g><g class="pf pf-starost"><g class="pf-oci"><rect class="pf-v" x="478" y="520" width="40" height="72" rx="20"/><rect class="pf-v" x="700" y="520" width="40" height="72" rx="20"/></g><g><path class="pf-c" d="M458 510 l76 -18"/><path class="pf-c" d="M760 510 l-76 -18"/></g><g class="pf-usta"><path class="pf-c" d="M540 684 q20 -22 40 0 t40 0 t40 0 t40 0"/></g></g><g class="pf pf-mrk"><g class="pf-oci"><rect class="pf-v" x="478" y="520" width="40" height="72" rx="20"/></g><path class="pf-c" d="M677 578 q43 -46 86 0"/><g class="pf-usta"><path class="pf-c" d="M552 660 q66 42 118 -18"/></g></g><g class="pf pf-srdce"><g class="pf-tluk"><path class="pf-v" d="M498 593 C424 551 466 499 498 537 C530 499 572 551 498 593Z"/><path class="pf-v" d="M720 593 C646 551 688 499 720 537 C752 499 794 551 720 593Z"/></g><g class="pf-usta"><path class="pf-v" d="M560 648 h100 q0 56 -50 56 q-50 0 -50 -56z"/></g></g><g class="pf pf-cool"><g><rect class="pf-v" x="438" y="522" width="344" height="62" rx="31"/><path class="pf-lesk" d="M470 540 h60"/></g><g class="pf-usta"><path class="pf-c" d="M572 676 q42 24 92 -8"/></g></g><g class="pf pf-spanek"><g><path class="pf-c" d="M464 566 h68"/><path class="pf-c" d="M686 566 h68"/><path class="pf-c" d="M770 480 h30 l-30 34 h30"/><path class="pf-c" d="M812 440 h22 l-22 26 h22"/></g><g class="pf-usta"><circle class="pf-c" cx="610" cy="680" r="13"/></g></g><polyline class="p-pusa pf-c" points="450,670 770,670"/></g>
       </g>
     </svg>
   </section>
 
   <main class="hlavni" id="hlavni"></main>
-  <aside class="fronta" id="fronta" aria-label="Přehled z webu"></aside>
 
-  <footer class="lista sklo">
-    <span class="lista-stitek">Novinky</span>
+  <aside class="pravy" aria-label="Přehled z webu">
+    <section class="panel" id="panel-horni"></section>
+    <section class="panel panel-zebricek" id="panel-zebricek"></section>
+  </aside>
+
+  <div class="dlazdice">
+    <section class="dlazdice-1"><span class="dl-ik"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="12" width="52" height="46" rx="8" fill="none" stroke="#ff9a1f" stroke-width="5"/><path d="M6 26h52M20 6v12M44 6v12" stroke="#ff9a1f" stroke-width="5" stroke-linecap="round"/><g fill="#ff9a1f"><rect x="15" y="33" width="8" height="7" rx="2"/><rect x="28" y="33" width="8" height="7" rx="2"/><rect x="41" y="33" width="8" height="7" rx="2"/><rect x="15" y="45" width="8" height="7" rx="2"/><rect x="28" y="45" width="8" height="7" rx="2"/></g></svg></span>
+      <div class="dl-t" id="dlazdice-1"><b>Dnes v herním světě</b><span></span></div></section>
+    <section class="dlazdice-2"><span class="dl-ik"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M16 4h32c8 0 13 6 15 16l1 8c1 8-7 11-12 5l-5-6H17l-5 6c-5 6-13 3-12-5l1-8C3 10 8 4 16 4z" fill="#a35cff"/><path d="M15 14v12M9 20h12" stroke="#1a0b3d" stroke-width="4" stroke-linecap="round"/><circle cx="45" cy="15" r="3" fill="#1a0b3d"/><circle cx="51" cy="21" r="3" fill="#1a0b3d"/><circle cx="39" cy="21" r="3" fill="#1a0b3d"/><circle cx="45" cy="27" r="3" fill="#1a0b3d"/></svg></span>
+      <div class="dl-t" id="dlazdice-2"><b>Nové hry</b><span></span></div></section>
+    <section class="dlazdice-3"><span class="dl-ik"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#3ddc84"><rect x="6" y="40" width="10" height="18" rx="2"/><rect x="21" y="30" width="10" height="28" rx="2"/><rect x="36" y="36" width="10" height="22" rx="2"/><rect x="51" y="20" width="10" height="38" rx="2"/></g><path d="M6 30l16-14 14 8 22-18" fill="none" stroke="#3ddc84" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 6h10v10" fill="none" stroke="#3ddc84" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div class="dl-t" id="dlazdice-3"><b>Herní statistiky</b><span></span></div></section>
+  </div>
+
+  <footer class="lista">
+    <span class="lista-stitek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h3l6 5V5L6 10H3zm13.5 2A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z" fill="currentColor"/></svg>Poslední zprávy:</span>
     <div class="lista-okno"><div class="lista-pas" id="lista"></div></div>
-    <span class="adresa"></span>
+    <span class="lista-znacka"><svg viewBox="0 0 64 40" class="ik-pad" aria-hidden="true"><path d="M16 4h32c8 0 13 6 15 16l1 8c1 8-7 11-12 5l-5-6H17l-5 6c-5 6-13 3-12-5l1-8C3 10 8 4 16 4z" fill="currentColor"/><path d="M15 14v12M9 20h12" stroke="#1a0b3d" stroke-width="4" stroke-linecap="round"/><circle cx="45" cy="15" r="3" fill="#1a0b3d"/><circle cx="51" cy="21" r="3" fill="#1a0b3d"/><circle cx="39" cy="21" r="3" fill="#1a0b3d"/><circle cx="45" cy="27" r="3" fill="#1a0b3d"/></svg><span class="adresa"></span></span>
   </footer>
+  <div class="ai-stitek">Automatický přehled · připravuje AI z dat webu · <span id="stav-dat">načítám data</span></div>
+
   <button type="button" class="hlas-klik" id="hlas-klik" hidden>🔊 Klikni sem – prohlížeč čeká na povolení hlasu Pulse</button>
   <!-- Předěl mezi bloky (2026-12-06): pruh s názvem bloku a EKG křivkou přes celou šířku. -->
   <div class="predel" id="predel" aria-hidden="true"><div class="predel-pas"><span class="predel-cislo" id="predel-cislo"></span><b id="predel-nazev"></b>
     <svg class="predel-ekg" viewBox="0 0 1920 120" preserveAspectRatio="none"><polyline points="0,60 760,60 800,60 830,14 870,110 905,30 930,60 1920,60"/></svg></div></div>
   <!-- Režie (2026-12-05): připnutá zpráva a obrazovka přestávky – řídí se z adminu (/admin#tv). -->
-  <div class="pripnuto sklo" id="pripnuto" hidden><b id="pripnuto-nadpis"></b><span id="pripnuto-text"></span></div>
-  <div class="pauza" id="pauza" hidden><div class="pauza-okno sklo"><b>Hned jsme zpět</b><span>Herní puls TV má krátkou přestávku.</span></div></div>
-  <div class="ai-stitek">Automatický přehled · připravuje AI z dat webu · <span id="stav-dat">načítám data</span></div>
+  <div class="pripnuto" id="pripnuto" hidden><b id="pripnuto-nadpis"></b><span id="pripnuto-text"></span></div>
+  <div class="pauza" id="pauza" hidden><div class="pauza-okno"><b>Hned jsme zpět</b><span>Herní puls TV má krátkou přestávku.</span></div></div>
 </div>
 </body>
 </html>

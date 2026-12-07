@@ -300,3 +300,9 @@ Nápad na později: IsThereAnyDeal API (zdarma s klíčem) pro ceny v dalších 
 - Kód `src/provoz.js`; zápis chyb ve vstupu Workeru (`src/index.js`, každá odpověď ≥ 500, i nezachycená výjimka → 500 místo stránky 1101), hlášení z prohlížeče v `app.js` a `tv/tv.js` (max 3 na načtení).
 - Limity: pevné denní stropy v SQL (server 500, prohlížeče 50), při úsporném režimu D1 se nesbírá. Běžný den ~10–60 zápisů.
 - Zátěžový test 7. 12.: 44 tis. požadavků za 2 min (365/s), 0 chyb, medián 50 ms; ve stresu (až 300 souběžně) 0 chyb – zpomalil zdroj testu, ne web.
+
+## Herní puls TV – vzhled od 7. 12. 2026 (schválil Michal)
+- Podle Michalova návrhu (obrázek z ChatGPT): neonový dashboard, hlavní karta s velkým obrázkem, vpravo střídající se panel + žebříček her, dole 3 dlaždice a pás zpráv.
+- Puls = Michalův obrázek `public/tv/puls.webp` (robot bez obličeje) + obličej SVG v `tv/index.html` (11 výrazů, `vyberTvar` v `tv.js`). Ruce/nohy se neanimují (Michal: stačí pohupování a obličej).
+- Kvůli plynulosti v OBS nepřidávat `backdrop-filter`/živý blur; pozadí se mění přegenerováním `pozadi.webp`.
+

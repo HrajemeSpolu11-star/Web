@@ -134,13 +134,13 @@
 
   // Pauza, „Puls řekne“ a mimořádné vstupy – kontrola před každou kartou.
   async function obsluhaRezie(b) {
-    if (rezie.pauza) { rekni("Dáváme si krátkou pauzu. Hned jsme zpátky!"); while (rezie.pauza) await cekej(60000); }
+    if (rezie.pauza) { rekni("Dáváme si krátkou pauzu. Hned jsme zpátky!", "spanek"); while (rezie.pauza) await cekej(60000); }
     if (obnovit) return;
     if (rekniCeka) { const t = rekniCeka; rekniCeka = ""; rekni(t, "ukazuje", true, true); await cekej(Math.max(7000, t.length * 70)); await dokudMluvi(); }
     while (mimoradne.length && !rezie.schvalovani) {
       const k = mimoradne.shift();
       if (b && !kartaSmi({ nazev: "Mimořádně" }, k)) continue;
-      ukazKartu(k); rekni(k.rec, k.nalada || "ukazuje", true); await cekej(KARTA_MS); await dokudMluvi();
+      kartaPoradi = [0, 0]; ukazKartu(k); rekni(k.rec, k.nalada || "ukazuje", true, false, k.druh); await cekej(KARTA_MS); await dokudMluvi();
     }
   }
 
@@ -151,6 +151,7 @@
       api("clanky?jazyk=cs&limit=30")]); // pás dole: jen české nadpisy (2026-12-06)
     const zive = await api("zive"); // pravý sloupec: živé české streamy (2026-12-06)
     const zaj = await api("zajimavosti");
+    const hitparada = await api("hitparada"); // obrázky her pro žebříček (2026-12-07)
     const bloky = [];
     const seznamClanku = Array.isArray(clanky) ? clanky : clanky?.clanky || [];
     const obrClanku = new Map(seznamClanku.map((c) => [String(c.id), https(c.obrazek)]));
@@ -239,27 +240,54 @@
     ];
     const titulky = [];
     for (let i = 0, j = 0; i < cz.length || j < info.length; i++) { if (cz[i]) titulky.push(cz[i]); if (i % 3 === 2 && info[j]) titulky.push(info[j++]); if (i >= cz.length && info[j]) titulky.push(info[j++]); }
-    // Pravý sloupec (2026-12-06, přání Michala): místo „co přijde“ (opakovalo kartu i hlas) střídající se panely s daty webu.
+    // Pravý sloupec a dlaždice (vzhled 2026-12-07): panely s obrázky, žebříček her, 3 dlaždice dole. Jen data, která web má.
     const num = (n) => Math.round(Number(n) || 0).toLocaleString("cs-CZ");
-    const st = (Array.isArray(zive?.streamy) ? zive.streamy : []).filter((x) => x.zive);
+    const st = (Array.isArray(zive?.streamy) ? zive.streamy : []).filter((x) => x.zive).sort((a, b) => (b.divaci || 0) - (a.divaci || 0));
+    const divakuCelkem = st.reduce((a, x) => a + (x.divaci || 0), 0);
+    const obalHry = new Map((hitparada?.hry || []).map((h) => [normN(h.hra), https(h.obrazek)]));
+    const obalSteam = (h) => [h.obchod === "steam" || /^\d+$/.test(String(h.id || "")) ? steamObal(steamId(h.id)) : "", h.obrazek].map(https).filter(Boolean);
     const P = [];
-    if (st.length) P.push({ klic: "zive", ikona: "🔴", nadpis: "Právě živě v Česku", velke: `${num(st.length)} streamerů`, male: `${num(st.reduce((a, x) => a + (x.divaci || 0), 0))} diváků`,
-      radky: st.slice(0, 4).map((x) => [x.jmeno || x.login, `${num(x.divaci)} · ${x.hra || ""}`]) });
-    if ((zive?.hry || []).length) P.push({ klic: "hry", ikona: "🎮", nadpis: "Co se teď sleduje v Česku", radky: zive.hry.slice(0, 5).map((h, i) => [`${i + 1}. ${h.hra}`, `${num(h.divaci)} diváků`]) });
     const zd = vsechnyZdarma(katalog);
-    if (zd.length) P.push({ klic: "zdarma", ikona: "🎁", nadpis: "Zdarma právě teď", velke: `${zd.length} ${zd.length === 1 ? "hra" : zd.length < 5 ? "hry" : "her"}`, radky: zd.slice(0, 4).map((h) => [h.nazev, h.obchod === "steam" ? "Steam" : h.obchod === "epic" || !h.platformy ? "Epic Games" : h.platformy]) });
+    if (zd.length) P.push({ klic: "zdarma", ikona: "🎁", nadpis: "Zdarma právě teď", velke: `${zd.length} ${zd.length === 1 ? "hra" : zd.length < 5 ? "hry" : "her"}`,
+      male: zd.slice(0, 2).map((h) => h.nazev).join(", ").slice(0, 60), obaly: zd.slice(0, 3).map(obalSteam), max: 0 });
+    if (st.length) P.push({ klic: "zive", ikona: "🔴", nadpis: "Živě v Česku", velke: `${num(st.length)} streamů`, male: `${num(divakuCelkem)} diváků`,
+      radky: st.slice(0, 4).map((x) => ({ obr: https(x.profilovka), kulata: true, jm: x.jmeno || x.login, male: x.hra || "", hod: num(x.divaci), oko: true })), max: 3 });
     const sl = [...(katalog?.steam_slevy || [])].sort((a, b) => (b.sleva || 0) - (a.sleva || 0));
-    if (sl.length) P.push({ klic: "slevy", ikona: "💸", nadpis: "Nejvyšší slevy na Steamu", radky: sl.slice(0, 4).map((h) => [h.nazev, `−${h.sleva} % · ${kc(h.cena, h.mena)}`]) });
-    const sv = servery?.sluzby || [], prob = sv.filter((x) => x.stav !== "ok");
-    if (sv.length) P.push({ klic: "servery", ikona: "🖥️", nadpis: "Stav herních serverů", velke: prob.length ? `${prob.length} s potížemi` : "Vše běží", male: `sledujeme ${sv.length} služeb`,
-      radky: prob.slice(0, 4).map((x) => [x.nazev.replace(/\s*\(.*\)$/, ""), x.stav === "vypadek" ? "výpadek" : "potíže"]) });
-    const zap = [...(esport?.zive || []), ...(esport?.pristi || [])].slice(0, 3);
-    if (zap.length) P.push({ klic: "esport", ikona: "🏆", nadpis: "České týmy v esportu", radky: zap.map((z) => { const t = z.tymy || [];
-      return [`${t[0]?.nazev || "?"} vs. ${t[1]?.nazev || "?"}`, z.stav === "running" ? "právě se hraje" : z.zacatek ? new Date(z.zacatek).toLocaleString("cs-CZ", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : ""]; }) });
+    if (sl.length) P.push({ klic: "slevy", ikona: "%", nadpis: "Slevy na Steamu",
+      radky: sl.slice(0, 4).map((h) => ({ obr: steamObal(steamId(h.id)) || https(h.obrazek), jm: h.nazev, male: kc(h.cena, h.mena), hod: `−${h.sleva} %` })), max: 3 });
     const vy = (vydani?.hry || []).filter((h) => Date.parse(h.datum) > Date.now() - 864e5).slice(0, 4);
-    if (vy.length) P.push({ klic: "vydani", ikona: "📅", nadpis: "Brzy vychází", radky: vy.map((h) => [h.nazev, new Date(h.datum).toLocaleDateString("cs-CZ")]) });
-    if (cz.length) P.push({ klic: "zpravy", ikona: "📰", nadpis: "Nejnovější na webu", radky: cz.slice(0, 4).map((t) => [t, ""]) });
+    if (vy.length) P.push({ klic: "vydani", ikona: "📅", nadpis: "Brzy vychází", radky: vy.map((h) => ({ obr: https(h.obrazek), jm: h.nazev, male: new Date(h.datum).toLocaleDateString("cs-CZ"), hod: dny(h.datum) })), max: 3 });
+    const zap = [...(esport?.zive || []), ...(esport?.pristi || [])].slice(0, 4);
+    if (zap.length) P.push({ klic: "esport", ikona: "🏆", nadpis: "Čeští v esportu", radky: zap.map((z) => { const t = z.tymy || [];
+      return { obr: https(t.find((x) => x.nas)?.logo), jm: `${t[0]?.nazev || "?"} vs. ${t[1]?.nazev || "?"}`, male: z.hra || "",
+        hod: z.stav === "running" ? "živě" : z.zacatek ? new Date(z.zacatek).toLocaleString("cs-CZ", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "" }; }), max: 3 });
+    const sv = servery?.sluzby || [], prob = sv.filter((x) => x.stav !== "ok");
+    if (sv.length) P.push({ klic: "servery", ikona: "🖥️", nadpis: "Herní servery", velke: prob.length ? `${prob.length} s potížemi` : "Vše běží", male: `sledujeme ${sv.length} služeb`,
+      radky: prob.slice(0, 3).map((x) => ({ jm: x.nazev.replace(/\s*\(.*\)$/, ""), hod: x.stav === "vypadek" ? "výpadek" : "potíže" })), max: 3 });
     panely = P;
+    // Žebříček: co se v Česku právě sleduje (živě); když nikdo nevysílá, týdenní hitparáda.
+    const zh = (zive?.hry || []).slice(0, 4);
+    zebricek = zh.length
+      ? { ikona: "🎮", nadpis: "Co se teď sleduje", radky: zh.map((h, i) => ({ por: i + 1, obr: obalHry.get(normN(h.hra)) || "", jm: h.hra, male: pl(h.streamu || 0, "stream", "streamy", "streamů"), hod: num(h.divaci), oko: true })) }
+      : (hitparada?.hry || []).length ? { ikona: "🎮", nadpis: "Hitparáda týdne", radky: hitparada.hry.slice(0, 4).map((h) => ({ por: h.poradi, obr: https(h.obrazek), jm: h.hra, hod: `${num(h.hodin)} h` })) } : null;
+    // Dlaždice dole.
+    const dnes = new Date().toDateString();
+    const d1 = [
+      ...(esport?.zive || []).map((z) => `Právě se hraje: ${z.tymy?.[0]?.nazev || "?"} vs. ${z.tymy?.[1]?.nazev || "?"} (${z.hra || "esport"})`),
+      ...(esport?.pristi || []).filter((z) => new Date(z.zacatek).toDateString() === dnes).map((z) => `${z.hra || "Esport"}: ${z.tymy?.[0]?.nazev || "?"} vs. ${z.tymy?.[1]?.nazev || "?"} od ${new Date(z.zacatek).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" })}`),
+      ...(akce?.akce || []).filter((a) => !a.zruseno).slice(0, 2).map((a) => `${a.nazev} ${a.bezi ? "právě probíhá" : zbyva(a.od).replace("ještě ", "začíná za ")}`),
+      ...(vyroci?.hry || []).slice(0, 2).map((h) => `Před ${pl(Number(h.pred) || 0, "rokem", "lety", "lety")} vyšla hra ${h.nazev}`),
+    ];
+    if (!d1.length && sv.length) d1.push(prob.length ? `${prob.length} herních služeb hlásí potíže` : "Všechny sledované herní servery běží");
+    const d2 = [...vy.map((h) => `${h.nazev} – vychází ${dny(h.datum)}`), ...(katalog?.steam_nove || []).slice(0, 3).map((h) => `Nově na Steamu: ${h.nazev}`)];
+    const d3 = [
+      st.length && `Česká scéna: ${num(st.length)} živých streamů a ${num(divakuCelkem)} diváků`,
+      (katalog?.steam_hrane || [])[0] && `Steam: ${katalog.steam_hrane[0].nazev} – ${num(katalog.steam_hrane[0].hracu)} hráčů najednou ve špičce`,
+      (hitparada?.hry || [])[0] && `Hitparáda týdne: 1. ${hitparada.hry[0].hra} (${num(hitparada.hry[0].hodin)} hodin sledování)`,
+      zd.length && `Zdarma si teď můžeš vzít ${zd.length} ${zd.length === 1 ? "hru" : zd.length < 5 ? "hry" : "her"}`,
+    ].filter(Boolean);
+    dlazdice = [d1, d2, d3];
+    vykresliPanely();
     return { bloky, titulky };
   }
 
@@ -274,7 +302,10 @@
   const hlasCz = () => { const cz = (window.speechSynthesis?.getVoices() || []).filter((v) => /^cs/i.test(v.lang));
     return cz.find((v) => /Anton/i.test(v.name) && /Natural|Online/i.test(v.name)) || cz.find((v) => /Natural|Online/i.test(v.name)) || cz[0]; };
   window.speechSynthesis?.addEventListener?.("voiceschanged", () => {});
-  async function nactiZive() { if (rezie.pauza || vRamecku) return; try { const r = await fetch("/tv/zive"); zivePrave = (await r.json()).zive === true; } catch { /* nevíme = ticho */ } }
+  async function nactiZive() { if (rezie.pauza || vRamecku) return; try { const r = await fetch("/tv/zive"); const d = await r.json(); zivePrave = d.zive === true;
+    // Hlavička (2026-12-07): ● ŽIVĚ a počet diváků kanálu – ze stejného dotazu, nic navíc.
+    $("hlava-zive").hidden = !zivePrave; const n = Number(d.divaci) || 0; $("divaci-kanalu").hidden = !(zivePrave && n > 0);
+    $("divaci-pocet").textContent = n >= 1000 ? `${(n / 1000).toLocaleString("cs-CZ", { maximumFractionDigits: 1 })}K` : String(n); } catch { /* nevíme = ticho */ } }
   // Oprava 2026-12-06: cancel() hned před speak() Chrome ve Windows občas „zasekne“ a opakuje předchozí větu dokola.
   // Teď: rušit jen když opravdu mluví, novou větu pustit o chvilku později a držet odkaz na promluvu (jinak ji Chrome zahodí).
   let promluva = null, poradiHlasu = 0;
@@ -282,7 +313,7 @@
   // Dlouhý text se čte po větách (2026-12-07): prohlížeče jednu dlouhou promluvu občas samy utnou. Mezi větami se
   // pusa na okamžik zavře – vypadá to přirozeně.
   const naVety = (t) => (String(t).match(/[^.!?…]+[.!?…]*["“”»)]*\s*/g) || [String(t)]).reduce((a, v) => {
-    if (a.length && (a[a.length - 1] + v).length <= 220) a[a.length - 1] += v; else a.push(v);
+    if (a.length && (a[a.length - 1] + v).length <= 150) a[a.length - 1] += v; else a.push(v);
     return a;
   }, []).map((v) => v.trim()).filter(Boolean);
   // Oříznutí na celé věty (nikdy uprostřed slova).
@@ -298,7 +329,7 @@
         // Neuronový hlas zní nejlíp přirozeně; starý Jakub trochu výš a rychleji (jako robot).
         u.pitch = prirozeny ? 1.05 : 1.3; u.rate = prirozeny ? 1.08 : 1.05;
         const posledni = i === vety.length - 1;
-        u.onstart = () => { if (promluva === davka) { pusa.mluvi = true; pusa.hranice = 0; } };
+        u.onstart = () => { if (promluva === davka) { pusa.mluvi = true; pusa.hranice = 0; titulekHlas(veta); } };
         u.onboundary = (e) => { if (promluva === davka && (e.name === "word" || e.name === undefined)) { pusa.hranice = performance.now(); pusa.maHranice = true; pusa.cil = 0.75 + Math.random() * 0.25; } };
         u.onend = () => { if (promluva !== davka) return; pusa.mluvi = false; if (posledni) { promluva = null; hlasStav.ok++; } };
         u.onerror = (e) => { if (promluva === davka) { promluva = null; pusa.mluvi = false; } hlasStav.chyba = e.error || "neznámá";
@@ -348,7 +379,7 @@
   // (kanál nevysílá) se pusa hýbe během psaní textu do bubliny. Jen atribut points (žádné styly – CSP).
   const pusaEl = document.querySelector(".p-pusa");
   const pusa = { mluvi: false, psani: false, cil: 0, a: 0, slabika: 0, hranice: 0, maHranice: false, analyzator: null, data: null, aktivni: false };
-  const PUSA_X = [66, 82, 88, 96, 104, 110, 134], PUSA_DY = [0, -3, -10, 11, -8, -3, 0];
+  const PUSA_X = [450, 500, 532, 566, 600, 634, 668, 702, 738, 770], PUSA_DY = [0, -10, -32, 40, -46, 38, -30, 20, -10, 0], PUSA_Y = 670; // souřadnice displeje Pulse (puls.webp)
   let audioKontext = null;
   function napojAnalyzator(z) {
     pusa.analyzator = null;
@@ -378,40 +409,61 @@
     pusa.a += (cil - pusa.a) * (cil > pusa.a ? 0.6 : 0.3);
     if (pusa.a < 0.01) pusa.a = 0;
     const aktivni = pusa.mluvi || pusa.psani;
-    if (aktivni !== pusa.aktivni) { pusa.aktivni = aktivni; robot.classList.toggle("mluvi", aktivni); }
+    if (aktivni !== pusa.aktivni) { pusa.aktivni = aktivni; robot.classList.toggle("mluvi", aktivni); robot.parentElement?.classList.toggle("mluvi", aktivni); }
     if (!pusaEl) return;
     const k = Math.round(pusa.a * 100) / 100;
     if (k === pusa.posledni) return;
     pusa.posledni = k;
-    pusaEl.setAttribute("points", PUSA_X.map((x, i) => `${x},${(116 + PUSA_DY[i] * k * (0.75 + 0.25 * Math.sin(t / 70 + i * 1.7))).toFixed(1)}`).join(" "));
+    pusaEl.setAttribute("points", PUSA_X.map((x, i) => `${x},${(PUSA_Y + PUSA_DY[i] * k * (0.75 + 0.25 * Math.sin(t / 70 + i * 1.7))).toFixed(1)}`).join(" "));
   }
   requestAnimationFrame(pusaSnimek);
 
   // ---------- Puls ----------
   const robot = $("robot"), bublina = $("bublina-text");
-  let psani = null;
-  function rekni(text, nalada = "", prednost = false, rucne = false) {
-    const nahlas = mluv(text, prednost, rucne);
-    robot.classList.remove("radost", "premysli", "ukazuje");
-    if (nalada) robot.classList.add(nalada);
-    pusa.psani = !nahlas; // s hlasem se pusa řídí hlasem, bez něj psaním textu
-    clearInterval(psani);
-    const cele = String(text || ""); let i = 0;
-    // Bublina má pevnou výšku – delší text menším písmem, aby nikdy nepřetekla (2026-12-06).
-    const bub = $("bublina"); bub.classList.remove("delsi", "dlouha", "nejdelsi");
-    if (cele.length > 210) bub.classList.add("nejdelsi"); else if (cele.length > 150) bub.classList.add("dlouha"); else if (cele.length > 95) bub.classList.add("delsi");
-    bublina.textContent = "";
-    psani = setInterval(() => {
-      i = Math.min(cele.length, i + 2); bublina.textContent = cele.slice(0, i);
-      if (i >= cele.length) { clearInterval(psani); setTimeout(() => { pusa.psani = false; }, 300); }
-    }, 38);
+  // 11 výrazů obličeje (2026-12-07, přání Michala): vybírá se podle obsahu zprávy. Kreslí je SVG v index.html (.pf-*).
+  function vyberTvar(text, nalada = "", druh = "") {
+    const t = String(text || "").toLowerCase();
+    if (nalada === "spanek") return "spanek";
+    if (/výpad|potíž|nefunguj|problém|hacker|únik dat|žalob|varov|pozor,/.test(t)) return "starost";
+    if (/odklád|odlož|zruš|propouš|propust|uzavír|zavír|ukonč|zemřel|úmrt|smutn|skonč|konec vývoje/.test(t)) return "smutek";
+    if (/mimořádn|nečekan|překvap|šok|rekord|poprvé v historii/.test(t)) return "prekvapeni";
+    if (druh === "zdarma" || /zdarma|zadarmo|rozdáv/.test(t)) return "nadseni";
+    if (/esport|turnaj|zápas|finále|liga|major|skóre| vs\. /.test(t)) return "cool";
+    if (/skvělé recenze|nejlépe hodnocen|chválí|10\/10|9\/10|oblíben|nejlepší hr|miluj/.test(t)) return "srdce";
+    if (druh === "sleva" || /slev|levněj|výprodej|nejlevněj|procent/.test(t)) return "mrk";
+    if (nalada === "premysli" || /\?\s*$|věděli jste|zajímavost|kvíz|tipněte/.test(t)) return "premysli";
+    if (nalada === "radost" || /vychází|vyšl[ao]|vydání|aktualizac|oznámen|odhal|trailer|nová hra|nový díl|dorazil|spušt/.test(t)) return "radost";
+    return "usmev";
+  }
+  // Bublina = titulky: ukazuje právě čtený kousek (věty do 150 znaků). S hlasem prohlížeče se přepíná přesně se začátkem
+  // věty (onstart), jinak podle délky textu.
+  let titulkyCas = null;
+  function ukazTitulek(t) {
+    bublina.textContent = t;
+    const bub = $("bublina"); bub.classList.remove("delsi", "dlouha");
+    if (t.length > 120) bub.classList.add("dlouha"); else if (t.length > 85) bub.classList.add("delsi");
+  }
+  function titulekHlas(veta) { clearTimeout(titulkyCas); ukazTitulek(veta); }
+  function rekni(text, nalada = "", prednost = false, rucne = false, druh = "") {
+    const cele = String(text || "").replace(/\s+/g, " ").trim();
+    robot.dataset.tvar = vyberTvar(cele, nalada, druh);
+    const nahlas = mluv(cele, prednost, rucne);
+    pusa.psani = !nahlas; // s hlasem se pusa řídí hlasem, bez něj během titulků
+    clearTimeout(titulkyCas);
+    const kusy = naVety(cele); let i = 0;
+    const dalsi = () => {
+      if (i >= kusy.length) { pusa.psani = false; return; }
+      ukazTitulek(kusy[i]); const d = Math.max(2600, kusy[i].length * 62); i++;
+      titulkyCas = setTimeout(dalsi, nahlas ? d + 1500 : d);
+    };
+    dalsi();
   }
 
   // ---------- Vykreslení ----------
   const hlavni = $("hlavni"), fronta = $("fronta");
   function kartaEl(k) {
     if (k.kviz) {
-      const q = el("article", "karta sklo kviz");
+      const q = el("article", "karta kviz");
       q.append(el("span", "karta-stitek ai kviz-stitek", "Kvíz · tipni v chatu"), el("h2", "kviz-otazka", k.otazka));
       const duel = el("div", "kviz-duel");
       for (const [i, h] of [[1, k.a], [2, k.b]]) {
@@ -424,61 +476,68 @@
       return q;
     }
     if (k.uvodni) {
-      const u = el("article", "karta sklo uvodni");
+      const u = el("article", "karta uvodni");
       u.append(el("span", "uvodni-cislo", k.cislo), el("h2", "", k.nadpis), el("p", "", k.text));
       return u;
     }
-    const c = el("article", "karta sklo");
+    const c = el("article", "karta");
     const o = el("div", "karta-obr");
     const zdroje = [steamVelky(k.steam), k.obrazek].map(https).filter(Boolean);
-    // Bez obrázku: barevná obálka s názvem a EKG křivkou (2026-12-06, dřív jen šedé velké písmeno).
-    const bez = el("div", "bez obalka"); let h = 0; for (const ch of String(k.nadpis || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    // Bez obrázku: barevná obálka se zdrojem a EKG křivkou.
+    const bez = el("div", "obalka"); let h = 0; for (const ch of String(k.nadpis || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     bez.style.setProperty("--odstin", String(h % 360));
-    // Na obálce zdroj (IGN, Zing.cz…) nebo typ karty – ne nadpis, ten je hned pod ní.
     const zdroj = String((k.meta || []).find((x) => /^Zdroj: /.test(x || "")) || "").replace(/^Zdroj: /, "") || k.stitek || "Herní puls";
     bez.append(el("span", "obalka-nazev", zdroj.slice(0, 40)), el("span", "obalka-ekg", ""));
     o.append(bez);
     if (zdroje.length) o.append(obr(zdroje));
-    o.append(el("span", `karta-stitek ${k.druh || ""}`, k.stitek));
+    c.append(o, el("span", `karta-stitek ${k.druh || ""}`, k.stitek));
     const t = el("div", "karta-t");
-    t.append(el("h2", "", k.nadpis));
-    if (k.velke) { const v = el("div", "velke"); if (k.puvodni) v.append(el("s", "", k.puvodni)); v.append(document.createTextNode(k.velke)); t.append(v); }
+    const h2 = el("h2", "", k.nadpis); if (String(k.nadpis || "").length > 58) h2.classList.add("delsi"); t.append(h2);
+    if (k.velke) { const v = el("div", "podtitul"); if (k.puvodni) v.append(el("s", "", k.puvodni)); v.append(document.createTextNode(k.velke)); t.append(v); }
     if (k.text) t.append(el("p", "", k.text));
-    const m = el("div", "karta-meta");
-    for (const x of (k.meta || []).filter(Boolean)) m.append(el("span", /^CZ /.test(x) ? "cip cz" : "cip", x));
-    t.append(m); c.append(o, t);
+    const meta = (k.meta || []).filter(Boolean);
+    if (meta.length) { const m = el("div", "karta-meta"); meta.forEach((x, i) => m.append(el("span", i === 0 ? "cip hlavni-cip" : /^CZ /.test(x) ? "cip cz" : "cip", x))); t.append(m); }
+    c.append(t);
+    // Tečky = pořadí karty v bloku (jako v návrhu).
+    if (kartaPoradi[1] > 1) { const d = el("div", "karta-tecky"); for (let i = 0; i < Math.min(8, kartaPoradi[1]); i++) d.append(el("i", i === kartaPoradi[0] ? "on" : "")); c.append(d); }
     return c;
   }
-  // ---------- Pravý sloupec: panely z webu (2026-12-06) ----------
-  let panely = [], panelI = 0, aktualniBlok = "";
-  // Panel k tématu, které právě běží uprostřed, se přeskočí (ať se informace neopakuje).
-  const TEMA = { "Hry zdarma": "zdarma", "Největší slevy": "slevy", "Brzy vyjde": "vydani", "České týmy v esportu": "esport", "Stav herních serverů": "servery", "Zprávy dne": "zpravy" };
+  // ---------- Pravý sloupec a dlaždice (vzhled 2026-12-07) ----------
+  // Horní panel: střídá se po 15 s (zdarma, slevy, živě, vydání, esport, servery…), panel k tématu právě běžícího bloku
+  // se přeskočí. Dolní panel: žebříček nejsledovanějších her v Česku (živě). Dlaždice dole: 3 témata, texty se střídají.
+  let panely = [], panelI = 0, aktualniBlok = "", zebricek = null, dlazdice = [[], [], []], kartaPoradi = [0, 0];
+  const TEMA = { "Hry zdarma": "zdarma", "Největší slevy": "slevy", "Brzy vyjde": "vydani", "České týmy v esportu": "esport", "Stav serverů": "servery", "Zprávy dne": "zpravy" };
+  const OKO = () => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24");
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", "M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"); p.setAttribute("fill", "currentColor"); s.append(p); return s; };
+  const mini = (r) => { const z = el("span", "mini", String(r.jm || "?").trim().charAt(0).toUpperCase()); let h = 0; for (const ch of String(r.jm || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0; z.style.setProperty("--odstin", String(h % 360)); return z; };
+  function radekEl(r) {
+    const d = el("div", "radek");
+    if (r.por != null) d.append(el("span", "por", String(r.por)));
+    if (r.obr !== undefined) d.append(obr(r.obr ? [r.obr] : [], r.kulata ? "kulata" : "", () => mini(r)));
+    const j = el("span", "jm", r.jm); if (r.male) j.append(el("small", "", r.male)); d.append(j);
+    if (r.hod) { const x = el("span", "hod"); if (r.oko) x.append(OKO()); x.append(document.createTextNode(r.hod)); d.append(x); }
+    return d;
+  }
+  function panelEl(cil, p) {
+    const h = el("h4", ""); h.append(el("span", "ik", p.ikona), document.createTextNode(p.nadpis));
+    const o = el("div", "obsah");
+    if (p.velke) { const v = el("div", "velke-cislo", p.velke); if (p.male) v.append(el("small", "", p.male)); o.append(v); }
+    if (p.obaly?.length) { const b = el("div", "obaly"); for (const u of p.obaly.slice(0, 3)) b.append(obr(u, "", () => el("span", "bez-obal", ""))); o.append(b); }
+    for (const r of (p.radky || []).slice(0, p.max || 5)) o.append(radekEl(r));
+    cil.replaceChildren(h, o);
+  }
   function vykresliPanely() {
     const vhodne = panely.filter((p) => p.klic !== TEMA[aktualniBlok]);
-    if (!vhodne.length) { fronta.replaceChildren(); return; }
-    const vyber = [vhodne[panelI % vhodne.length], vhodne[(panelI + 1) % vhodne.length]].filter((p, i, a) => a.indexOf(p) === i);
-    panelI += 2;
-    fronta.replaceChildren(...vyber.map((p) => {
-      const d = el("section", "pw sklo");
-      d.append(el("h4", "", `${p.ikona} ${p.nadpis}`));
-      if (p.velke) { const v = el("div", "pw-velke", p.velke); if (p.male) v.append(el("small", "", p.male)); d.append(v); }
-      const ul = el("ul", "");
-      for (const [a, b] of p.radky || []) { const li = el("li", ""); li.append(el("b", "", a)); if (b) li.append(el("span", "", b)); ul.append(li); }
-      d.append(ul); return d;
-    }));
+    if (vhodne.length) panelEl($("panel-horni"), vhodne[panelI % vhodne.length]);
+    if (zebricek) panelEl($("panel-zebricek"), zebricek);
+    dlazdice.forEach((seznam, i) => { if (!seznam.length) return; const t = $(`dlazdice-${i + 1}`);
+      t.querySelector("span").replaceWith(el("span", "", seznam[panelI % seznam.length]));
+      t.classList.remove("dl-t"); void t.offsetWidth; t.classList.add("dl-t"); }); // znovu animace příjezdu
+    panelI++;
   }
   setInterval(vykresliPanely, 15000);
   function vykresliFrontu() { /* nahrazeno panely z webu (vykresliPanely) */ }
 
-  // Pozadí celé obrazovky = rozmazaný obrázek aktuální hry (prolnutí).
-  const pozadiHry = document.querySelector(".pozadi-hra");
-  function nastavPozadi(k) {
-    const u = [steamVelky(k.steam), k.obrazek].map(https).filter(Boolean);
-    const nove = u.length ? obr(u) : null;
-    const stare = [...pozadiHry.children];
-    if (nove) { nove.classList.add("ph"); pozadiHry.append(nove); }
-    stare.forEach((x) => { x.classList.add("pryc"); setTimeout(() => x.remove(), 1500); });
-  }
   // Předěl mezi bloky: 2,4 s pruh s názvem bloku (jen transform/opacity – levné i pro OBS).
   function predel(nazev, cislo) {
     $("predel-nazev").textContent = nazev; $("predel-cislo").textContent = cislo;
@@ -487,14 +546,19 @@
   }
   { const c = $("castice"); for (let i = 0; i < 16; i++) { const t = el("i", "", ""); t.style.setProperty("--x", `${(i * 61) % 100}%`);
       t.style.setProperty("--d", `${14 + (i * 7) % 12}s`); t.style.setProperty("--z", `${-(i * 3.1) % 14}s`); t.style.setProperty("--s", `${4 + (i % 4) * 2}px`); c.append(t); } }
+  // Rozmazaný obrázek hry přes celé pozadí vyřazen (2026-12-07, nový vzhled): velký obrázek je teď přímo v kartě a živé
+  // rozmazávání přes celou obrazovku zatěžovalo grafiku (sekání v OBS).
   function ukazKartu(k) {
-    if (!k.uvodni) nastavPozadi(k);
     const stara = hlavni.firstElementChild;
     if (stara) { stara.classList.add("odjezd"); setTimeout(() => stara.remove(), 600); }
     const ke = kartaEl(k); ke.style.setProperty("--karta-ms", `${k.uvodni ? 4000 : KARTA_MS}ms`); hlavni.append(ke);
   }
-  function bodyBloku(n, ted) {
-    $("body").replaceChildren(...Array.from({ length: n }, (_, i) => { const b = el("i", i < ted ? "hotovo" : i === ted ? "ted" : ""); return b; }));
+  // Hlavička: právě běžící blok a dva další (jako „Zprávy · Novinky · Herní svět“ v návrhu).
+  function navBloku(bloky, ted) {
+    const dalsi = [];
+    for (let i = 0, j = ted; i < bloky.length && dalsi.length < 3; i++, j = (j + 1) % bloky.length) if (blokSmi(bloky[j]) || j === ted) dalsi.push(bloky[j].nazev);
+    const nav = $("hlava-bloky"); nav.replaceChildren();
+    dalsi.forEach((n, i) => { if (i) nav.append(el("i", "tecka-sep")); nav.append(el("span", i === 0 ? "ted" : "", n)); });
   }
 
   // ---------- Smyčka ----------
@@ -523,19 +587,19 @@
       $("stav-dat").textContent = `data z webu ${new Date().toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" })}`;
       if (titulky.length) { titulkyWebu = titulky; vykresliListu(); }
       vystav(bloky, 0, -1);
-      if (!bloky.length) { $("blok-nazev").textContent = "Data se načítají…"; rekni("Chvilku strpení, sbírám data z webu…", "premysli"); await cekej(30000); continue; }
+      if (!bloky.length) { $("hlava-bloky").replaceChildren(el("b", "", "Data se načítají…")); rekni("Chvilku strpení, sbírám data z webu…", "premysli"); await cekej(30000); continue; }
       for (const [bi, b] of bloky.entries()) {
         await obsluhaRezie();
         if (obnovit) break;
         const karty = b.karty.filter((k) => kartaSmi(b, k));
         if (!blokSmi(b) || !karty.length) continue;
         preskocit = false;
-        $("blok-nazev").textContent = b.nazev; aktualniBlok = b.nazev; vykresliPanely();
-        bodyBloku(bloky.length, bi);
-        document.querySelector(".body i.ted")?.style.setProperty("--delka", `${(karty.length * KARTA_MS + 3500) / 1000}s`);
+        aktualniBlok = b.nazev; vykresliPanely();
+        navBloku(bloky, bi);
         vystav(bloky, bi, -1);
         await predel(b.nazev, `${bi + 1} / ${bloky.length}`);
         if (preskocit || obnovit) continue;
+        kartaPoradi = [0, 0];
         ukazKartu({ uvodni: true, cislo: `${bi + 1} / ${bloky.length}`, nadpis: b.nazev, text: pl(karty.length, "položka", "položky", "položek") });
         vykresliFrontu(karty, -1);
         rekni(b.uvod, "premysli");
@@ -548,6 +612,7 @@
           if (!kartaSmi(b, k) || !blokSmi(b)) continue; // mezitím skryto v režii
           vystav(bloky, bi, ki);
           const dalsiBlok = bloky.slice(bi + 1).concat(bloky.slice(0, bi + 1)).find((x) => blokSmi(x) && x !== b);
+          kartaPoradi = [karty.indexOf(k), karty.length];
           ukazKartu(k); vykresliFrontu(karty.concat((dalsiBlok?.karty || []).filter((x) => kartaSmi(dalsiBlok, x))), karty.indexOf(k));
           if (k.kviz) {
             rekni(`${k.otazka} Jednička: ${k.a.nazev}, nebo dvojka: ${k.b.nazev}? Pište do chatu!`, "premysli");
@@ -561,7 +626,7 @@
             await dokudMluvi();
             continue;
           }
-          rekni(k.rec, k.nalada || "ukazuje");
+          rekni(k.rec, k.nalada || "ukazuje", false, false, k.druh);
           await cekej(KARTA_MS);
           await dokudMluvi();
         }
@@ -570,7 +635,8 @@
   }
 
   // Hodiny a adresa webu
-  const hodiny = () => { $("cas").textContent = new Date().toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" }); };
+  const hodiny = () => { const d = new Date(); $("cas").textContent = d.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
+    const dt = d.toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric", year: "numeric" }); $("datum").textContent = dt.charAt(0).toUpperCase() + dt.slice(1); };
   hodiny(); setInterval(hodiny, 10000);
   document.querySelector(".adresa").textContent = location.host.replace(/^www\./, "");
   nactiRezii().finally(() => smycka());

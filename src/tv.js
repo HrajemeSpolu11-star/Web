@@ -3,7 +3,7 @@
 // Overlay nemůže nic měnit – GET /api/tv je veřejný a jen pro čtení, změny jdou přes /api/admin/tv (heslo).
 
 import { pridejHlavicky } from "./ochrana.js";
-import { hlasTv, kanalZive } from "./hlas.js";
+import { hlasTv, kanalStav } from "./hlas.js";
 
 const KLIC = "tv_rezie";
 const VYCHOZI = { hlas: true, hlasMin: 1, hlasZdroj: "prohlizec", pauza: false, dalsi: 0, vypnute: [], skryte: [], schvalovani: false, schvalene: [], rekni: null, pruh: "", pripnout: null, zmeneno: 0 };
@@ -82,7 +82,7 @@ export async function tvStranka(request, env) {
   }
   if (url.pathname === "/tv/hlas") return hlasTv(request, env);
   // Vysílá kanál? (pro hlas z prohlížeče – mluví jen při streamu; Twitch max. 1× za minutu, mezipaměť)
-  if (url.pathname === "/tv/zive") return new Response(JSON.stringify({ zive: await kanalZive(env) }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }); // hlas Pulse – jen se stejným klíčem jako TV
+  if (url.pathname === "/tv/zive") return new Response(JSON.stringify(await kanalStav(env)), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }); // hlas Pulse – jen se stejným klíčem jako TV
   if (url.pathname === "/tv") return Response.redirect(`${url.origin}/tv/${url.search}`, 302);
   const r = await env.ASSETS.fetch(request);
   const h = pridejHlavicky(new Headers(r.headers));

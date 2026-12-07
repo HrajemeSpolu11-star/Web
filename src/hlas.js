@@ -13,22 +13,25 @@ const mesic = () => new Date().toISOString().slice(0, 7);
 const ticho = (duvod) => new Response(null, { status: 204, headers: { "X-Hlas": duvod, "Cache-Control": "no-store" } });
 
 // Vysílá kanál právě teď? (Twitch Helix, výsledek 60 s v mezipaměti datacentra)
-export async function kanalZive(env) {
+// Stav kanálu (2026-12-07): vysílá? + počet diváků – obojí z jednoho dotazu na Twitch, mezipaměť 60 s.
+export async function kanalStav(env) {
   const kanal = String(env.TV_KANAL || "hernipuls").toLowerCase();
-  const c = caches.default, klic = new Request(`https://mezipamet.local/tv-zive/${kanal}`);
+  const c = caches.default, klic = new Request(`https://mezipamet.local/tv-zive2/${kanal}`);
   const hit = await c.match(klic).catch(() => null);
-  if (hit) return (await hit.text()) === "1";
-  let zive = false;
+  if (hit) { const [z, n] = (await hit.text()).split(":"); return { zive: z === "1", divaci: Number(n) || 0 }; }
+  let zive = false, divaci = 0;
   try {
     let tok = await token(env);
     let d;
     try { d = await helix(env, `/streams?user_login=${encodeURIComponent(kanal)}`, tok); }
     catch (e) { if (e.kod !== 401) throw e; tok = await token(env, true); d = await helix(env, `/streams?user_login=${encodeURIComponent(kanal)}`, tok); }
-    zive = (d?.data || []).some((s) => s.type === "live");
+    const s = (d?.data || []).find((x) => x.type === "live");
+    zive = !!s; divaci = Number(s?.viewer_count) || 0;
   } catch { zive = false; }
-  await c.put(klic, new Response(zive ? "1" : "0", { headers: { "Cache-Control": "max-age=60" } })).catch(() => {});
-  return zive;
+  await c.put(klic, new Response(`${zive ? 1 : 0}:${divaci}`, { headers: { "Cache-Control": "max-age=60" } })).catch(() => {});
+  return { zive, divaci };
 }
+export async function kanalZive(env) { return (await kanalStav(env)).zive; }
 
 export async function spotrebaHlasu(env) {
   const r = await env.DB.prepare("SELECT hodnota FROM nastaveni WHERE klic = ?").bind(`hlas_${mesic()}`).first().catch(() => null);

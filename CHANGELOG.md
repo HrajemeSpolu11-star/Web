@@ -8,6 +8,15 @@
 
 ---
 
+## 2026-12-07 – Herní puls TV: nový vzhled podle návrhu Michala a nový Puls (schválil Michal)
+- **Rozvržení jako v návrhu** (neonový herní dashboard): hlavička s logem, pořadem (právě běžící blok a dva další), ● ŽIVĚ a počtem diváků kanálu, časem a datem. Velká hlavní karta s obrázkem přes celou plochu, štítkem, nadpisem, podtitulem (cena, datum…), textem, zdrojem a tečkami pořadí. Vpravo střídající se panel (zdarma s obaly, živě v Česku, slevy, vydání, esport, servery) a žebříček „Co se teď sleduje“ s obrázky her (z hitparády). Dole 3 dlaždice (Dnes v herním světě, Nové hry, Herní statistiky) a pás „Poslední zprávy“.
+- **Nový Puls** = obrázek od Michala (`public/tv/puls.webp`) + obličej v displeji kreslený SVG: 11 výrazů (úsměv, radost, nadšení, přemýšlí, překvapení, smutek, starost, mrk, srdce, cool, spánek při pauze), vybírá se podle obsahu zprávy (`vyberTvar` v `tv.js`). Pohupování, reakce těla na výraz, mrkání; při řeči vlnovka podle hlasu.
+- **Bublina = titulky**: ukazuje právě čtenou větu (s hlasem prohlížeče přesně se začátkem věty).
+- **Plynulost**: pozadí je předem vykreslený obrázek (`public/tv/pozadi.webp`, 23 kB), žádné `backdrop-filter` ani živé rozmazávání; vyřazen rozmazaný obrázek hry přes celé pozadí a pohyblivá barevná světla (zatěžovaly grafiku). Animuje se jen transform/opacity.
+- Písmo **Exo 2** (SIL OFL, `public/fonts/exo2-*.woff2` + `OFL-exo2.txt`), přibalené – nic se nestahuje odjinud.
+- `/tv/zive` vrací i počet diváků (`kanalStav` v `src/hlas.js`, stejný dotaz na Twitch, mezipaměť 60 s). Žádné nové zápisy do D1, žádná AI navíc; TV navíc čte jen `/api/hitparada` 1× za kolo.
+- Předchozí vzhled TV (`tv.css`, `index.html`) zůstává v historii gitu.
+
 ## 2026-12-07 – TV: pusa Pulse podle hlasu, dlouhé texty se dočtou celé
 - **Pusa (vlnovka) kmitá jen když Puls opravdu mluví** (`pusaSnimek` v `tv/tv.js`): Azure podle skutečné hlasitosti (Web Audio), hlas prohlížeče podle začátku/konce řeči a hranic slov (mezi větami se zavře), bez hlasu během psaní bubliny. Nahrazuje pevnou animaci „EKG“ (`.mluvi .p-pusa` v `tv.css`). Třída `mluvi` (pohupování) se řídí stejně.
 - **Useknuté dlouhé odstavce:** text se dřív ořízl na 320 znaků (i uprostřed slova) a TV čekala na dočtení max. 25 s; mimořádné zprávy, „Puls řekne“ a kvíz nečekaly vůbec. Teď: hlas prohlížeče až 1 500 znaků (ořez jen na konci věty), čtení po větách (prohlížeč dlouhou promluvu neutne), čekání až 90 s i na Azure zvuk, `dokudMluvi()` všude. Azure dál max. 320 znaků, ale na celé věty.
