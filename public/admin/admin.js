@@ -183,16 +183,51 @@
 
   // --- navigace ---
   function route() {
-    const tab = ["koncept", "publikovano", "novy", "streameri", "tv"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "koncept";
+    const tab = ["koncept", "publikovano", "novy", "streameri", "tv", "provoz"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "koncept";
     document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === tab));
-    $("seznam-sekce").hidden = tab === "novy" || tab === "streameri" || tab === "tv";
+    $("seznam-sekce").hidden = tab === "novy" || tab === "streameri" || tab === "tv" || tab === "provoz";
+    $("provoz-sekce").hidden = tab !== "provoz";
+    if (tab === "provoz") nactiProvoz();
     $("tv-sekce").hidden = tab !== "tv";
     if (tab === "tv") tvStart(); else tvStop();
     $("editor-sekce").hidden = tab !== "novy";
     $("streameri-sekce").hidden = tab !== "streameri";
     if (tab === "streameri") nactiStreamery();
-    else if (tab !== "novy" && tab !== "tv") nactiSeznam(tab);
+    else if (tab !== "novy" && tab !== "tv" && tab !== "provoz") nactiSeznam(tab);
   }
+  // ---------- Provoz (2026-12-07) ----------
+  const SVETLO = { zelena: ["🟢", "Vše v pořádku"], zluta: ["🟡", "Drobnosti"], cervena: ["🔴", "Problém"] };
+  const cislo = (n) => Number(n || 0).toLocaleString("cs-CZ");
+  const datumDne = (den) => { const [r, m, d] = String(den).split("-"); return `${Number(d)}. ${Number(m)}. ${r}`; };
+  function provozDen(d, dnes) {
+    if (d.chyba) return `<div class="adm-polozka"><h3>${dnes ? "Dnes" : esc(datumDne(d.den))}</h3><p class="empty">Nejde načíst: ${esc(d.chyba)}</p></div>`;
+    const [ikona, slovo] = SVETLO[d.stav] || ["⚪", "?"];
+    const ulohy = (d.ulohy || []).filter((u) => u.behu || u.interval).map((u) => `<tr class="${u.chyb ? "pv-zle" : ""}"><td>${esc(u.nazev)}</td><td>${cislo(u.behu)}</td><td>${cislo(u.chyb)}</td>
+      <td>${u.chyba ? esc(u.chyba) : ""}</td></tr>`).join("");
+    const chyby = (d.chyby || []).map((c) => `<li><b>${cislo(c.pocet)}×</b> ${c.druh === "server" ? "server" : "prohlížeč"} · <code>${esc(c.klic)}</code>
+      ${c.zprava ? `<br><span class="adm-help">${esc(c.zprava)}</span>` : ""}</li>`).join("");
+    const scena = Object.entries(d.scena || {}).map(([p, v]) => `${esc(p)}: ${cislo(v.streamu)} živých, ${cislo(v.divaci)} diváků`).join(" · ");
+    const strop = (druh) => (d[druh] >= (d.strop?.[druh] || Infinity) ? " (dosažen denní strop – skutečně víc)" : "");
+    return `<details class="adm-polozka pv-den pv-${esc(d.stav)}"${dnes || d.stav === "cervena" ? " open" : ""}>
+      <summary><b>${ikona} ${dnes ? "Dnes (zatím)" : esc(datumDne(d.den))}</b> – ${slovo}${d.duvody?.length ? `<span class="adm-help"> · ${esc(d.duvody.slice(0, 2).join(" · "))}${d.duvody.length > 2 ? " …" : ""}</span>` : ""}</summary>
+      ${d.duvody?.length ? `<ul class="pv-duvody">${d.duvody.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      <p class="meta">Zápisy do databáze: <b>${cislo(d.d1?.zapisy)}</b> (${esc(d.d1?.procent)} % denního rozpočtu) · AI: ${cislo(d.ai?.groq)} dotazů Groq${d.ai?.zaloha ? `, ${cislo(d.ai.zaloha)} záloha Cloudflare` : ""}${d.ai?.groqChyb ? `, ${cislo(d.ai.groqChyb)} chyb/limitů` : ""}<br>
+        Nové zprávy z webů: ${cislo(d.zpravy)} · AI články: ${cislo(d.clanky?.zverejneno)} zveřejněno, ${cislo(d.clanky?.konceptu)} ke schválení${scena ? `<br>Špička scény: ${scena}` : ""}</p>
+      <h4>Chyby serveru: ${cislo(d.server)}${strop("server")} · v prohlížečích: ${cislo(d.prohlizec)}${strop("prohlizec")}</h4>
+      ${chyby ? `<ul class="pv-chyby">${chyby}</ul>` : `<p class="adm-help">Žádné chyby.</p>`}
+      <h4>Úlohy na pozadí</h4>
+      <div class="pv-tab"><table><thead><tr><th>Úloha</th><th>Běhů</th><th>Chyb</th><th>Poslední chyba</th></tr></thead><tbody>${ulohy}</tbody></table></div>
+    </details>`;
+  }
+  async function nactiProvoz() {
+    $("provoz-obsah").innerHTML = `<p class="empty">Načítám…</p>`;
+    try {
+      const d = await api("/provoz");
+      $("provoz-obsah").innerHTML = provozDen(d.dnes, true) + (d.dny || []).map((x) => provozDen(x, false)).join("")
+        + (d.dny?.length ? "" : `<p class="adm-help">Uložené dny se začnou objevovat od zítřka (souhrn se ukládá po skončení dne).</p>`);
+    } catch (e) { $("provoz-obsah").innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
+  }
+  $("provoz-obnovit").addEventListener("click", nactiProvoz);
   // ---------- Režie TV (2026-12-05) ----------
   let tvStav = null, tvCasovac = null;
   async function tvAkce(data, hlaska) {
@@ -270,7 +305,6 @@
   document.querySelector('.tabs a[data-tab="novy"]').addEventListener("click", () => otevriEditor());
 
   // ---------- Spotřeba limitů (2026-12-04) ----------
-  const cislo = (n) => Number(n || 0).toLocaleString("cs-CZ");
   const radek = (nazev, hodnota, limit, pozn = "") => {
     const pct = limit ? Math.min(100, Math.round((hodnota / limit) * 100)) : 0;
     return `<div class="lim-radek${pct >= 80 ? " lim-hodne" : pct >= 50 ? " lim-pul" : ""}"><div class="lim-hlava"><b>${esc(nazev)}</b><span>${cislo(hodnota)}${limit ? ` z ${cislo(limit)} (${pct} %)` : ""}</span></div>

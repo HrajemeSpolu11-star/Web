@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-07 – Provozní log: denní přehled chodu webu v adminu (záložka Provoz)
+- Nový `src/provoz.js`, tabulky `provoz_chyby` a `provoz_souhrn` (30 dní). Admin → **Provoz**: dnešek živě + uložené dny s hodnocením 🟢/🟡/🔴 a důvody.
+- Vstup Workeru započte každou odpověď 5xx (stav + adresa bez proměnných částí + skutečná příčina). Nezachycená výjimka teď vrací poctivou odpověď 500 (dřív stránka Cloudflare 1101).
+- `app.js` a `tv/tv.js` posílají chyby z prohlížeče na `POST /api/chyba-prohlizece` (jen vlastní skripty, max 3 na načtení, bez výpadků sítě). Server: jen `Origin` webu, limit na IP, max 2 KB.
+- Souhrn včerejška ukládá `*/15` Cron jednou denně (pak už jen 1 čtení na běh).
+- Limity: pevné denní stropy v SQL (server 500, prohlížeče 50 započtení), v úsporném režimu D1 nic. Běžný den ~10–60 zápisů, bez AI.
+- `/soukromi`: odstavec o hlášení chyb (bez IP, 30 dní). Dokumentace: DATABAZE, API, PRO-NOVY-CHAT.
+
 ## 2026-12-06 – Opravy podle auditu (ChatGPT), ověřené v kódu
 - **Wishlist/knihovna Steam:** rezervace rozpočtu D1 (1000/250 zápisů) až po kontrole limitu za minutu a platného profilu. Dřív si ji braly i odmítnuté požadavky a jedna IP mohla za ~40 min vyčerpat veřejný denní rozpočet.
 - **TV režie:** chyba čtení D1 už nevrací výchozí stav (rušil by skrytí a schvalování; admin by ho mohl uložit přes skutečný). `/api/tv` vrátí 503 a overlay si nechá poslední stav.

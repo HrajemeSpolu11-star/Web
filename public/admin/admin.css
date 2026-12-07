@@ -70,3 +70,16 @@
 .adm-form.tv-radek{flex-direction:row;align-items:flex-end}
 .tv-tlacitka{position:static}
 .tv-tlacitka .adm-btn{flex:0 1 auto}
+
+/* Provoz (2026-12-07) */
+.pv-den summary{cursor:pointer;line-height:1.5}
+.pv-den h4{font-size:14px;margin:14px 0 6px}
+.pv-cervena{border-color:#e5484d}
+.pv-zluta{border-color:#d4a72c}
+.pv-duvody{margin:8px 0;padding-left:20px}
+.pv-chyby{margin:0;padding-left:20px;font-size:14px}
+.pv-chyby li{margin:4px 0;word-break:break-word}
+.pv-tab{overflow-x:auto}
+.pv-tab table{border-collapse:collapse;font-size:13px;width:100%}
+.pv-tab th,.pv-tab td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.pv-tab tr.pv-zle td{color:#ffb4b4}

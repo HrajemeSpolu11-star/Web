@@ -48,6 +48,8 @@ import { pondeli, isoTyden } from "./statistiky.js";
 import { apiWishlist } from "./wishlist.js";
 import { smiIp, rezervujVerejneZapisy, verejneZapisyPovoleny, usporaVerejnych, pridejHlavicky, CRONY_STOP, D1_LIMIT, nastavLimity } from "./ochrana.js";
 import { sestavGamePass } from "./gamepass.js";
+import { zapisChybu, klicCesty, sPricinou, priciny, ulozSouhrnVcera, hlaseniProhlizece } from "./provoz.js";
+import { teloPozadavku } from "./telo.js";
 import { overAkce } from "./akce.js";
 import { sberSpeedrun, apiSpeedrun } from "./speedrun.js";
 import { sberEsport, apiEsport } from "./esport.js";
@@ -647,10 +649,10 @@ async function verejneApi(request, env, ctx, url) {
     // Výpadek externí služby (IGDB, Twitch, Steam…) nebo limit databáze = 503, ne „interní chyba“.
     if (/fetch|network|timeout|timed out|abort|IGDB|Twitch|token|ECONN|subrequest|D1_ERROR|too many/i.test(t)) {
       console.warn(`služba nedostupná (${url.pathname}):`, t);
-      return json({ chyba: "Služba je teď nedostupná, zkus to za chvíli." }, 503, 0, { "Retry-After": "60" });
+      return sPricinou(json({ chyba: "Služba je teď nedostupná, zkus to za chvíli." }, 503, 0, { "Retry-After": "60" }), t);
     }
     console.error(`chyba API (${url.pathname}):`, e);
-    return json({ chyba: "Interní chyba" }, 500);
+    return sPricinou(json({ chyba: "Interní chyba" }, 500), t);
   }
   if (odpoved.status === 200 && /max-age/.test(odpoved.headers.get("Cache-Control") || "")) ctx.waitUntil(cache.put(klic, odpoved.clone()));
   return odpoved;
@@ -722,6 +724,14 @@ const aplikace = {
     if (url.pathname.startsWith("/api/push/")) {
       try { await zajistiSchemaTwitch(env.DB); return await pushApi(request, env); }
       catch (e) { console.error("push api:", e); return json({ chyba: "Interní chyba" }, 500); }
+    }
+    // Hlášení chyb z prohlížečů návštěvníků (provozní log, 2026-12-07): jen z této domény, limit na IP, max 2 KB, strop 50/den.
+    if (url.pathname === "/api/chyba-prohlizece" && request.method === "POST") {
+      if (request.headers.get("Origin") === url.origin && await smiIp(env, "LIMIT_ZAPIS", request, "zapis")) {
+        const telo = await teloPozadavku(request, 2_000).catch(() => "");
+        if (telo) await hlaseniProhlizece(request, env, telo);
+      }
+      return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
     }
     if (url.pathname.startsWith("/api/")) return verejneApi(request, env, ctx, url);
     // Ověření vlastnictví v Google Search Console (2026-12-04, Michal). Soubor musí zůstat, jinak ověření zanikne.
@@ -876,6 +886,8 @@ const aplikace = {
       ctx.waitUntil(behUlohy(env, "rss", async () => { const v = await sber(env); await uklidDeniku(env.DB); await uklidAnkety(env.DB); return v; }, (v) =>
         `Prošla ${pl(v.zdroju.length, "herní web", "herní weby", "herních webů")} (${v.zdroju.join(", ")}), našla ${pl(v.cerstvych, "čerstvou zprávu", "čerstvé zprávy", "čerstvých zpráv")}.` +
         `${v.chybne.length ? ` Nedostupné: ${v.chybne.join(", ")}.` : ""}`));
+      // Provozní log: souhrn včerejška jednou denně (pak už jen 1 čtení na běh).
+      ctx.waitUntil(ulozSouhrnVcera(env).catch((e) => console.warn("souhrn provozu:", e?.message || e)));
     }
   },
 };
@@ -891,7 +903,24 @@ export default {
     nastavLimity(env);
     const e = { ...env, DB: meranaDB(env.DB) }, k = obalKontext(ctx);
     const cesta = new URL(request.url).pathname, seg = /^\/api\/([a-z0-9-]+)/i.exec(cesta)?.[1];
-    try { return await sStitkem(seg ? `api_${seg}` : "web_stranky", () => aplikace.fetch(request, e, k.ctx)); }
+    try {
+      let odp;
+      try { odp = await sStitkem(seg ? `api_${seg}` : "web_stranky", () => aplikace.fetch(request, e, k.ctx)); }
+      catch (err) {
+        // Nezachycená chyba (dřív stránka Cloudflare 1101) – poctivá odpověď 500 a zápis do provozního logu.
+        console.error(`nezachycená chyba (${cesta}):`, err);
+        odp = sPricinou(new Response("Interní chyba serveru. Zkus to za chvíli.", { status: 500, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }), err);
+      }
+      // Provozní log (2026-12-07): každá odpověď 5xx se započte po dnech (src/provoz.js, pevný denní strop zápisů).
+      if (odp.status >= 500) {
+        k.ctx.waitUntil((async () => {
+          let pricina = priciny.get(odp);
+          if (!pricina) try { pricina = (await odp.clone().json()).chyba; } catch { /* není JSON */ }
+          await sStitkem("provoz", () => zapisChybu(e.DB, "server", `${odp.status} ${klicCesty(cesta)}`, pricina || ""));
+        })());
+      }
+      return odp;
+    }
     finally { ctx.waitUntil(Promise.allSettled(k.sliby).then(() => ulozMereni(e.DB))); }
   },
   async scheduled(event, env, ctx) {

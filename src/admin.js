@@ -9,6 +9,7 @@ import { zajistiSchemaTwitch } from "./twitch.js";
 import { stavYoutube } from "./obsah.js";
 import { teloPozadavku } from "./telo.js";
 import { adminTv, nactiRezii, tvKlic } from "./tv.js";
+import { adminProvoz } from "./provoz.js";
 import { spotrebaHlasu, kanalZive } from "./hlas.js";
 import { nactiZajimavosti, skrytZajimavost, napisZajimavost } from "./zajimavosti.js";
 
@@ -64,6 +65,9 @@ export async function adminApi(request, env, ctx, uzivatel) {
   } else if (request.method !== "GET") return json({ chyba: "Metoda není povolena" }, 405);
 
   await zajistiSchema(db);
+
+  // Provozní log (2026-12-07): denní přehled chyb a provozu.
+  if (cesta === "/provoz" && request.method === "GET") return json(await adminProvoz(env));
 
   // Režie Herní puls TV (2026-12-05).
   if (cesta === "/tv") {

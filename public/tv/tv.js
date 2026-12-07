@@ -6,6 +6,27 @@
 // Text z API se vkládá jen přes textContent (žádné innerHTML), obrázky jen https.
 (() => {
   "use strict";
+  // Provozní log (2026-12-07): chyby v prohlížeči se pošlou na server (max 3 za načtení stránky, bez opakování stejné).
+  // Jen chyby z vlastních skriptů webu – rozšíření prohlížeče a cizí skripty („Script error.“) se ignorují.
+  {
+    const poslane = new Set();
+    const nahlas = (zprava, soubor, radek) => {
+      zprava = String(zprava || "").slice(0, 200);
+      if (!zprava || poslane.has(zprava) || poslane.size >= 3 || /^Script error|ResizeObserver loop/i.test(zprava)) return;
+      if (soubor && !String(soubor).startsWith(location.origin)) return;
+      poslane.add(zprava);
+      try {
+        fetch("/api/chyba-prohlizece", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ zprava, soubor: soubor || "", radek: radek || 0, stranka: location.pathname }) }).catch(() => {});
+      } catch { /* hlášení nesmí nic rozbít */ }
+    };
+    window.addEventListener("error", (ev) => { if (ev.error || ev.message) nahlas(ev.message, ev.filename, ev.lineno); });
+    window.addEventListener("unhandledrejection", (ev) => {
+      const d = ev.reason;
+      if (d instanceof Error && /^(AbortError|TypeError: (Failed to fetch|NetworkError|Load failed))/.test(`${d.name}: ${d.message}`)) return; // výpadek sítě není chyba webu
+      nahlas(d instanceof Error ? `${d.name}: ${d.message}` : `Nezachycená chyba: ${String(d).slice(0, 120)}`, "", 0);
+    });
+  }
   const $ = (id) => document.getElementById(id);
   const https = (u) => (/^https:\/\//.test(String(u || "")) ? String(u) : "");
   const params = new URLSearchParams(location.search);

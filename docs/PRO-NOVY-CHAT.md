@@ -294,3 +294,9 @@ Nápad na později: IsThereAnyDeal API (zdarma s klíčem) pro ceny v dalších 
 - `/tv/` = overlay pro OBS (Michal chce automatický kanál s daty webu, bez streamerů, bez cizích videí). Maskot se jmenuje **Puls** (ne Pulsík),
   žlutý robot s obrazovkou a EKG pusou, BEZ sluchátek. Další kroky: hlas (Azure), případně Puls i na webu – vzhled maskota už schválený.
 - Pravidla vysílání: v názvu „automatický přehled“, hudba jen bez autorských práv, žádné cizí trailery/videa, Rerun u předtočeného obsahu.
+
+## Provozní log (7. 12. 2026)
+- Admin → záložka **Provoz**: každý den 🟢/🟡/🔴 + důvody, úlohy na pozadí (běhy/chyby), chyby serveru 5xx a chyby z prohlížečů (sečtené), zápisy D1, AI, zprávy, články, špička scény.
+- Kód `src/provoz.js`; zápis chyb ve vstupu Workeru (`src/index.js`, každá odpověď ≥ 500, i nezachycená výjimka → 500 místo stránky 1101), hlášení z prohlížeče v `app.js` a `tv/tv.js` (max 3 na načtení).
+- Limity: pevné denní stropy v SQL (server 500, prohlížeče 50), při úsporném režimu D1 se nesbírá. Běžný den ~10–60 zápisů.
+- Zátěžový test 7. 12.: 44 tis. požadavků za 2 min (365/s), 0 chyb, medián 50 ms; ve stresu (až 300 souběžně) 0 chyb – zpomalil zdroj testu, ne web.

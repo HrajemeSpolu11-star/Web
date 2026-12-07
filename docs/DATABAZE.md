@@ -81,6 +81,8 @@ Twitch ID hry (z /streams), páruje klipy ke hře.
 - **`nastaveni` klíč `zajimavosti`** – zajímavosti pro TV od AI (posledních 48, JSON), 1 zápis za hodinu.
 - **`nastaveni` klíč `tv_klic`** – tajný klíč adresy Herní puls TV pro OBS (32 hex znaků, mění se tlačítkem „Nová adresa“ v adminu).
 - **`nastaveni` klíč `tv_rezie`** (od 5. 12., `src/tv.js`) – režie Herní puls TV, 1 řádek, zapisuje se jen při kliknutí v adminu.
+- **`provoz_chyby`** (od 7. 12., `src/provoz.js`) – provozní log: `den` (UTC), `druh` (`server` = odpovědi 5xx, `prohlizec` = chyby z prohlížečů), `klic` (stav + adresa bez proměnných částí / stránka + text chyby), `pocet`, `zprava` (poslední příčina, očištěná `verejnyText`), `posledni`. Stejná chyba = 1 řádek s počtem. Pevný denní strop přímo v SQL: server 500, prohlížeče 50 započtení; nad ním se nezapíše nic. Bez IP adres. Maže se po 30 dnech.
+- **`provoz_souhrn`** (od 7. 12., `src/provoz.js`) – `den`, `data` (JSON souhrn dne: úlohy z `denik`, chyby, zápisy D1, AI, zprávy, články, špička `scena`, hodnocení 🟢/🟡/🔴). 1 řádek denně (první běh `*/15` po půlnoci UTC), drží se 30 dní.
 - **`ranni`** (`src/ranni.js`) – ranní přehled po dnech: `den`, `data` (JSON).
 - **`sledovani`** (`src/sledovani.js`) – „Sledovat hru“: `odber_id` (push odběr), `slug`, `nazev`, `steam_id`. **`sledovani_hry`** – stav sledovaných her: `posledni`, `sleva`, `vydani_ozn`.
 - **`studia_zpravy`** ⚠️ (`src/studia.js`) – zprávy českých studií: `id`, `studio`, `druh`, `nazev`, …

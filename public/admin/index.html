@@ -18,6 +18,7 @@
     <a href="#novy" data-tab="novy">+ Nový článek</a>
     <a href="#streameri" data-tab="streameri">Streameři</a>
     <a href="#tv" data-tab="tv">Režie TV</a>
+    <a href="#provoz" data-tab="provoz">Provoz</a>
     <a href="/admin/odhlasit" class="adm-odhlasit">Odhlásit</a>
   </nav>
 </header>
@@ -39,6 +40,13 @@
     <input id="s-hledat" class="search" type="search" placeholder="Hledat streamera" autocomplete="off">
     <p class="adm-help">Skrytý streamer zmizí z webu. Ověřený se ukáže v žebříčku vždy. Odkazy musí začínat https://.</p>
     <div id="s-seznam" class="adm-seznam"></div>
+  </section>
+
+  <section id="provoz-sekce" hidden>
+    <p class="adm-help">Denní přehled chodu webu: úlohy na pozadí, chyby serveru a chyby v prohlížečích návštěvníků, spotřeba a provoz.
+      Den je podle UTC (začíná v 1:00 našeho času). Souhrn předchozího dne se uloží krátce po jeho konci, drží se 30 dní.</p>
+    <button id="provoz-obnovit" class="adm-btn" type="button">Obnovit</button>
+    <div id="provoz-obsah" class="adm-seznam"><p class="empty">Načítám…</p></div>
   </section>
 
   <section id="tv-sekce" hidden>
