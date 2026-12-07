@@ -28,16 +28,16 @@ export async function generujRanni(env, vynutit = false) {
   const seznam = zpravy.map((z) => `[${z.k}] (${z.zdroj || "web"}, ${z.jazyk === "cs" ? "česky" : "anglicky"}) ${z.nadpis} — ${String(z.perex || "").slice(0, 260)}`).join("\n");
 
   const { data, model } = await zeptejSe(env, [
-    { role: "system", content: "Jsi editor českého herního webu. Píšeš věcně, česky, bez reklamy a bez domýšlení. Odpovídáš jen JSON." },
+    { role: "system", content: "Jsi editor českého herního webu. Píšeš česky, živě a hráčsky (jako kamarád, který vypráví novinky; oslovuj v množném čísle), ale přesně: bez reklamy, bez domýšlení, bez vymyšlených reakcí fanoušků a bez nadsázky. Odpovídáš jen JSON." },
     { role: "user", content: `Z těchto herních zpráv za posledních 24 hodin vyber ${BODU} nejdůležitějších pro české hráče
 (velká oznámení, vydání, odklady, slevy a hry zdarma, důležité aktualizace). Stejné téma z více zdrojů ber jako jednu zprávu.
-Ke každé napiš krátký nadpis (max 70 znaků) a 1–2 věty shrnutí (max 220 znaků). Používej JEN informace ze zprávy,
+Ke každé napiš krátký živý nadpis (max 70 znaků, bez clickbaitu) a 1–2 věty shrnutí (max 220 znaků) – ne úředně, ale jako pro kamarády hráče. Používej JEN informace ze zprávy,
 žádná čísla ani jména, která tam nejsou. Názvy her nepřekládej.
 Vrať JSON: {"body":[{"zprava":"z1","nadpis":"...","text":"..."}]}
 
 ZPRÁVY:
 ${seznam}` },
-  ], { ucel: "ranni" });
+  ], { ucel: "ranni", teplota: 0.6 }); // živější styl (2026-12-07)
 
   const body = [];
   const pouzite = new Set();

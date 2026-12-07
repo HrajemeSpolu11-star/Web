@@ -8,6 +8,11 @@
 
 ---
 
+## 2026-12-07 – Texty víc pro hráče: hravější styl AI a věty Pulse s variantami (přání Michala)
+- **AI texty** (články `psani.js`, ranní přehled `ranni.js`, zajímavosti `zajimavosti.js`, shrnutí aktualizací `patche.js`): místo „piš věcně“ hráčský, lidský tón – jako kamarád hráč, oslovení v množném čísle, bez úředního stylu. Zajímavosti pro Pulse s energií streamera. Pevně zůstává: žádná fakta navíc, žádné vymyšlené reakce fanoušků, hodnocení ani nadsázka.
+- Kontrola faktů: hráčský tón (oslovení, slang, emoce vyplývající z faktů) výslovně NENÍ chyba; vymyšlené reakce/hodnocení a zveličení dál blokují. Tvořivost psaní 0,3 → 0,6, ranního přehledu 0,4 → 0,6; kontrola dál 0.
+- **Věty Pulse v TV** (`tv.js`, funkce `R`): každé uvedení bloku, věty u her zdarma, slev, vydání, žebříčku, kvízu, pauzy a mimořádných zpráv má 3–5 znění, vybírají se náhodně a neopakují se po sobě; pozdrav podle denní doby (ráno/večer/noc), počet her zdarma v uvedení. Jen spojovací věty – fakta dál z dat webu.
+
 ## 2026-12-07 – Herní puls TV: nový vzhled podle návrhu Michala a nový Puls (schválil Michal)
 - **Rozvržení jako v návrhu** (neonový herní dashboard): hlavička s logem, pořadem (právě běžící blok a dva další), ● ŽIVĚ a počtem diváků kanálu, časem a datem. Velká hlavní karta s obrázkem přes celou plochu, štítkem, nadpisem, podtitulem (cena, datum…), textem, zdrojem a tečkami pořadí. Vpravo střídající se panel (zdarma s obaly, živě v Česku, slevy, vydání, esport, servery) a žebříček „Co se teď sleduje“ s obrázky her (z hitparády). Dole 3 dlaždice (Dnes v herním světě, Nové hry, Herní statistiky) a pás „Poslední zprávy“.
 - **Nový Puls** = obrázek od Michala (`public/tv/puls.webp`) + obličej v displeji kreslený SVG: 11 výrazů (úsměv, radost, nadšení, přemýšlí, překvapení, smutek, starost, mrk, srdce, cool, spánek při pauze), vybírá se podle obsahu zprávy (`vyberTvar` v `tv.js`). Pohupování, reakce těla na výraz, mrkání; při řeči vlnovka podle hlasu.

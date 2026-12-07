@@ -61,6 +61,13 @@
   const kcRec = (n, mena = "CZK") => { const m = String(mena || "CZK").toUpperCase(), x = Number(n) || 0;
     return `${x.toLocaleString("cs-CZ", { maximumFractionDigits: m === "CZK" ? 0 : 2 })} ${SLOVEM[m] || m}`; };
   const pl = (n, a, b, c) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;
+  // Věty Pulse (2026-12-07, přání Michala: „víc pro hráče, víc lidsky“). Každá má víc znění, vybírá se náhodně a stejná
+  // nepadne dvakrát po sobě. Jsou to jen spojovací věty a vtípky – fakta (hry, ceny, data) jsou vždy z dat webu.
+  const naposled = {};
+  const R = (klic, moznosti) => { const a = moznosti.filter(Boolean); if (a.length < 2) return a[0] || "";
+    let x; do x = a[Math.floor(Math.random() * a.length)]; while (x === naposled[klic]); naposled[klic] = x; return x; };
+  const pozdrav = () => { const h = new Date().getHours();
+    return h < 5 ? "Ahoj, noční hráči!" : h < 10 ? "Dobré ráno, hráči!" : h < 12 ? "Ahoj, hráči!" : h < 18 ? "Zdravím všechny u obrazovek!" : h < 23 ? "Dobrý večer, hráči!" : "Ahoj, noční hráči!"; };
   // Všechny hry zdarma jako na stránce „Zdarma teď“: Epic + Steam z obchodů + další rozdávačky (GOG, IndieGala, itch.io…) bez duplicit (2026-12-06).
   const normN = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   const vsechnyZdarma = (k) => { const o = [...(k?.epic_zdarma || []), ...(k?.steam_zdarma || [])]; const u = new Set(o.map((h) => normN(h.nazev)));
@@ -112,7 +119,7 @@
       const zd = vsechnyZdarma(kat);
       if (videno.zdarma) for (const h of zd) if (h.nazev && !videno.zdarma.has(h.nazev)) mimoradne.push({ stitek: "Mimořádně · nově zdarma", druh: "mimoradne", nadpis: h.nazev,
         obrazek: h.obrazek, velke: "Zdarma", meta: [h.obchod === "steam" ? "Steam" : "Epic Games Store", h.do && zbyva(h.do)], nalada: "radost",
-        steam: h.obchod === "steam" ? steamId(h.id) : "", rec: `Mimořádná zpráva! ${h.nazev} je právě teď zdarma${h.do ? `, ${zbyva(h.do)}` : ""}.` });
+        steam: h.obchod === "steam" ? steamId(h.id) : "", rec: `${R("mim", ["Mimořádná zpráva!", "Stop, tohle musíte vědět!", "Čerstvě z obchodů!"])} ${h.nazev} je právě teď zdarma${h.do ? `, platí to ${zbyvaRec(h.do)}` : ""}.` });
       videno.zdarma = new Set(zd.map((h) => h.nazev));
     }
     if (srv?.sluzby) {
@@ -134,7 +141,7 @@
 
   // Pauza, „Puls řekne“ a mimořádné vstupy – kontrola před každou kartou.
   async function obsluhaRezie(b) {
-    if (rezie.pauza) { rekni("Dáváme si krátkou pauzu. Hned jsme zpátky!", "spanek"); while (rezie.pauza) await cekej(60000); }
+    if (rezie.pauza) { rekni(R("pauza", ["Dáváme si krátkou pauzu. Hned jsme zpátky!", "Jdu si dobít baterky. Za chvilku jsem tu!", "Krátká pauza – nikam neodcházejte!"]), "spanek"); while (rezie.pauza) await cekej(60000); }
     if (obnovit) return;
     if (rekniCeka) { const t = rekniCeka; rekniCeka = ""; rekni(t, "ukazuje", true, true); await cekej(Math.max(7000, t.length * 70)); await dokudMluvi(); }
     while (mimoradne.length && !rezie.schvalovani) {
@@ -160,28 +167,30 @@
     // Zajímavosti od AI (z podkladů webu, 1× za hodinu) – 2 nejnovější (2026-12-06).
     const zajK = (zaj?.zajimavosti || []).slice(0, 2).map((z) => ({ stitek: "Zajímavost · napsala AI", druh: "ai", nadpis: z.nadpis, text: z.text,
       meta: [z.zdroj && `Podle: ${z.zdroj}`], rec: `${z.nadpis}. ${z.text}`, nalada: "premysli", fronta: { nazev: z.nadpis, info: "zajímavost" } }));
-    const pridatZaj = () => { if (zajK.length) bloky.push({ nazev: "Věděli jste?", uvod: "A teď jedna zajímavost ze světa her.", karty: zajK }); };
-    if (zpravy.length) bloky.push({ nazev: "Zprávy dne", uvod: "Dobrý den, tady Puls. Tohle jsou herní zprávy dne.", karty: zpravy });
+    const pridatZaj = () => { if (zajK.length) bloky.push({ nazev: "Věděli jste?", uvod: R("u-zaj", ["Čas na zajímavost! Tohle jsem na webu vyšťoural.", "Malá pauza na kuriozitu ze světa her. Věděli jste tohle?", "A teď něco, čím můžete ohromit kámoše u hraní.", "Zajímavost na zub! Poslouchejte."]), karty: zajK }); };
+    if (zpravy.length) bloky.push({ nazev: "Zprávy dne", uvod: R("u-zpr", [`${pozdrav()} Tady Puls a mám pro vás čerstvou várku herních novinek.`, `${pozdrav()} Kafe mám, data mám, můžeme začít. Tady jsou dnešní novinky!`, "Herní svět nespí a já taky ne. Pojďme se mrknout, co se děje.", `${pozdrav()} Jedeme! Tohle se dneska děje ve světě her.`, "Novinky jsou čerstvě z trouby. Tak pojďme na to!"]), karty: zpravy });
     const zdarma = vsechnyZdarma(katalog).slice(0, 8).map((h) => ({ stitek: "Zdarma teď", druh: "zdarma", nadpis: h.nazev,
       obrazek: h.obrazek, velke: "Zdarma", meta: [h.obchod === "steam" ? "Steam" : h.obchod === "epic" || !h.platformy ? "Epic Games Store" : h.platformy, h.do ? zbyva(h.do) : (h.platformy ? "do vyčerpání" : "")],
-      rec: `${h.nazev} je teď zdarma na ${kdeZdarma(h)}${h.do ? `, platí to ${zbyvaRec(h.do)}` : h.platformy ? ", dokud nedojdou klíče" : ""}. ` +
-        (h.predplatne ? `Pozor, potřebujete k tomu ${h.predplatne}.` : "Stačí si hru vyzvednout a zůstane vám natrvalo.") + (h.cestina?.rozhrani ? " A má i češtinu!" : ""),
+      rec: R("k-zd", [`${h.nazev} je teď zdarma na ${kdeZdarma(h)}`, `Berte, dokud je čas: ${h.nazev}, zdarma na ${kdeZdarma(h)}`, `Dárek pro vás: ${h.nazev}, zdarma na ${kdeZdarma(h)}`]) +
+        `${h.do ? `, platí to ${zbyvaRec(h.do)}` : h.platformy ? ", dokud nedojdou klíče" : ""}. ` +
+        (h.predplatne ? `Pozor, potřebujete k tomu ${h.predplatne}.` : R("k-zd2", ["Stačí si hru vyzvednout a zůstane vám natrvalo.", "Vyzvednout, a máte ji navždy.", "Jedno kliknutí a je vaše natrvalo."])) + (h.cestina?.rozhrani ? " A má i češtinu!" : ""),
       nalada: "radost", steam: h.obchod === "steam" ? steamId(h.id) : "", fronta: { nazev: h.nazev, info: "zdarma", obrazek: h.obrazek, druh: "zdarma", steam: h.obchod === "steam" ? steamId(h.id) : "" } }));
     pridatZaj();
-    if (zdarma.length) bloky.push({ nazev: "Hry zdarma", uvod: "A teď to nejlepší: hry, které si můžete vzít úplně zadarmo.", karty: zdarma });
+    if (zdarma.length) bloky.push({ nazev: "Hry zdarma", uvod: R("u-zd", [`A teď to nejlepší: hry úplně zadarmo! Mám jich tu ${zdarma.length}.`, `Kdo má rád dárky? ${pl(zdarma.length, "hru", "hry", "her")} si teď můžete vzít zadarmo.`, "Peněženka si oddychne – tyhle hry jsou teď zdarma.", "Bez placení a bez háčku. Tohle si můžete vzít zadarmo!"]), karty: zdarma });
     const slevy = (katalog?.steam_slevy || []).filter((h) => h.sleva >= 50).slice(0, 5).map((h) => ({ stitek: `Sleva −${h.sleva} %`, druh: "sleva", nadpis: h.nazev, obrazek: h.obrazek,
-      velke: kc(h.cena, h.mena), puvodni: h.puvodni ? kc(h.puvodni, h.mena) : "", meta: ["Steam", h.cestina?.rozhrani && "CZ texty"], rec: `${h.nazev} je ve slevě ${h.sleva} procent${h.puvodni ? `, z původních ${kcRec(h.puvodni, h.mena)}` : ""} teď za ${kcRec(h.cena, h.mena)}.` +
+      velke: kc(h.cena, h.mena), puvodni: h.puvodni ? kc(h.puvodni, h.mena) : "", meta: ["Steam", h.cestina?.rozhrani && "CZ texty"], rec: R("k-sl", [`${h.nazev} je ve slevě ${h.sleva} procent${h.puvodni ? `, z původních ${kcRec(h.puvodni, h.mena)}` : ""} teď za ${kcRec(h.cena, h.mena)}.`,
+        `${h.nazev} teď koupíte za ${kcRec(h.cena, h.mena)}. To je sleva ${h.sleva} procent!`, `Mínus ${h.sleva} procent! ${h.nazev} teď stojí jen ${kcRec(h.cena, h.mena)}.`]) +
         `${h.konecSlevy && zbyvaRec(h.konecSlevy) ? ` Sleva platí ${zbyvaRec(h.konecSlevy)}.` : ""}${h.cestina?.dabing ? " Hra má i český dabing." : h.cestina?.rozhrani ? " Hra má české texty." : ""}`,
       nalada: "radost", steam: steamId(h.id), fronta: { nazev: h.nazev, info: `−${h.sleva} % · ${kc(h.cena, h.mena)}`, obrazek: h.obrazek, druh: "sleva", steam: steamId(h.id) } }));
-    if (slevy.length) bloky.push({ nazev: "Největší slevy", uvod: "Mrkneme na největší slevy na Steamu.", karty: slevy });
+    if (slevy.length) bloky.push({ nazev: "Největší slevy", uvod: R("u-sl", ["Čas na lov slev! Tohle teď na Steamu stojí zlomek ceny.", "Prázdná peněženka? Tyhle slevy ji moc nezatíží.", "Slevy, slevy, slevy! Mrkněte, co se teď vyplatí.", "Kdo čekal na slevu, možná se dočkal. Jdeme na to."]), karty: slevy });
     const brzy = (vydani?.hry || []).filter((h) => h.presne && Date.parse(h.datum) > Date.now() - 864e5).slice(0, 5).map((h) => ({ stitek: "Brzy vyjde", druh: "ai", nadpis: h.nazev,
       obrazek: h.obrazek, velke: dny(h.datum), meta: [new Date(h.datum).toLocaleDateString("cs-CZ"), ...(h.platformy || []).slice(0, 3), h.cestina > 0 && (h.cestina === 2 ? "CZ dabing" : "CZ texty")],
-      rec: `${h.nazev} vychází ${dny(h.datum)}.`, fronta: { nazev: h.nazev, info: dny(h.datum), obrazek: h.obrazek } }));
-    if (brzy.length) bloky.push({ nazev: "Brzy vyjde", uvod: "Na co se můžete brzy těšit?", karty: brzy });
+      rec: R("k-brzy", [`${h.nazev} vychází ${dny(h.datum)}.`, `Zapište si do kalendáře: ${h.nazev} vychází ${dny(h.datum)}.`, `Odpočet pro ${h.nazev}: hra vychází ${dny(h.datum)}.`]), fronta: { nazev: h.nazev, info: dny(h.datum), obrazek: h.obrazek } }));
+    if (brzy.length) bloky.push({ nazev: "Brzy vyjde", uvod: R("u-brzy", ["Na co se těšit? Tohle brzy vychází.", "Kalendář hráče: tyhle hry jsou za dveřmi.", "Připravte si místo na disku – tohle brzy dorazí.", "Odpočet běží! Tyhle hry vycházejí už brzy."]), karty: brzy });
     const patche = (akt?.polozky || []).filter((p) => p.stav === "hotovo" && p.shrnuti).slice(0, 4).map((p) => ({ stitek: "Aktualizace · shrnula AI", druh: "ai", nadpis: `${p.hra}: ${p.nadpis}`,
       obrazek: p.obrazek, steam: steamId(p.steam_id || p.appid), text: p.shrnuti, meta: ["Podle oficiálního oznámení na Steamu"], rec: `${p.hra}. ${p.shrnuti}`,
       fronta: { nazev: p.hra, info: "nová aktualizace", obrazek: p.obrazek, steam: steamId(p.steam_id || p.appid) } }));
-    if (patche.length) bloky.push({ nazev: "Co přinesly aktualizace", uvod: "Co nového přinesly aktualizace her?", karty: patche });
+    if (patche.length) bloky.push({ nazev: "Co přinesly aktualizace", uvod: R("u-pat", ["Co přinesly nové patche? Prošel jsem to za vás.", "Updaty, opravy, novinky – tady je přehled aktualizací.", "Vývojáři nezaháleli. Tohle přinesly nové aktualizace.", "Patch notes v kostce, ať nemusíte číst stránky textu."]), karty: patche });
     const zapasy = [...(esport?.zive || []), ...(esport?.pristi || []), ...(esport?.vysledky || []).slice(0, 3)].slice(0, 4).map((z) => {
       const t = z.tymy || [], jm = `${t[0]?.nazev || "?"} vs. ${t[1]?.nazev || "?"}`;
       const skore = z.stav === "not_started" ? "" : `${t[0]?.skore ?? "–"} : ${t[1]?.skore ?? "–"}`;
@@ -189,7 +198,7 @@
         obrazek: t.find((x) => x.nas)?.logo, velke: skore || (z.zacatek ? casCz(z.zacatek) : ""), meta: [z.hra, z.liga], rec: `${z.hra}: ${jm}${skore ? `, skóre ${skore}` : ""}.`,
         fronta: { nazev: jm, info: skore || (z.zacatek ? casCz(z.zacatek) : z.hra), obrazek: t.find((x) => x.nas)?.logo } };
     });
-    if (zapasy.length) bloky.push({ nazev: "České týmy v esportu", uvod: "Jak si vedou české a slovenské týmy?", karty: zapasy });
+    if (zapasy.length) bloky.push({ nazev: "České týmy v esportu", uvod: R("u-esp", ["Esportová chvilka! Jak si vedou naši?", "Fandíme! Tady jsou české a slovenské týmy v akci.", "Čas na esport – držíme palce našim!"]), karty: zapasy });
     // Na radaru: rekordně nízké ceny a hry, které rostou (bez streamerů).
     const radarK = (radar?.udalosti || []).filter((u) => u.typ === "cena" || (u.typ === "trend" && u.oblast !== "cesko")).slice(0, 4).map((u) => u.typ === "cena"
       ? { stitek: "Na radaru · nejnižší cena", druh: "sleva", nadpis: u.hra, obrazek: u.obrazek, velke: kc(u.cena, u.mena), puvodni: u.puvodni ? kc(u.puvodni, u.mena) : "",
@@ -197,35 +206,35 @@
           fronta: { nazev: u.hra, info: `rekordní cena ${kc(u.cena, u.mena)}`, obrazek: u.obrazek, druh: "sleva", steam: steamId(u.odkaz) } }
       : { stitek: "Na radaru · roste", druh: "ai", nadpis: u.hra, obrazek: u.obrazek, steam: steamId(u.odkaz), velke: u.zmena != null ? `+${u.zmena} %` : "roste", meta: [u.zdroj],
           rec: `${u.hra} teď výrazně roste.`, fronta: { nazev: u.hra, info: "roste", obrazek: u.obrazek } });
-    if (radarK.length) bloky.push({ nazev: "Na radaru", uvod: "Co se ve hrách právě děje? Podíváme se na radar.", karty: radarK });
+    if (radarK.length) bloky.push({ nazev: "Na radaru", uvod: R("u-rad", ["Radar pípá! Tohle se teď ve hrách hýbe.", "Co se ve hrách právě děje? Mrkneme na radar.", "Rekordní ceny a hry, které letí nahoru – tady je radar."]), karty: radarK });
     // Nejhranější na Steamu (24h špička).
     const hrane = (katalog?.steam_hrane || []).slice(0, 5).map((h, i) => ({ stitek: `Nejhranější na Steamu · ${i + 1}. místo`, druh: "ai", nadpis: h.nazev, obrazek: h.obrazek, steam: steamId(h.id),
       velke: Number(h.hracu) ? Number(h.hracu).toLocaleString("cs-CZ") : "", text: "hráčů najednou ve špičce za posledních 24 hodin", meta: ["Steam"],
-      rec: `Na ${i + 1}. místě je ${h.nazev}${Number(h.hracu) ? `, ve špičce ${Number(h.hracu).toLocaleString("cs-CZ")} hráčů najednou` : ""}.`,
+      rec: R("k-hr", [`Na ${i + 1}. místě je ${h.nazev}`, `${i + 1}. příčka patří hře ${h.nazev}`, `Místo číslo ${i + 1}: ${h.nazev}`]) + `${Number(h.hracu) ? `, ve špičce ${Number(h.hracu).toLocaleString("cs-CZ")} hráčů najednou` : ""}.`,
       fronta: { nazev: h.nazev, info: Number(h.hracu) ? `${Number(h.hracu).toLocaleString("cs-CZ")} hráčů` : "", obrazek: h.obrazek, steam: steamId(h.id) } }));
-    if (hrane.length) bloky.push({ nazev: "Co se hraje na Steamu", uvod: "Které hry teď hraje nejvíc lidí na světě?", karty: hrane });
+    if (hrane.length) bloky.push({ nazev: "Co se hraje na Steamu", uvod: R("u-hr", ["Co hraje celý svět? Tady je žebříček Steamu.", "Kolik lidí právě hraje? Tohle jsou nejhranější hry na Steamu.", "Miliony hráčů nemůžou mít pravdu… nebo můžou? Nejhranější hry na Steamu."]), karty: hrane });
     // Kvíz: vyšší, nebo nižší? (dvojice z denní minihry)
     const sada = Object.values(vn?.sady || {})[0];
     if (sada?.hry?.length >= 4) {
       const hry = [...sada.hry].sort(() => Math.random() - .5);
       const kvizy = [0, 2].map((i) => ({ kviz: true, otazka: sada.otazka, jednotka: sada.jednotka, a: hry[i], b: hry[i + 1], zdroj: sada.zdroj,
         fronta: { nazev: "Kvíz", info: `${hry[i].nazev} vs. ${hry[i + 1].nazev}` } }));
-      bloky.push({ nazev: "Kvíz: vyšší, nebo nižší?", uvod: "Teď kvíz! Tipněte si v chatu, která hra vyhraje.", karty: kvizy });
+      bloky.push({ nazev: "Kvíz: vyšší, nebo nižší?", uvod: R("u-kv", ["Kvízová chvilka! Tipněte si v chatu, která hra vyhraje.", "Hádanka pro chat: vyšší, nebo nižší? Pište jedničku, nebo dvojku!", "Teď vy! Kvíz – kdo trefí víc správných odpovědí?"]), karty: kvizy });
     }
     // Odpočet nejbližší akce
     const ak = (akce?.akce || []).filter((a) => !a.zruseno).slice(0, 2).map((a) => ({ stitek: a.bezi ? "Akce · právě probíhá" : "Akce · odpočet", druh: "ai", nadpis: a.nazev,
       obrazek: a.obrazek, velke: a.bezi ? `končí ${dny(a.do)}` : zbyva(a.od).replace("ještě ", "za "), text: a.popis, meta: [new Date(a.od).toLocaleDateString("cs-CZ"), a.misto],
       rec: `${a.nazev}${a.bezi ? " právě probíhá" : ` začíná ${zbyva(a.od).replace("ještě ", "za ")}`}.`, fronta: { nazev: a.nazev, info: a.bezi ? "probíhá" : zbyva(a.od).replace("ještě ", "za "), obrazek: a.obrazek } }));
-    if (ak.length) bloky.push({ nazev: "Akce a odpočty", uvod: "Na jaké herní akce se chystáme?", karty: ak });
+    if (ak.length) bloky.push({ nazev: "Akce a odpočty", uvod: R("u-ak", ["Zapište si do kalendáře – herní akce se blíží!", "Na jaké herní akce se chystáme? Tady je odpočet.", "Velké herní události na obzoru. Pojďme se podívat."]), karty: ak });
     // Před lety vyšlo
     const vyr = (vyroci?.hry || []).slice(0, 3).map((h) => ({ stitek: "Dnes před lety vyšlo", druh: "ai", nadpis: h.nazev, obrazek: h.obrazek, steam: steamId(h.steam),
       velke: `před ${pl(Number(h.pred) || 0, "rokem", "lety", "lety")}`, meta: [String(h.rok || "")], rec: `Dnes je to přesně ${pl(Number(h.pred) || 0, "rok", "roky", "let")}, co vyšla hra ${h.nazev}.`,
       fronta: { nazev: h.nazev, info: `${h.rok || ""}`, obrazek: h.obrazek, steam: steamId(h.steam) } }));
-    if (vyr.length) bloky.push({ nazev: "Dnes v historii her", uvod: "A malé ohlédnutí do historie.", karty: vyr });
+    if (vyr.length) bloky.push({ nazev: "Dnes v historii her", uvod: R("u-his", ["Malý výlet do historie her!", "Pamatujete si to? Dnes je herní výročí.", "Trochu nostalgie nikdy neuškodí. Dnes před lety vyšlo…"]), karty: vyr });
     // Blok „Čeští rekordmani“ (speedrun) vyřazen z TV – přání Michala 6. 12. 2026.
     // Stav serverů – jen když něco nejde, jinak krátké „vše běží“
     const problem = (servery?.sluzby || []).filter((x) => x.stav !== "ok");
-    if (servery?.sluzby?.length) bloky.push({ nazev: "Stav serverů", uvod: problem.length ? "Pozor, některé služby hlásí potíže." : "A na závěr: jak jsou na tom servery her?",
+    if (servery?.sluzby?.length) bloky.push({ nazev: "Stav serverů", uvod: problem.length ? R("u-srvp", ["Pozor, některé služby hlásí potíže.", "Hlášení z frontové linie: pár serverů zlobí."]) : R("u-srv", ["A na závěr: jak jsou na tom servery her?", "Rychlá kontrola serverů, ať víte, jestli můžete hrát."]),
       karty: problem.length ? problem.slice(0, 3).map((x) => ({ stitek: x.stav === "vypadek" ? "Výpadek" : x.stav === "udrzba" ? "Údržba" : "Potíže", druh: "sleva", nadpis: x.nazev,
         text: x.incidenty?.[0]?.nazev || "", meta: ["podle oficiální stavové stránky"], rec: `${x.nazev.replace(/\s*\(.*\)$/, "")} hlásí ${x.stav === "vypadek" ? "výpadek" : "potíže"}.`,
         fronta: { nazev: x.nazev.replace(/\s*\(.*\)$/, ""), info: "potíže" } }))
@@ -587,7 +596,7 @@
       $("stav-dat").textContent = `data z webu ${new Date().toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" })}`;
       if (titulky.length) { titulkyWebu = titulky; vykresliListu(); }
       vystav(bloky, 0, -1);
-      if (!bloky.length) { $("hlava-bloky").replaceChildren(el("b", "", "Data se načítají…")); rekni("Chvilku strpení, sbírám data z webu…", "premysli"); await cekej(30000); continue; }
+      if (!bloky.length) { $("hlava-bloky").replaceChildren(el("b", "", "Data se načítají…")); rekni(R("nacitam", ["Chvilku strpení, sbírám data z webu…", "Moment, načítám čerstvé novinky…"]), "premysli"); await cekej(30000); continue; }
       for (const [bi, b] of bloky.entries()) {
         await obsluhaRezie();
         if (obnovit) break;
@@ -621,7 +630,7 @@
             if (preskocit) break;
             const vyhra = Number(k.a.hodnota) >= Number(k.b.hodnota) ? 1 : 2;
             const karta = hlavni.lastElementChild; karta?.classList.add("odhaleno"); karta?.querySelector(`.kviz-hra[data-i="${vyhra}"]`)?.classList.add("vitez");
-            rekni(`Správně je ${vyhra === 1 ? "jednička" : "dvojka"}: ${(vyhra === 1 ? k.a : k.b).nazev}!`, "radost");
+            rekni(R("kv-ok", [`Správně je ${vyhra === 1 ? "jednička" : "dvojka"}: ${(vyhra === 1 ? k.a : k.b).nazev}!`, `A vítězem je… ${(vyhra === 1 ? k.a : k.b).nazev}! Kdo tipnul ${vyhra === 1 ? "jedničku" : "dvojku"}, má bod.`, `Je to ${vyhra === 1 ? "jednička" : "dvojka"} – ${(vyhra === 1 ? k.a : k.b).nazev}! Trefili jste to?`]), "radost");
             await cekej(6000);
             await dokudMluvi();
             continue;

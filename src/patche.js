@@ -199,7 +199,7 @@ async function shrnJeden(env, db, p) {
   let data, model;
   try {
     ({ data, model } = await zeptejSe(env, [
-      { role: "system", content: "Jsi český herní redaktor. Shrnuješ oficiální poznámky k aktualizacím her srozumitelně i pro hráče, kteří hru neznají. Odpovídáš jen JSON." },
+      { role: "system", content: "Jsi český herní redaktor. Shrnuješ oficiální poznámky k aktualizacím her srozumitelně i pro hráče, kteří hru neznají – lidsky a hráčsky, jako kamarád, který patch už prošel (žádný úřední styl). Odpovídáš jen JSON." },
       { role: "user", content: `Shrň česky tuto oficiální aktualizaci hry „${p.hra}“. Vrať JSON:
 {"typ":"velka|sezona|opravy|rovnovaha|aktualizace","shrnuti":"1–2 věty, co aktualizace přináší (max 240 znaků)","komu":"komu se to týká nejvíc, jedna krátká věta (max 120 znaků)",
  "novinky":["nový obsah: mapy, postavy, předměty, režimy"],"hratelnost":["úpravy hratelnosti a rovnováhy"],"opravy":["opravené chyby"],"vykon":["výkon, grafika, stabilita"]}
