@@ -52,12 +52,11 @@ body.pruhledne .pozadi{display:none}
 @keyframes mrk{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 .p-oci{transition:transform .5s ease}
 .p-tvar{fill:var(--ruzova);opacity:.5}
-.p-pusa{fill:none;stroke:var(--tyrkys);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:90;stroke-dashoffset:0}
+.p-pusa{fill:none;stroke:var(--tyrkys);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .p-trup{fill:var(--fialova)}
 .p-srdce{fill:var(--ruzova);transform-box:fill-box;transform-origin:center;animation:svetlo 1s ease-in-out infinite}
 .p-ruka{fill:var(--zluta);transform-box:fill-box;transform-origin:50% 0}
-/* Mluví: pusa kmitá jako EKG */
-.mluvi .p-pusa{animation:ekg .9s linear infinite}
+/* Mluví: pusa (vlnovka) kmitá podle hlasu – řídí ji tv.js (pusaSnimek, 2026-12-07); dřív pevná animace EKG */
 @keyframes ekg{from{stroke-dashoffset:90}to{stroke-dashoffset:0}}
 /* Nálady */
 .radost .p-telo{animation:poskok .7s ease-in-out 2,vznas 3.2s ease-in-out 1.4s infinite}

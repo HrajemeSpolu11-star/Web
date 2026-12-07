@@ -136,11 +136,11 @@
   async function obsluhaRezie(b) {
     if (rezie.pauza) { rekni("Dáváme si krátkou pauzu. Hned jsme zpátky!"); while (rezie.pauza) await cekej(60000); }
     if (obnovit) return;
-    if (rekniCeka) { const t = rekniCeka; rekniCeka = ""; rekni(t, "ukazuje", true, true); await cekej(Math.max(7000, t.length * 70)); }
+    if (rekniCeka) { const t = rekniCeka; rekniCeka = ""; rekni(t, "ukazuje", true, true); await cekej(Math.max(7000, t.length * 70)); await dokudMluvi(); }
     while (mimoradne.length && !rezie.schvalovani) {
       const k = mimoradne.shift();
       if (b && !kartaSmi({ nazev: "Mimořádně" }, k)) continue;
-      ukazKartu(k); rekni(k.rec, k.nalada || "ukazuje", true); await cekej(KARTA_MS);
+      ukazKartu(k); rekni(k.rec, k.nalada || "ukazuje", true); await cekej(KARTA_MS); await dokudMluvi();
     }
   }
 
@@ -279,48 +279,122 @@
   // Teď: rušit jen když opravdu mluví, novou větu pustit o chvilku později a držet odkaz na promluvu (jinak ji Chrome zahodí).
   let promluva = null, poradiHlasu = 0;
   const hlasStav = { ok: 0, chyba: "", posledni: "", duvod: "" };
+  // Dlouhý text se čte po větách (2026-12-07): prohlížeče jednu dlouhou promluvu občas samy utnou. Mezi větami se
+  // pusa na okamžik zavře – vypadá to přirozeně.
+  const naVety = (t) => (String(t).match(/[^.!?…]+[.!?…]*["“”»)]*\s*/g) || [String(t)]).reduce((a, v) => {
+    if (a.length && (a[a.length - 1] + v).length <= 220) a[a.length - 1] += v; else a.push(v);
+    return a;
+  }, []).map((v) => v.trim()).filter(Boolean);
+  // Oříznutí na celé věty (nikdy uprostřed slova).
+  const doDelky = (t, max) => { if (t.length <= max) return t; const c = t.slice(0, max); const k = Math.max(c.lastIndexOf(". "), c.lastIndexOf("! "), c.lastIndexOf("? "));
+    return k > max * 0.4 ? c.slice(0, k + 1) : c.replace(/\s+\S*$/, "") + "…"; };
   function mluvProhlizec(t) {
     const v = hlasCz(); if (!v) { hlasStav.duvod = "žádný český hlas"; return; }
     const s = window.speechSynthesis;
-    const pust = () => { const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang;
-      // Neuronový hlas zní nejlíp přirozeně; starý Jakub trochu výš a rychleji (jako robot).
-      const prirozeny = /Natural|Online/i.test(v.name); u.pitch = prirozeny ? 1.05 : 1.3; u.rate = prirozeny ? 1.08 : 1.05;
-      u.onend = () => { if (promluva === u) promluva = null; hlasStav.ok++; };
-      u.onerror = (e) => { if (promluva === u) promluva = null; hlasStav.chyba = e.error || "neznámá";
-        if (e.error === "not-allowed") $("hlas-klik").hidden = false; }; // prohlížeč chce nejdřív kliknutí do stránky
-      promluva = u; hlasStav.posledni = t.slice(0, 60); s.speak(u); };
-    if (s.speaking || s.pending) { s.cancel(); setTimeout(pust, 120); } else pust();
+    const pust = () => {
+      const vety = naVety(t), prirozeny = /Natural|Online/i.test(v.name), davka = [];
+      vety.forEach((veta, i) => {
+        const u = new SpeechSynthesisUtterance(veta); u.voice = v; u.lang = v.lang;
+        // Neuronový hlas zní nejlíp přirozeně; starý Jakub trochu výš a rychleji (jako robot).
+        u.pitch = prirozeny ? 1.05 : 1.3; u.rate = prirozeny ? 1.08 : 1.05;
+        const posledni = i === vety.length - 1;
+        u.onstart = () => { if (promluva === davka) { pusa.mluvi = true; pusa.hranice = 0; } };
+        u.onboundary = (e) => { if (promluva === davka && (e.name === "word" || e.name === undefined)) { pusa.hranice = performance.now(); pusa.maHranice = true; pusa.cil = 0.75 + Math.random() * 0.25; } };
+        u.onend = () => { if (promluva !== davka) return; pusa.mluvi = false; if (posledni) { promluva = null; hlasStav.ok++; } };
+        u.onerror = (e) => { if (promluva === davka) { promluva = null; pusa.mluvi = false; } hlasStav.chyba = e.error || "neznámá";
+          if (e.error === "not-allowed") $("hlas-klik").hidden = false; }; // prohlížeč chce nejdřív kliknutí do stránky
+        davka.push(u);
+      });
+      promluva = davka; hlasStav.posledni = t.slice(0, 60);
+      for (const u of davka) s.speak(u); // držíme odkazy v `promluva`, jinak je Chrome zahodí
+    };
+    if (s.speaking || s.pending) { promluva = null; s.cancel(); setTimeout(pust, 120); } else pust();
   }
   // Počkat, až Puls domluví (max. 25 s), než TV přepne kartu – hlas Windows čte každou zprávu celou.
   async function dokudMluvi() {
     const s = window.speechSynthesis, od = Date.now();
     await new Promise((r) => setTimeout(r, 1000)); // hlas startuje se zpožděním 0,9 s
-    while (s && (s.speaking || s.pending) && Date.now() - od < 25000 && !preskocit && !obnovit && !rezie.pauza) await new Promise((r) => setTimeout(r, 300));
+    // Max. 90 s (dřív 25 s – dlouhé odstavce se utínaly). Azure: čeká na konec přehrávání zvuku.
+    const mluviTed = () => (s && (s.speaking || s.pending)) || (zvuk && !zvuk.paused && !zvuk.ended);
+    while (mluviTed() && Date.now() - od < 90000 && !preskocit && !obnovit && !rezie.pauza) await new Promise((r) => setTimeout(r, 300));
   }
   // rucne = „Puls řekne“ z Režie: zazní vždy (i bez vysílání a v náhledu) – aby šel hlas vyzkoušet.
   function mluv(text, prednost = false, rucne = false) {
-    if (rezie.hlas === false || rezie.pauza) return;
-    if (!rucne && vRamecku) return;
+    if (rezie.hlas === false || rezie.pauza) return false;
+    if (!rucne && vRamecku) return false;
     // automaticky jen když kanál vysílá – pokud v Režii není „mluvit i bez vysílání“ (test)
-    if (!rucne && rezie.hlasZdroj !== "azure" && !zivePrave && !rezie.hlasVzdy) { hlasStav.duvod = "kanál nevysílá"; return; }
+    if (!rucne && rezie.hlasZdroj !== "azure" && !zivePrave && !rezie.hlasVzdy) { hlasStav.duvod = "kanál nevysílá"; return false; }
     hlasStav.duvod = "";
     const t = String(text || "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, "").replace(/\s+/g, " ").trim();
     // Interval (1/2/5 min) jen pro Azure (placené znaky). Hlas Windows je zdarma → čte každou repliku (přání Michala 6. 12.).
-    if (!t || (rezie.hlasZdroj === "azure" && !prednost && Date.now() - posledniHlas < (Number(rezie.hlasMin) || 1) * 60000)) return;
+    if (!t || (rezie.hlasZdroj === "azure" && !prednost && Date.now() - posledniHlas < (Number(rezie.hlasMin) || 1) * 60000)) return false;
     posledniHlas = Date.now();
     // Zpoždění 0,9 s (2026-12-06): hlas začne, až karta dojede na obrazovku (animace příjezdu 0,8 s), ne dřív než text.
-    if (rezie.hlasZdroj !== "azure") { const cislo = ++poradiHlasu; setTimeout(() => { if (cislo === poradiHlasu) mluvProhlizec(t.slice(0, 320)); }, 900); return; }
-    try { zvuk?.pause(); zvuk = new Audio(`/tv/hlas?t=${encodeURIComponent(t.slice(0, 320))}${rucne ? "&test=1" : ""}`); zvuk.play().catch(() => {}); } catch { /* bez zvuku */ }
+    if (rezie.hlasZdroj !== "azure") { const cislo = ++poradiHlasu; setTimeout(() => { if (cislo === poradiHlasu) mluvProhlizec(doDelky(t, 1500)); }, 900); return true; }
+    try {
+      zvuk?.pause(); zvuk = new Audio(`/tv/hlas?t=${encodeURIComponent(doDelky(t, 320))}${rucne ? "&test=1" : ""}`);
+      const z = zvuk;
+      z.addEventListener("playing", () => { if (zvuk === z) pusa.mluvi = true; });
+      for (const ev of ["ended", "pause", "error"]) z.addEventListener(ev, () => { if (zvuk === z) pusa.mluvi = false; });
+      napojAnalyzator(z);
+      z.play().catch(() => {});
+    } catch { /* bez zvuku */ }
+    return true;
   }
+
+  // ---------- Pusa podle hlasu (2026-12-07, přání Michala) ----------
+  // Vlnovka pusy kmitá, jen když Puls opravdu mluví. Azure: skutečná hlasitost zvuku (Web Audio). Hlas prohlížeče
+  // nedává přístup ke zvuku → začátek/konec řeči + hranice slov (onboundary), mezi nimi rytmus slabik. Bez hlasu
+  // (kanál nevysílá) se pusa hýbe během psaní textu do bubliny. Jen atribut points (žádné styly – CSP).
+  const pusaEl = document.querySelector(".p-pusa");
+  const pusa = { mluvi: false, psani: false, cil: 0, a: 0, slabika: 0, hranice: 0, maHranice: false, analyzator: null, data: null, aktivni: false };
+  const PUSA_X = [66, 82, 88, 96, 104, 110, 134], PUSA_DY = [0, -3, -10, 11, -8, -3, 0];
+  let audioKontext = null;
+  function napojAnalyzator(z) {
+    pusa.analyzator = null;
+    try {
+      audioKontext = audioKontext || new (window.AudioContext || window.webkitAudioContext)();
+      // Uspaný kontext by zvuk ztlumil (šel by jen přes něj) – pak raději bez analyzátoru, pusa pojede podle událostí.
+      if (audioKontext.state !== "running") { audioKontext.resume().catch(() => {}); return; }
+      const zdroj = audioKontext.createMediaElementSource(z), an = audioKontext.createAnalyser();
+      an.fftSize = 512; zdroj.connect(an); an.connect(audioKontext.destination);
+      pusa.analyzator = an; pusa.data = new Uint8Array(an.fftSize);
+    } catch { pusa.analyzator = null; }
+  }
+  function pusaSnimek(t) {
+    requestAnimationFrame(pusaSnimek);
+    let cil = 0;
+    if (pusa.mluvi && pusa.analyzator && zvuk && !zvuk.paused) {
+      pusa.analyzator.getByteTimeDomainData(pusa.data);
+      let sum = 0; for (const v of pusa.data) sum += (v - 128) * (v - 128);
+      cil = Math.min(1, Math.sqrt(sum / pusa.data.length) / 22);
+    } else if (pusa.mluvi || pusa.psani) {
+      // Hlas se slovy: dlouhé ticho mezi slovy (čárka, tečka) = zavřená pusa. Jinak rytmus slabik.
+      const ticho = pusa.mluvi && pusa.maHranice && pusa.hranice && t - pusa.hranice > 900;
+      if (!ticho && t > pusa.slabika) { pusa.cil = Math.max(pusa.cil, 0.45 + Math.random() * 0.55); pusa.slabika = t + 110 + Math.random() * 120; }
+      pusa.cil *= 0.86;
+      cil = ticho ? 0 : pusa.cil;
+    } else pusa.cil = 0;
+    pusa.a += (cil - pusa.a) * (cil > pusa.a ? 0.6 : 0.3);
+    if (pusa.a < 0.01) pusa.a = 0;
+    const aktivni = pusa.mluvi || pusa.psani;
+    if (aktivni !== pusa.aktivni) { pusa.aktivni = aktivni; robot.classList.toggle("mluvi", aktivni); }
+    if (!pusaEl) return;
+    const k = Math.round(pusa.a * 100) / 100;
+    if (k === pusa.posledni) return;
+    pusa.posledni = k;
+    pusaEl.setAttribute("points", PUSA_X.map((x, i) => `${x},${(116 + PUSA_DY[i] * k * (0.75 + 0.25 * Math.sin(t / 70 + i * 1.7))).toFixed(1)}`).join(" "));
+  }
+  requestAnimationFrame(pusaSnimek);
 
   // ---------- Puls ----------
   const robot = $("robot"), bublina = $("bublina-text");
   let psani = null;
   function rekni(text, nalada = "", prednost = false, rucne = false) {
-    mluv(text, prednost, rucne);
+    const nahlas = mluv(text, prednost, rucne);
     robot.classList.remove("radost", "premysli", "ukazuje");
     if (nalada) robot.classList.add(nalada);
-    robot.classList.add("mluvi");
+    pusa.psani = !nahlas; // s hlasem se pusa řídí hlasem, bez něj psaním textu
     clearInterval(psani);
     const cele = String(text || ""); let i = 0;
     // Bublina má pevnou výšku – delší text menším písmem, aby nikdy nepřetekla (2026-12-06).
@@ -329,7 +403,7 @@
     bublina.textContent = "";
     psani = setInterval(() => {
       i = Math.min(cele.length, i + 2); bublina.textContent = cele.slice(0, i);
-      if (i >= cele.length) { clearInterval(psani); setTimeout(() => robot.classList.remove("mluvi"), 600); }
+      if (i >= cele.length) { clearInterval(psani); setTimeout(() => { pusa.psani = false; }, 300); }
     }, 38);
   }
 
@@ -478,11 +552,13 @@
           if (k.kviz) {
             rekni(`${k.otazka} Jednička: ${k.a.nazev}, nebo dvojka: ${k.b.nazev}? Pište do chatu!`, "premysli");
             await cekej(Math.max(9000, KARTA_MS));
+            await dokudMluvi();
             if (preskocit) break;
             const vyhra = Number(k.a.hodnota) >= Number(k.b.hodnota) ? 1 : 2;
             const karta = hlavni.lastElementChild; karta?.classList.add("odhaleno"); karta?.querySelector(`.kviz-hra[data-i="${vyhra}"]`)?.classList.add("vitez");
             rekni(`Správně je ${vyhra === 1 ? "jednička" : "dvojka"}: ${(vyhra === 1 ? k.a : k.b).nazev}!`, "radost");
             await cekej(6000);
+            await dokudMluvi();
             continue;
           }
           rekni(k.rec, k.nalada || "ukazuje");

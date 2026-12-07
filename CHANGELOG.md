@@ -8,6 +8,10 @@
 
 ---
 
+## 2026-12-07 – TV: pusa Pulse podle hlasu, dlouhé texty se dočtou celé
+- **Pusa (vlnovka) kmitá jen když Puls opravdu mluví** (`pusaSnimek` v `tv/tv.js`): Azure podle skutečné hlasitosti (Web Audio), hlas prohlížeče podle začátku/konce řeči a hranic slov (mezi větami se zavře), bez hlasu během psaní bubliny. Nahrazuje pevnou animaci „EKG“ (`.mluvi .p-pusa` v `tv.css`). Třída `mluvi` (pohupování) se řídí stejně.
+- **Useknuté dlouhé odstavce:** text se dřív ořízl na 320 znaků (i uprostřed slova) a TV čekala na dočtení max. 25 s; mimořádné zprávy, „Puls řekne“ a kvíz nečekaly vůbec. Teď: hlas prohlížeče až 1 500 znaků (ořez jen na konci věty), čtení po větách (prohlížeč dlouhou promluvu neutne), čekání až 90 s i na Azure zvuk, `dokudMluvi()` všude. Azure dál max. 320 znaků, ale na celé věty.
+
 ## 2026-12-07 – Provozní log: denní přehled chodu webu v adminu (záložka Provoz)
 - Nový `src/provoz.js`, tabulky `provoz_chyby` a `provoz_souhrn` (30 dní). Admin → **Provoz**: dnešek živě + uložené dny s hodnocením 🟢/🟡/🔴 a důvody.
 - Vstup Workeru započte každou odpověď 5xx (stav + adresa bez proměnných částí + skutečná příčina). Nezachycená výjimka teď vrací poctivou odpověď 500 (dřív stránka Cloudflare 1101).
