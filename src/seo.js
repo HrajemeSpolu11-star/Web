@@ -244,3 +244,62 @@ ${polozky.map((r) => `<item><title>${escXml(r.nadpis)}</title><link>${o}/clanek/
 </channel></rss>`;
   return new Response(xml, { headers: { "Content-Type": "application/rss+xml; charset=utf-8", "Cache-Control": "public, max-age=1800" } });
 }
+
+// Kanál pro Facebook (2026-12-08, Michal): vybrané položky pro automatické příspěvky přes Zapier („RSS → Facebook Pages“),
+// nejvýš ~2–3 denně: ranní přehled (1 denně), jeden AI článek denně (první zveřejněný toho dne – stabilní výběr) a nové hry
+// zdarma z Epicu/Steamu (každá jednou, podle začátku akce). Každá položka má stálé guid → Zapier ji publikuje jen jednou.
+// Jen posledních 3 dní, ať se po zapnutí automatizace nepublikuje nic starého. Jen čte data (žádné zápisy, žádná AI).
+const VARIANTY = (klic, moznosti) => { let h = 0; for (const ch of String(klic)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return moznosti[h % moznosti.length]; };
+const denCz = (ms) => new Date(ms).toLocaleDateString("cs-CZ", { timeZone: "Europe/Prague", day: "numeric", month: "numeric" });
+export async function rssFacebook(request, env) {
+  const o = new URL(request.url).origin, db = env.DB, od = Date.now() - 3 * 864e5;
+  const polozky = [];
+  const [ranni, clanky, kat] = await Promise.all([
+    db.prepare("SELECT den, data, cas FROM ranni WHERE cas > ? ORDER BY cas DESC LIMIT 3").bind(od).all().then((r) => r.results || []).catch(() => []),
+    db.prepare(`SELECT id, nadpis, perex, obrazek, publikovano FROM prispevky WHERE stav = 'publikovano' AND publikovano > ? ORDER BY publikovano ASC LIMIT 40`)
+      .bind(od).all().then((r) => r.results || []).catch(() => []),
+    db.prepare("SELECT klic, data FROM katalog WHERE klic IN ('epic_zdarma', 'steam_zdarma')").all().then((r) => r.results || []).catch(() => []),
+  ]);
+  for (const r of ranni) {
+    let body = [];
+    try { body = JSON.parse(r.data).body || []; } catch { /* prázdné */ }
+    if (!body.length) continue;
+    const uvod = VARIANTY(r.den, ["☀️ Ranní puls je tady! Tohle se včera dělo ve světě her:", "☕ Dobré ráno, hráči! Herní novinky v kostce:", "☀️ Co jste zaspali? Ranní souhrn herních zpráv:"]);
+    polozky.push({ guid: `ranni-${r.den}`, cas: r.cas, nadpis: `Ranní puls – ${denCz(r.cas)}`, odkaz: `${o}/ranni`, obrazek: `${o}/og/novinky.png`,
+      text: `${uvod}\n\n${body.slice(0, 4).map((b) => `🎮 ${b.nadpis}`).join("\n")}\n\n👉 Celý přehled: ${o}/ranni` });
+  }
+  const den = new Set();
+  for (const c of clanky) {
+    const d = new Date(c.publikovano).toLocaleDateString("sv-SE", { timeZone: "Europe/Prague" });
+    if (den.has(d)) continue; // jeden článek za den
+    den.add(d);
+    polozky.push({ guid: `clanek-${c.id}`, cas: c.publikovano, nadpis: c.nadpis, odkaz: `${o}/clanek/${c.id}`,
+      obrazek: /^https:\/\//.test(c.obrazek || "") ? c.obrazek : `${o}/og/novinky.png`,
+      text: `📰 ${c.nadpis}\n\n${String(c.perex || "").slice(0, 400)}\n\n👉 Celý článek: ${o}/clanek/${c.id}\n🤖 Článek napsala AI z ověřených zdrojů.` });
+  }
+  for (const k of kat) {
+    let hry = [];
+    try { hry = JSON.parse(k.data) || []; } catch { /* prázdné */ }
+    for (const h of hry) {
+      const zacatek = Date.parse(h.od || "") || 0;
+      if (!h.nazev || zacatek < od || zacatek > Date.now()) continue;
+      const obchod = h.obchod === "steam" ? "Steamu" : "Epic Games Store";
+      const konec = Date.parse(h.do || "") ? ` až do ${denCz(Date.parse(h.do))}` : "";
+      const uvod = VARIANTY(h.id, [`🎁 Hra zdarma: ${h.nazev}!`, `🎁 Dárek pro hráče: ${h.nazev} je teď zdarma!`, `🎁 Berte, dokud je čas: ${h.nazev} zdarma!`]);
+      const steam = h.obchod === "steam" && /^\d+$/.test(String(h.id)) ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${h.id}/header.jpg` : "";
+      polozky.push({ guid: `zdarma-${h.obchod}-${h.id}-${h.od}`, cas: zacatek, nadpis: `Zdarma: ${h.nazev}`, odkaz: `${o}/obchody`,
+        obrazek: steam || (/^https:\/\//.test(h.obrazek || "") ? h.obrazek : `${o}/og/domu.png`),
+        text: `${uvod}\n\nNa ${obchod} si ji můžete vyzvednout${konec} a zůstane vám natrvalo.\n\n👉 Všechny hry zdarma na jednom místě: ${o}/obchody` });
+    }
+  }
+  polozky.sort((a, b) => b.cas - a.cas);
+  const datum = (ms) => new Date(ms).toUTCString();
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
+<title>${escXml(NAZEV)} – Facebook</title><link>${o}/</link><description>${escXml("Vybrané novinky Herního pulsu pro Facebook (ranní přehled, článek dne, hry zdarma).")}</description>
+<language>cs</language><atom:link href="${o}/rss-facebook.xml" rel="self" type="application/rss+xml"/>
+${polozky.map((p) => `<item><title>${escXml(p.nadpis)}</title><link>${escXml(p.odkaz)}</link><guid isPermaLink="false">${escXml(p.guid)}</guid>
+<description>${escXml(p.text)}</description><pubDate>${datum(p.cas)}</pubDate>${p.obrazek ? `<enclosure url="${escXml(p.obrazek)}" type="image/jpeg" length="0"/>` : ""}</item>`).join("\n")}
+</channel></rss>`;
+  return new Response(xml, { headers: { "Content-Type": "application/rss+xml; charset=utf-8", "Cache-Control": "public, max-age=900" } });
+}

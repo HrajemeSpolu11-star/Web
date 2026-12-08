@@ -111,6 +111,7 @@ Tělo `{endpoint, steam_id, nazev, cil}` (cil = cílová cena v Kč, null = jak�
 | `GET /api/zajimavosti` | Zajímavosti pro Herní puls TV – napsala AI z dat webu (posledních 12 neskrytých) |
 | `GET /api/tv` | Režie Herní puls TV (pauza, skryté položky, vypnuté bloky, schvalování, „Puls řekne“, pruh, připnutí) – jen čtení, bez mezipaměti |
 | `GET/POST /api/admin/tv` | Admin: čtení a změna režie TV (`{"akce":"pauza|dalsi|blok|skryt|schvalit|schvalovani|rekni|pruh|pripnout|vychozi", …}`) |
+| `GET /rss-facebook.xml` | Kanál pro Facebook (Zapier → příspěvky na stránce): ranní přehled, AI článek dne, nové hry zdarma; posledních 3 dní, mezipaměť 15 min |
 | `POST /api/chyba-prohlizece` | Provozní log: hlášení chyby z prohlížeče (`{zprava, soubor, radek, stranka}`, max 2 KB). Jen s `Origin` webu, limit `LIMIT_ZAPIS` na IP, strop 50/den, vždy `204` |
 | `GET /api/admin/provoz` | Admin, záložka Provoz: `{dnes, dny}` – dnešek počítaný živě + uložené souhrny posledních 30 dní |
 | `GET /rss.xml` | RSS kanál webu – jen naše zveřejněné články (AI označené „[Napsala AI]“), mezipaměť 30 min |

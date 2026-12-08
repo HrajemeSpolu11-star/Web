@@ -15,7 +15,7 @@ import { apiZajimavosti, napisZajimavost } from "./zajimavosti.js";
 import { sberTwitch, sberTwitchPokudStary, zajistiSchemaTwitch, slugHry, ziveTwitchPrimo } from "./twitch.js";
 import { sberKick, kickNastaven, ziveKickPrimo } from "./kick.js";
 import { extraTwitch } from "./extra.js";
-import { jeStranka, vykresliStranku, sitemap, robots, rssKanal } from "./seo.js";
+import { jeStranka, vykresliStranku, sitemap, robots, rssKanal, rssFacebook } from "./seo.js";
 import { pushApi } from "./push.js";
 import { apiPrehled } from "./prehled.js";
 import { zMezipameti } from "./mezipamet.js";
@@ -744,6 +744,15 @@ const aplikace = {
       const hit = await c.match(klic).catch(() => null);
       if (hit) return hit;
       const o = await rssKanal(request, env);
+      ctx.waitUntil(c.put(klic, o.clone()).catch(() => {}));
+      return o;
+    }
+    if (url.pathname === "/rss-facebook.xml") {
+      // Kanál pro Facebook přes Zapier (2026-12-08), mezipaměť 15 min – Zapier se ptá zhruba každých 15 min.
+      const c = caches.default, klic = new Request(`${url.origin}/rss-facebook.xml`);
+      const hit = await c.match(klic).catch(() => null);
+      if (hit) return hit;
+      const o = await rssFacebook(request, env);
       ctx.waitUntil(c.put(klic, o.clone()).catch(() => {}));
       return o;
     }

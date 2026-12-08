@@ -8,6 +8,10 @@
 
 ---
 
+## 2026-12-08 – Kanál pro Facebook (`/rss-facebook.xml`)
+- Nový RSS kanál jen pro automatické příspěvky na Facebookovou stránku Herní puls přes Zapier: ranní přehled (1 denně), jeden AI článek denně (první zveřejněný toho dne, s označením „napsala AI“), nové hry zdarma z Epicu a Steamu (každá jednou). Jen posledních 3 dní, stálé guid (nic se nepublikuje dvakrát), obrázek v `<enclosure>`, texty v hráčském tónu.
+- `rssFacebook` v `src/seo.js`, cesta v `src/index.js` (mezipaměť 15 min), `/rss-facebook.xml` v `run_worker_first`. Jen čtení D1, žádná AI.
+
 ## 2026-12-07 – Texty víc pro hráče: hravější styl AI a věty Pulse s variantami (přání Michala)
 - **AI texty** (články `psani.js`, ranní přehled `ranni.js`, zajímavosti `zajimavosti.js`, shrnutí aktualizací `patche.js`): místo „piš věcně“ hráčský, lidský tón – jako kamarád hráč, oslovení v množném čísle, bez úředního stylu. Zajímavosti pro Pulse s energií streamera. Pevně zůstává: žádná fakta navíc, žádné vymyšlené reakce fanoušků, hodnocení ani nadsázka.
 - Kontrola faktů: hráčský tón (oslovení, slang, emoce vyplývající z faktů) výslovně NENÍ chyba; vymyšlené reakce/hodnocení a zveličení dál blokují. Tvořivost psaní 0,3 → 0,6, ranního přehledu 0,4 → 0,6; kontrola dál 0.
