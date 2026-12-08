@@ -8,6 +8,10 @@
 
 ---
 
+## 2026-12-08 – Oprava: web ukazoval jen část živých streamů
+- Živý seznam (`/api/zive`, přímo z Twitche a Kicku) měl pevné stropy: Twitch 3 stránky (max. 300), Kick jen V1 s limitem 100. Sběr na pozadí přitom ve stejnou chvíli našel 346 + 254 streamů. Teď Twitch až 6 stránek (600) a Kick stejně jako sběr přes Livestreams V2 (až 1 000 na stránku, záloha V1 nejsledovanější + nejnovější, bez duplicit).
+- Bez zápisů do D1; navíc jen pár požadavků na Twitch/Kick jednou za 2 min (mezipaměť).
+
 ## 2026-12-08 – Kanál pro Facebook (`/rss-facebook.xml`)
 - Nový RSS kanál jen pro automatické příspěvky na Facebookovou stránku Herní puls přes Zapier: ranní přehled (1 denně), jeden AI článek denně (první zveřejněný toho dne, s označením „napsala AI“), nové hry zdarma z Epicu a Steamu (každá jednou). Jen posledních 3 dní, stálé guid (nic se nepublikuje dvakrát), obrázek v `<enclosure>`, texty v hráčském tónu.
 - `rssFacebook` v `src/seo.js`, cesta v `src/index.js` (mezipaměť 15 min), `/rss-facebook.xml` v `run_worker_first`. Jen čtení D1, žádná AI.

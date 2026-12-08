@@ -286,7 +286,7 @@ export async function ziveTwitchPrimo(env) {
   if (!t?.hodnota) throw new Error("Chybí Twitch token");
   const out = [];
   let kurzor = "";
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 6; i++) { // až 600 (2026-12-08: dřív 3 stránky = max. 300, sběr přitom našel 346)
     const d = await helix(env, `/streams?language=${JAZYK}&type=live&first=100${kurzor ? "&after=" + encodeURIComponent(kurzor) : ""}`, t.hodnota);
     if (!Array.isArray(d?.data)) throw new Error("Twitch vrátil neplatnou odpověď pro živé streamy");
     out.push(...d.data);

@@ -188,11 +188,27 @@ export async function ziveKickPrimo(env) {
   if (!kickNastaven(env)) throw new Error("Kick není nastavený");
   const t = await env.DB.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'kick_token'").first();
   if (!t?.hodnota) throw new Error("Chybí Kick token");
-  const r = await fetch(`${API}/livestreams?language=${JAZYK}&limit=100&sort=viewer_count`, { headers: { Authorization: `Bearer ${t.hodnota}` }, signal: AbortSignal.timeout(8000) });
-  if (!r.ok) throw new Error(`Kick živé streamy HTTP ${r.status}`);
-  const d = await r.json();
-  if (!Array.isArray(d?.data)) throw new Error("Kick vrátil neplatnou odpověď");
-  return d.data.map(normalizujKick).filter((s) => s.slug && s.broadcaster_user_id).map((s) => ({
+  // Stejně jako sběr (2026-12-08): Livestreams V2 – až 1 000 na stránku, max. 2 stránky. Dřív tu bylo V1 s limitem 100,
+  // takže web ukazoval jen 100 kickových streamů, i když jich sběr našel přes 250. Záloha: V1 (nejsledovanější + nejnovější).
+  let surove = [];
+  try {
+    let cursor = "";
+    for (let i = 0; i < 2; i++) {
+      const d = await kickUrl(`${API_V2}/livestreams?language_code=${JAZYK}&limit=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, t.hodnota);
+      surove.push(...(Array.isArray(d?.data) ? d.data : Array.isArray(d?.data?.livestreams) ? d.data.livestreams : []));
+      cursor = d?.next_cursor || d?.data?.next_cursor || d?.pagination?.next_cursor || "";
+      if (!cursor) break;
+    }
+    if (!surove.map(normalizujKick).some((s) => s.slug && s.broadcaster_user_id)) throw new Error("V2 bez použitelných dat");
+  } catch {
+    const [a, b] = await Promise.all([
+      kick(`/livestreams?language=${JAZYK}&limit=100&sort=viewer_count`, t.hodnota),
+      kick(`/livestreams?language=${JAZYK}&limit=100&sort=started_at`, t.hodnota).catch(() => ({ data: [] })),
+    ]);
+    surove = [...(a?.data || []), ...(b?.data || [])];
+  }
+  const vid = new Set();
+  return surove.map(normalizujKick).filter((s) => s.slug && s.broadcaster_user_id && !vid.has(s.broadcaster_user_id) && vid.add(s.broadcaster_user_id)).map((s) => ({
     id: "k" + s.broadcaster_user_id, platforma: "kick", login: String(s.slug).toLowerCase(), jmeno: s.slug, profilovka: https(s.profile_picture) || null,
     zive_divaci: s.viewer_count || 0, zive_hra: s.category?.name || "", zive_titulek: String(s.stream_title || "").slice(0, 300),
     zive_zacatek: s.started_at || null, zive_nahled: https(s.thumbnail) || "",
