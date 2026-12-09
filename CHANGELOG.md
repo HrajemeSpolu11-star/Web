@@ -8,6 +8,10 @@
 
 ---
 
+## 2026-12-09 – Oprava: zastaralé živé streamy v kartě otevřené delší dobu
+- Karta webu otevřená přes noc ukazovala včerejší počet živých (794 místo 171) a „Živě“ u streamerů, kteří už skončili: na pozadí se data neobnovují a stránky Streameři se po obnovení nepřekreslovaly. Teď se po návratu do karty (po víc než 2 min) živá data načtou hned a stránky sekce Streameři se překreslí.
+- Štítek „Živě“ v žebříčku a seznamech streamerů bere stav z čerstvého seznamu `/api/zive` (2 min) místo z databáze (platnost až 40 min).
+
 ## 2026-12-08 – Oprava: web ukazoval jen část živých streamů
 - Živý seznam (`/api/zive`, přímo z Twitche a Kicku) měl pevné stropy: Twitch 3 stránky (max. 300), Kick jen V1 s limitem 100. Sběr na pozadí přitom ve stejnou chvíli našel 346 + 254 streamů. Teď Twitch až 6 stránek (600) a Kick stejně jako sběr přes Livestreams V2 (až 1 000 na stránku, záloha V1 nejsledovanější + nejnovější, bez duplicit).
 - Bez zápisů do D1; navíc jen pár požadavků na Twitch/Kick jednou za 2 min (mezipaměť).

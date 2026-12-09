@@ -2286,7 +2286,16 @@
     if (razeni === "hra") return [(s.hodin || 0) + " h", "v této hře"];
     return [s.sledujici == null ? "–" : num(s.sledujici), "sledujících"];
   }
+  // Živý stav ze seznamu /api/zive (obnovuje se po 2 min přímo z Twitche a Kicku) má přednost před údajem z databáze,
+  // který platí až 40 min – jinak by u streamera, který skončil, chvíli dál svítilo „Živě“ (2026-12-09).
+  function zivyStav(s) {
+    if (!state.zive?.nacteno) return s;
+    if (!state.zive._mapa) state.zive._mapa = new Map(state.zive.streamy.map((z) => [klicS(z), z]));
+    const z = state.zive._mapa.get(klicS(s));
+    return { ...s, zive: !!z, hra: z ? z.hra : null };
+  }
   function radekStreamera(s, i, razeni = "sledujici") {
+    s = zivyStav(s);
     const [h, popis] = hodnota(s, razeni);
     return `<a class="srow" href="${esc(profilUrl(s))}">
       ${i != null ? `<span class="rank">${i + 1}</span>` : ""}${av(s)}
@@ -4186,6 +4195,16 @@
     }, 25000);
     // Živé streamy se obnovují každé 2 minuty (jen pokud je stránka vidět).
     let obnovaZive = false;
+    // Návrat do karty po delší době (2026-12-09): karta otevřená přes noc ukazovala včerejší živé streamy (794 místo 171),
+    // protože na pozadí se neobnovuje. Po návratu se data načtou hned a stránky sekce Streameři se překreslí.
+    let skrytoOd = 0;
+    document.addEventListener("visibilitychange", async () => {
+      if (document.hidden) { skrytoOd = Date.now(); return; }
+      if (!skrytoOd || Date.now() - skrytoOd < 120000 || obnovaZive) return;
+      obnovaZive = true;
+      try { await nactiZive(); } finally { obnovaZive = false; }
+      if (/^\/(zive|streameri|zacinajici|hry|report|hitparada)(\/|$)/.test(location.pathname)) route();
+    });
     setInterval(async () => {
       if (document.hidden || obnovaZive) return;
       obnovaZive = true;
