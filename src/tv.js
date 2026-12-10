@@ -1,6 +1,6 @@
 // Režie Herní puls TV (2026-12-05): Michal z adminu řídí, co overlay v OBS ukazuje.
 // Stav je JEDEN řádek nastaveni.tv_rezie (JSON). Zapisuje se jen při kliknutí v adminu; overlay ho každých ~15 s jen čte.
-// Overlay nemůže nic měnit – GET /api/tv je veřejný a jen pro čtení, změny jdou přes /api/admin/tv (heslo).
+// Overlay nemůže nic měnit – čte /tv/rezie (jen s tajným klíčem TV, 2026-12-10: dřív veřejné /api/tv), změny jdou přes /api/admin/tv (heslo).
 
 import { pridejHlavicky } from "./ochrana.js";
 import { hlasTv, kanalStav } from "./hlas.js";
@@ -25,9 +25,24 @@ export async function apiTv(env) {
 }
 
 // Admin: jedna akce na požadavek. Vrací nový stav.
+// 2026-12-10 (audit): uložení je „porovnej a zapiš“ – zapíše se jen, když se stav mezitím nezměnil; jinak se znovu
+// načte a akce se použije znovu (max. 5×). Dřív dvě rychlé změny (pauza + pruh) jedna druhou přepsaly.
 export async function adminTv(env, b) {
   const db = env.DB;
-  const s = await nactiRezii(db);
+  await db.prepare("INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES (?, ?, NULL) ON CONFLICT(klic) DO NOTHING").bind(KLIC, JSON.stringify(VYCHOZI)).run();
+  for (let pokus = 0; pokus < 5; pokus++) {
+    const radek = await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = ?").bind(KLIC).first();
+    const puvodni = radek?.hodnota ?? "";
+    let ulozeno = {};
+    try { ulozeno = JSON.parse(puvodni || "{}"); } catch { /* poškozený záznam */ }
+    const s = upravRezii({ ...VYCHOZI, ...ulozeno }, b);
+    if (s.chyba) return s;
+    const z = await db.prepare("UPDATE nastaveni SET hodnota = ? WHERE klic = ? AND hodnota = ?").bind(JSON.stringify(s), KLIC, puvodni).run();
+    if (z.meta?.changes) return s;
+  }
+  return { chyba: "Režii právě mění někdo jiný – zkus to znovu." };
+}
+function upravRezii(s, b) {
   const a = String(b?.akce || "");
   const klic = txt(b?.klic, 140);
   if (a === "pauza") s.pauza = !!b.zapnout;
@@ -46,8 +61,6 @@ export async function adminTv(env, b) {
   else if (a === "vychozi") Object.assign(s, VYCHOZI, { dalsi: s.dalsi });
   else return { chyba: "Neznámá akce" };
   s.zmeneno = Date.now();
-  await db.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES (?, ?, NULL)
-    ON CONFLICT(klic) DO UPDATE SET hodnota = excluded.hodnota`).bind(KLIC, JSON.stringify(s)).run();
   return s;
 }
 
@@ -63,9 +76,15 @@ export async function tvKlic(db, nove = false) {
     if (/^[0-9a-f]{32}$/.test(r?.hodnota || "")) return r.hodnota;
   }
   const k = nahodny();
-  await db.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES ('tv_klic', ?, NULL)
-    ON CONFLICT(klic) DO UPDATE SET hodnota = excluded.hodnota`).bind(k).run();
-  return k;
+  if (nove) {
+    await db.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES ('tv_klic', ?, NULL)
+      ON CONFLICT(klic) DO UPDATE SET hodnota = excluded.hodnota`).bind(k).run();
+    return k;
+  }
+  // První vytvoření (2026-12-10, audit): při souběhu vyhraje jen jeden klíč a všichni dostanou ten uložený.
+  await db.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES ('tv_klic', ?, NULL) ON CONFLICT(klic) DO NOTHING`).bind(k).run();
+  const r = await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'tv_klic'").first();
+  return r?.hodnota || k;
 }
 const stejne = (a, b) => { if (a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
 const cookie = (request) => (/(?:^|;\s*)hp_tv=([0-9a-f]{32})/.exec(request.headers.get("Cookie") || "") || [])[1] || "";
@@ -81,6 +100,11 @@ export async function tvStranka(request, env) {
     return new Response(nf.body, { status: 404, headers: h });
   }
   if (url.pathname === "/tv/hlas") return hlasTv(request, env);
+  // Stav režie pro overlay – jen s klíčem TV (2026-12-10, audit: dřív veřejně na /api/tv).
+  if (url.pathname === "/tv/rezie") {
+    const t = await apiTv(env);
+    return new Response(JSON.stringify(t || { chyba: "Režie je dočasně nedostupná." }), { status: t ? 200 : 503, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  }
   // Vysílá kanál? (pro hlas z prohlížeče – mluví jen při streamu; Twitch max. 1× za minutu, mezipaměť)
   if (url.pathname === "/tv/zive") return new Response(JSON.stringify(await kanalStav(env)), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }); // hlas Pulse – jen se stejným klíčem jako TV
   if (url.pathname === "/tv") return Response.redirect(`${url.origin}/tv/${url.search}`, 302);

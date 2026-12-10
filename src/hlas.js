@@ -10,7 +10,9 @@ import { token, helix } from "./twitch.js";
 const HLAS = "cs-CZ-AntoninNeural";
 const escXml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
 const mesic = () => new Date().toISOString().slice(0, 7);
-const ticho = (duvod) => new Response(null, { status: 204, headers: { "X-Hlas": duvod, "Cache-Control": "no-store" } });
+// Hlavička HTTP smí mít jen znaky do U+00FF – „ě“, „č“… by odpověď shodily (2026-12-10, audit). Proto zakódovat.
+const hl = (t) => encodeURIComponent(t);
+const ticho = (duvod) => new Response(null, { status: 204, headers: { "X-Hlas": hl(duvod), "Cache-Control": "no-store" } });
 
 // Vysílá kanál právě teď? (Twitch Helix, výsledek 60 s v mezipaměti datacentra)
 // Stav kanálu (2026-12-07): vysílá? + počet diváků – obojí z jednoho dotazu na Twitch, mezipaměť 60 s.
@@ -50,10 +52,17 @@ export async function hlasTv(request, env) {
   const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${HLAS}|${text}`)))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const c = caches.default, klic = new Request(`https://mezipamet.local/tv-hlas/${hash}.mp3`);
   const hit = await c.match(klic).catch(() => null);
-  if (hit) return new Response(hit.body, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store", "X-Hlas": "z mezipaměti" } });
+  if (hit) return new Response(hit.body, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store", "X-Hlas": hl("z mezipaměti") } });
 
-  const { znaku, limit } = await spotrebaHlasu(env);
-  if (znaku + text.length > limit) return ticho("měsíční limit znaků");
+  // Rezervace znaků PŘED voláním Azure, atomicky v jednom příkazu (2026-12-10, audit): dva souběžné požadavky už
+  // nemůžou oba projít kontrolou a překročit měsíční limit. Když Azure selže, rezervace se vrátí.
+  const { limit } = await spotrebaHlasu(env);
+  const kMes = `hlas_${mesic()}`;
+  await env.DB.prepare("INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES (?, '0', ?) ON CONFLICT(klic) DO NOTHING").bind(kMes, Date.now() + 70 * 86400e3).run().catch(() => {});
+  const rez = await env.DB.prepare("UPDATE nastaveni SET hodnota = CAST(hodnota AS INTEGER) + ? WHERE klic = ? AND CAST(hodnota AS INTEGER) + ? <= ?")
+    .bind(text.length, kMes, text.length, limit).run().catch(() => null);
+  if (!rez?.meta?.changes) return ticho("měsíční limit znaků");
+  const vratit = () => env.DB.prepare("UPDATE nastaveni SET hodnota = MAX(0, CAST(hodnota AS INTEGER) - ?) WHERE klic = ?").bind(text.length, kMes).run().catch(() => {});
   const oblast = /^[a-z0-9]{3,30}$/.test(env.AZURE_SPEECH_REGION || "") ? env.AZURE_SPEECH_REGION : "westeurope";
   const ssml = `<speak version="1.0" xml:lang="cs-CZ"><voice name="${HLAS}"><prosody pitch="+6%" rate="+4%">${escXml(text)}</prosody></voice></speak>`;
   let r;
@@ -64,13 +73,10 @@ export async function hlasTv(request, env) {
         "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3", "User-Agent": "HerniPulsTV" },
       body: ssml, signal: AbortSignal.timeout(15000),
     });
-  } catch { return ticho("Azure neodpověděl"); }
-  if (!r.ok) return ticho(`Azure HTTP ${r.status}`);
+  } catch { await vratit(); return ticho("Azure neodpověděl"); }
+  if (!r.ok) { await vratit(); return ticho(`Azure HTTP ${r.status}`); }
   const zvuk = await r.arrayBuffer();
-  // 1 zápis do D1 na NOVOU větu (opakované jdou z mezipaměti).
-  await env.DB.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES (?, ?, ?)
-    ON CONFLICT(klic) DO UPDATE SET hodnota = CAST(nastaveni.hodnota AS INTEGER) + ?`)
-    .bind(`hlas_${mesic()}`, String(text.length), Date.now() + 70 * 86400e3, text.length).run().catch(() => {});
+  // Spotřeba už je započtená rezervací výše (1 zápis na NOVOU větu; opakované jdou z mezipaměti).
   await c.put(klic, new Response(zvuk, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "max-age=2592000" } })).catch(() => {});
-  return new Response(zvuk, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store", "X-Hlas": "nová věta" } });
+  return new Response(zvuk, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store", "X-Hlas": hl("nová věta") } });
 }

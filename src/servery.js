@@ -72,7 +72,10 @@ async function zjisti() {
     const d = await json(api);
     return { id, nazev, stranka, ...(typ === "riot" ? zRiotu(d) : zeStatuspage(d, filtr)) };
   }));
-  return { sluzby: casti.filter((c) => c.status === "fulfilled").map((c) => c.value), cas: new Date().toISOString() };
+  // Zdroj, který neodpověděl, z výsledku nemizí (2026-12-10, audit): dřív pak web hlásil „všechny služby běží“,
+  // i když stav některých vůbec neznal. Teď má stav „nezname“.
+  return { sluzby: casti.map((c, i) => c.status === "fulfilled" ? c.value
+    : { id: ZDROJE[i][0], nazev: ZDROJE[i][1], stranka: ZDROJE[i][4], stav: "nezname", komponenty: [], incidenty: [], udrzby: [] }), cas: new Date().toISOString() };
 }
 
 export async function apiServery(env) {

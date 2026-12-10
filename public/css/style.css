@@ -1582,7 +1582,7 @@ html.bez-posunu{overflow:hidden}
 .srv-karta h3{margin:0;font-size:16px}
 .srv-stav{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--card2)}
 .srv-stav i{width:8px;height:8px;border-radius:50%}
-.srv-ok i{background:#4fd88f}.srv-potize i{background:#ffc04d}.srv-vypadek i{background:#ff5c6c}.srv-udrzba i{background:#5cc8ff}
+.srv-ok i{background:#4fd88f}.srv-potize i{background:#ffc04d}.srv-vypadek i{background:#ff5c6c}.srv-udrzba i{background:#5cc8ff}.srv-nezname i{background:#8a86a6}
 .srv-vypadek{color:#ff8a95}.srv-potize{color:#ffd27a}
 .srv-inc,.srv-komp{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .srv-komp li{display:flex;justify-content:space-between;align-items:center;gap:8px}

@@ -14,10 +14,18 @@ const hodin = (divakoMinut) => Math.round((divakoMinut || 0) / 60);
 const zmenaPct = (ted, pred) => (pred > 0 ? Math.round(((ted - pred) / pred) * 100) : null);
 
 // Půlnoc daného dne v Praze jako UTC milisekundy (bere v úvahu letní/zimní čas).
+// 2026-12-10 (audit): posun se dřív bral z poledne, takže ve dny změny času (29. 3., 25. 10.) vyšla půlnoc o hodinu vedle.
+// Teď se posun zjistí přímo pro okamžik půlnoci (dvě iterace stačí).
+const FMT_PRAHA = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Prague", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+function posunPrahy(ms) {
+  const p = Object.fromEntries(FMT_PRAHA.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000;
+}
 function pulnocPraha(den) {
-  const poledneUtc = Date.parse(den + "T12:00:00Z");
-  const hodinaVPraze = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Prague", hour: "2-digit", hourCycle: "h23" }).format(new Date(poledneUtc)));
-  return Date.parse(den + "T00:00:00Z") - (hodinaVPraze - 12) * 3600e3;
+  const z = Date.parse(den + "T00:00:00Z");
+  let t = z - posunPrahy(z);
+  t = z - posunPrahy(t);
+  return t;
 }
 // Pondělí týdne, do kterého den patří, a ISO označení týdne (např. 2026-W48).
 function pondeli(den) {
@@ -36,7 +44,8 @@ function isoTyden(pondeliDen) {
 function pondeliZTydne(id) {
   const m = /^(\d{4})-W(\d{2})$/.exec(id || "");
   if (!m || +m[2] < 1 || +m[2] > 53) return null;
-  return new Date(+pondeliPrvnihoTydne(+m[1]) + (+m[2] - 1) * 7 * DEN).toISOString().slice(0, 10);
+  const den = new Date(+pondeliPrvnihoTydne(+m[1]) + (+m[2] - 1) * 7 * DEN).toISOString().slice(0, 10);
+  return isoTyden(den) === id ? den : null; // neexistující týden (např. 2025-W53) → null (2026-12-10, audit)
 }
 
 async function zacatekDat(db) {

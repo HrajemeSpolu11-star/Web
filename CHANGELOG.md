@@ -8,6 +8,16 @@
 
 ---
 
+## 2026-12-10 – Opravy podle auditu ChatGPT (ověřené v kódu)
+- **Cenový radar (`src/ceny.js`):** neznámá cena (`null`) se brala jako 0 Kč (`Number(null)`), hra pak vyšla jako „zdarma“ a historické minimum 0 Kč. Teď se neznámá cena ignoruje. Medián u sudého počtu = průměr dvou prostředních.
+- **Časové výpočty (`src/statistiky.js`):** pražská půlnoc ve dny změny času (29. 3., 25. 10.) vycházela o hodinu vedle – posun se bral z poledne. Neexistující ISO týdny (např. 2025-W53) se odmítnou.
+- **Režie TV (`src/tv.js`):** dvě rychlé změny (pauza + pruh) jedna druhou přepsaly – teď „porovnej a zapiš“ s opakováním. Stav režie už není veřejný: `/api/tv` zrušeno, overlay čte `/tv/rezie` (jen s klíčem TV). Klíč TV se při souběhu prvního vytvoření nevytvoří dvakrát.
+- **Hlas (`src/hlas.js`):** hlavička `X-Hlas` s diakritikou by shodila odpověď až po zaplacení věty u Azure – teď zakódovaná. Znaky se rezervují atomicky před voláním Azure (souběžné požadavky už nepřekročí měsíční limit), při chybě Azure se vrátí.
+- **Záloha AI (`src/ai.js`):** strop CF_AI_DENNE se rezervuje atomicky (`cf_rez`, každý pokus) – souběh ho nepřekročí a započítá se i volání s nečitelnou odpovědí.
+- **Stav serverů (`src/servery.js`, app, TV):** zdroj, který neodpověděl, už nezmizí – má stav „Stav neznámý“, a web pak nepíše „všechny služby běží“.
+- Admin: tělo požadavku `null`/číslo/pole → 400 místo 500. TV: zvukové uzly Azure se po dohrání odpojí.
+- Prověřeno a neopravováno: D03 (rezervace intervalů – vrácení je podmíněné, chyba to není), D02 (dvojí započtení rezervací jen dřívější zastavení veřejných zápisů – bezpečná strana), modularizace app.js a automatické testy (pravidla projektu).
+
 ## 2026-12-09 – Oprava: zastaralé živé streamy v kartě otevřené delší dobu
 - Karta webu otevřená přes noc ukazovala včerejší počet živých (794 místo 171) a „Živě“ u streamerů, kteří už skončili: na pozadí se data neobnovují a stránky Streameři se po obnovení nepřekreslovaly. Teď se po návratu do karty (po víc než 2 min) živá data načtou hned a stránky sekce Streameři se překreslí.
 - Štítek „Živě“ v žebříčku a seznamech streamerů bere stav z čerstvého seznamu `/api/zive` (2 min) místo z databáze (platnost až 40 min).

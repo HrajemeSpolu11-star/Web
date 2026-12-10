@@ -74,7 +74,7 @@ export async function adminApi(request, env, ctx, uzivatel) {
     const obs = async (nove = false) => `${url.origin}/tv/?klic=${await tvKlic(db, nove)}`;
     if (request.method === "GET") return json({ ...(await nactiRezii(db)), obs: await obs(), zajimavosti: (await nactiZajimavosti(db)).slice(0, 24), hlasStav: { ...(await spotrebaHlasu(env)), zive: await kanalZive(env) } });
     let b;
-    try { b = JSON.parse(await teloPozadavku(request, 4_000)); } catch { return json({ chyba: "Neplatná data" }, 400); }
+    try { b = JSON.parse(await teloPozadavku(request, 4_000)); } catch { return json({ chyba: "Neplatná data" }, 400); } if (!b || typeof b !== "object" || Array.isArray(b)) return json({ chyba: "Neplatná data" }, 400); // null, číslo, pole (2026-12-10, audit)
     if (b?.akce === "zajimavost") { const r = await skrytZajimavost(env, String(b.id || ""), !!b.skryt); return json({ ...r, zajimavosti: (await nactiZajimavosti(db)).slice(0, 24) }, r.chyba ? 400 : 200); }
     if (b?.akce === "zajimavostNova") { const r = await napisZajimavost(env).catch((e) => ({ stav: `chyba: ${String(e.message || e).slice(0, 120)}` })); return json({ ...r, zajimavosti: (await nactiZajimavosti(db)).slice(0, 24) }); }
     if (b?.akce === "novaAdresa") return json({ ...(await nactiRezii(db)), obs: await obs(true) });
@@ -112,7 +112,7 @@ export async function adminApi(request, env, ctx, uzivatel) {
   if (request.method === "POST" && ms) {
     await zajistiSchemaTwitch(db);
     let b;
-    try { b = JSON.parse(await teloPozadavku(request, 64_000)); } catch { return json({ chyba: "Neplatná nebo příliš velká data" }, 400); }
+    try { b = JSON.parse(await teloPozadavku(request, 64_000)); } catch { return json({ chyba: "Neplatná nebo příliš velká data" }, 400); } if (!b || typeof b !== "object" || Array.isArray(b)) return json({ chyba: "Neplatná data" }, 400); // null, číslo, pole (2026-12-10, audit)
     const odkazy = {};
     for (const k of SITE) {
       const v = String(b?.odkazy?.[k] || "").trim();
@@ -141,7 +141,7 @@ export async function adminApi(request, env, ctx, uzivatel) {
 
   if (request.method === "POST") {
     let b;
-    try { b = JSON.parse(await teloPozadavku(request, 256_000)); } catch { return json({ chyba: "Neplatná nebo příliš velká data" }, 400); }
+    try { b = JSON.parse(await teloPozadavku(request, 256_000)); } catch { return json({ chyba: "Neplatná nebo příliš velká data" }, 400); } if (!b || typeof b !== "object" || Array.isArray(b)) return json({ chyba: "Neplatná data" }, 400); // null, číslo, pole (2026-12-10, audit)
     const ted = Date.now();
 
     // Uložení / vytvoření článku z editoru.

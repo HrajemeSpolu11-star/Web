@@ -1,6 +1,6 @@
 // Herní puls TV – overlay pro OBS (2026-12-04). Jen čte veřejná data webu (/api/...), nic nezapisuje.
 // Bloky se střídají: zprávy dne → zdarma → slevy → vychází → aktualizace → esport. Puls u každé karty „mluví“ (bublina).
-// Režie (2026-12-05): každých 15 s si čte /api/tv (pauza, skryté položky, vypnuté bloky, schvalování, „Puls řekne“, pruh,
+// Režie (2026-12-05): každých 15 s si čte /tv/rezie (dřív /api/tv) (pauza, skryté položky, vypnuté bloky, schvalování, „Puls řekne“, pruh,
 // připnutí, další blok) a každé 2 min hlídá mimořádné věci (nová hra zdarma, výpadek serveru, nový článek webu) – ty pustí hned.
 // Stav fronty vystavuje jako window.HP_TV pro náhled v adminu (stejný web, jen čtení).
 // Text z API se vkládá jen přes textContent (žádné innerHTML), obrázky jen https.
@@ -93,7 +93,8 @@
   // Čekání, které jde přerušit z režie (další blok, „Puls řekne“, pauza).
   const cekej = (ms) => new Promise((res) => { const t = setTimeout(hotovo, ms); function hotovo() { clearTimeout(t); if (probudit === hotovo) probudit = null; res(); } probudit = hotovo; });
   async function nactiRezii() {
-    const r = await api("tv");
+    // Režie z /tv/rezie – jen s klíčem TV (cookie hp_tv), ne veřejně (2026-12-10).
+    let r = null; try { const o = await fetch("/tv/rezie", { cache: "no-store" }); r = o.ok ? await o.json() : null; } catch { /* nechá poslední stav */ }
     if (!r || typeof r !== "object") return;
     const bylaPauza = rezie.pauza;
     rezie = { ...rezie, ...r, vypnute: r.vypnute || [], skryte: r.skryte || [], schvalene: r.schvalene || [] };
@@ -233,7 +234,7 @@
     if (vyr.length) bloky.push({ nazev: "Dnes v historii her", uvod: R("u-his", ["Malý výlet do historie her!", "Pamatujete si to? Dnes je herní výročí.", "Trochu nostalgie nikdy neuškodí. Dnes před lety vyšlo…"]), karty: vyr });
     // Blok „Čeští rekordmani“ (speedrun) vyřazen z TV – přání Michala 6. 12. 2026.
     // Stav serverů – jen když něco nejde, jinak krátké „vše běží“
-    const problem = (servery?.sluzby || []).filter((x) => x.stav !== "ok");
+    const problem = (servery?.sluzby || []).filter((x) => x.stav !== "ok" && x.stav !== "nezname");
     if (servery?.sluzby?.length) bloky.push({ nazev: "Stav serverů", uvod: problem.length ? R("u-srvp", ["Pozor, některé služby hlásí potíže.", "Hlášení z frontové linie: pár serverů zlobí."]) : R("u-srv", ["A na závěr: jak jsou na tom servery her?", "Rychlá kontrola serverů, ať víte, jestli můžete hrát."]),
       karty: problem.length ? problem.slice(0, 3).map((x) => ({ stitek: x.stav === "vypadek" ? "Výpadek" : x.stav === "udrzba" ? "Údržba" : "Potíže", druh: "sleva", nadpis: x.nazev,
         text: x.incidenty?.[0]?.nazev || "", meta: ["podle oficiální stavové stránky"], rec: `${x.nazev.replace(/\s*\(.*\)$/, "")} hlásí ${x.stav === "vypadek" ? "výpadek" : "potíže"}.`,
@@ -270,7 +271,7 @@
     if (zap.length) P.push({ klic: "esport", ikona: "🏆", nadpis: "Čeští v esportu", radky: zap.map((z) => { const t = z.tymy || [];
       return { obr: https(t.find((x) => x.nas)?.logo), jm: `${t[0]?.nazev || "?"} vs. ${t[1]?.nazev || "?"}`, male: z.hra || "",
         hod: z.stav === "running" ? "živě" : z.zacatek ? new Date(z.zacatek).toLocaleString("cs-CZ", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "" }; }), max: 3 });
-    const sv = servery?.sluzby || [], prob = sv.filter((x) => x.stav !== "ok");
+    const sv = servery?.sluzby || [], prob = sv.filter((x) => x.stav !== "ok" && x.stav !== "nezname");
     if (sv.length) P.push({ klic: "servery", ikona: "🖥️", nadpis: "Herní servery", velke: prob.length ? `${prob.length} s potížemi` : "Vše běží", male: `sledujeme ${sv.length} služeb`,
       radky: prob.slice(0, 3).map((x) => ({ jm: x.nazev.replace(/\s*\(.*\)$/, ""), hod: x.stav === "vypadek" ? "výpadek" : "potíže" })), max: 3 });
     panely = P;
@@ -398,6 +399,9 @@
       if (audioKontext.state !== "running") { audioKontext.resume().catch(() => {}); return; }
       const zdroj = audioKontext.createMediaElementSource(z), an = audioKontext.createAnalyser();
       an.fftSize = 512; zdroj.connect(an); an.connect(audioKontext.destination);
+      // Po dohrání odpojit (2026-12-10, audit): jinak by se při dlouhém vysílání hromadily nepoužité zvukové uzly.
+      const uvolni = () => { try { zdroj.disconnect(); an.disconnect(); } catch { /* už odpojeno */ } if (pusa.analyzator === an) pusa.analyzator = null; };
+      for (const ev of ["ended", "error", "pause"]) z.addEventListener(ev, uvolni, { once: true });
       pusa.analyzator = an; pusa.data = new Uint8Array(an.fftSize);
     } catch { pusa.analyzator = null; }
   }

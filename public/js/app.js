@@ -1822,7 +1822,7 @@
   }
 
   // Serverový radar – stav z oficiálních stavových stránek
-  const STAV_SRV = { ok: ["V pořádku", "srv-ok"], potize: ["Potíže", "srv-potize"], vypadek: ["Výpadek", "srv-vypadek"], udrzba: ["Údržba", "srv-udrzba"] };
+  const STAV_SRV = { ok: ["V pořádku", "srv-ok"], potize: ["Potíže", "srv-potize"], vypadek: ["Výpadek", "srv-vypadek"], udrzba: ["Údržba", "srv-udrzba"], nezname: ["Stav neznámý", "srv-nezname"] };
   const stitekSrv = (st) => `<span class="srv-stav ${STAV_SRV[st]?.[1] || "srv-ok"}"><i aria-hidden="true"></i>${STAV_SRV[st]?.[0] || "V pořádku"}</span>`;
   async function strankaServery() {
     nastavTitulek("Stav serverů");
@@ -1830,11 +1830,14 @@
     let d;
     try { d = await nacti("servery"); } catch { d = null; }
     if (location.pathname.replace(/\/+$/, "") !== "/servery") return;
-    const sl = Array.isArray(d?.sluzby) ? [...d.sluzby].sort((a, b) => ({ vypadek: 0, potize: 1, udrzba: 2, ok: 3 }[a.stav] ?? 3) - ({ vypadek: 0, potize: 1, udrzba: 2, ok: 3 }[b.stav] ?? 3)) : [];
-    const problem = sl.filter((x) => x.stav !== "ok");
+    const PORADI = { vypadek: 0, potize: 1, udrzba: 2, nezname: 3, ok: 4 };
+    const sl = Array.isArray(d?.sluzby) ? [...d.sluzby].sort((a, b) => (PORADI[a.stav] ?? 4) - (PORADI[b.stav] ?? 4)) : [];
+    const problem = sl.filter((x) => x.stav !== "ok" && x.stav !== "nezname");
+    const nezname = sl.filter((x) => x.stav === "nezname"); // zdroj neodpověděl (2026-12-10)
     app.innerHTML = `${hubHry("servery", "Stav serverů", "Je výpadek, nebo je to u mě? Stav přímo z oficiálních stavových stránek her a služeb.")}
       <p class="srv-souhrn ${problem.length ? "srv-souhrn-pozor" : ""}">${!sl.length ? "Stav se teď nepodařilo načíst. Zkus to za chvíli." : problem.length
-        ? `Problém hlásí: ${esc(problem.map((x) => x.nazev).join(", "))}.` : "Všechny sledované služby hlásí, že běží bez potíží."}</p>
+        ? `Problém hlásí: ${esc(problem.map((x) => x.nazev).join(", "))}.` : nezname.length ? "Ostatní služby hlásí, že běží bez potíží." : "Všechny sledované služby hlásí, že běží bez potíží."}${nezname.length
+        ? ` <span class="dim">Stav se teď nepodařilo zjistit u: ${esc(nezname.map((x) => x.nazev).join(", "))}.</span>` : ""}</p>
       <div class="srv-mriz">${sl.map((x) => `<section class="srv-karta">
         <header><h3>${esc(x.nazev)}</h3>${stitekSrv(x.stav)}</header>
         ${x.incidenty.length ? `<ul class="srv-inc">${x.incidenty.map((i) => `<li><b>${esc(i.nazev)}</b>${i.od ? ` <span class="dim">od ${esc(datumCasCz(i.od))}</span>` : ""}</li>`).join("")}</ul>` : ""}

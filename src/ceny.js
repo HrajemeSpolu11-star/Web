@@ -4,11 +4,14 @@
 
 const DEN = 86400e3;
 const msDne = (den) => Date.parse(den + "T12:00:00Z");
-const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor((s.length - 1) / 2)]; };
+// Medián: u sudého počtu průměr dvou prostředních (2026-12-10, audit – dřív spodní z nich).
+const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : Math.round(((s[m - 1] + s[m]) / 2) * 100) / 100; };
+// Neznámá cena (null/prázdná) NENÍ 0 Kč: Number(null) je 0, a radar pak hlásil „zdarma“ a minimum 0 Kč (2026-12-10, audit).
+const cislo = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
 
 // radky: [{ den: "YYYY-MM-DD", cena, sleva }] seřazené podle dne. ted: aktuální { cena, sleva, zdarma }.
 export function rozborCen(radky, ted = {}, cas = Date.now()) {
-  const r = (radky || []).filter((x) => x && x.den && Number.isFinite(Number(x.cena))).map((x) => ({ den: x.den, cena: Number(x.cena), sleva: Number(x.sleva) || 0 }));
+  const r = (radky || []).filter((x) => x && x.den && Number.isFinite(cislo(x.cena))).map((x) => ({ den: x.den, cena: cislo(x.cena), sleva: Number(x.sleva) || 0 }));
   if (!r.length) return null;
   const od = r[0].den;
   const dni = Math.max(0, Math.round((cas - msDne(od)) / DEN));
@@ -25,7 +28,7 @@ export function rozborCen(radky, ted = {}, cas = Date.now()) {
     } else akt = null;
     pred = x;
   }
-  const cena = Number.isFinite(Number(ted.cena)) ? Number(ted.cena) : r[r.length - 1].cena;
+  const cena = Number.isFinite(cislo(ted.cena)) ? cislo(ted.cena) : r[r.length - 1].cena;
   const sleva = Number(ted.sleva) || 0;
   const probiha = sleva > 0 && obdobi.length && obdobi[obdobi.length - 1].do === r[r.length - 1].den;
   const minula = probiha ? obdobi.slice(0, -1) : obdobi;
@@ -43,7 +46,7 @@ export function rozborCen(radky, ted = {}, cas = Date.now()) {
   else if (sleva > 0) vysledek.verdikt = { druh: "sleva" };
   else if (obdobi.length) vysledek.verdikt = { druh: "pockat" };
   else vysledek.verdikt = { druh: "bez" };
-  vysledek.poradce = nakupniPoradce(r, obdobi, { cena, sleva, puvodni: Number(ted.puvodni), zdarma: !!ted.zdarma }, vysledek, cas);
+  vysledek.poradce = nakupniPoradce(r, obdobi, { cena, sleva, puvodni: cislo(ted.puvodni), zdarma: !!ted.zdarma }, vysledek, cas);
   return vysledek;
 }
 

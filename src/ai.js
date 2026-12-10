@@ -20,14 +20,20 @@ async function zapisSpotrebu(env, pole, hlavicky) {
     await db.prepare(`UPDATE nastaveni SET hodnota = json_set(CASE WHEN json_valid(hodnota) THEN hodnota ELSE '{}' END, ${sety.join(", ")}) WHERE klic = ?`).bind(...hodnoty, klic).run();
   } catch (e) { console.warn("měření AI:", e.message); } // měření nesmí shodit psaní
 }
-async function zalohaVycerpana(env) {
+// Strop zálohy – atomická rezervace (2026-12-10, audit): jeden příkaz zvýší počítadlo pokusů cf_rez jen tehdy, když je
+// pod stropem. Dva souběžné požadavky tak strop nepřekročí a započítá se i volání, jehož odpověď nešla převést na JSON
+// (Cloudflare ho stejně účtuje). cf_poz dál počítá úspěšná volání (statistika v adminu).
+async function rezervujZalohu(env) {
   const strop = Number(env.CF_AI_DENNE) || 40;
   try {
-    const r = await env.DB.prepare("SELECT json_extract(hodnota, '$.cf_poz') AS n FROM nastaveni WHERE klic = ?").bind(klicAi()).first();
-    if ((Number(r?.n) || 0) < strop) return false;
+    const klic = klicAi();
+    await env.DB.prepare("INSERT OR IGNORE INTO nastaveni (klic, hodnota, plati_do) VALUES (?, '{}', ?)").bind(klic, Date.now() + 40 * 86400e3).run();
+    const r = await env.DB.prepare(`UPDATE nastaveni SET hodnota = json_set(CASE WHEN json_valid(hodnota) THEN hodnota ELSE '{}' END, '$.cf_rez',
+        COALESCE(json_extract(hodnota, '$.cf_rez'), 0) + 1) WHERE klic = ? AND COALESCE(json_extract(hodnota, '$.cf_rez'), 0) < ?`).bind(klic, strop).run();
+    if (r.meta?.changes) return true;
     await zapisSpotrebu(env, { cf_strop: 1 });
-    return true;
-  } catch { return false; }
+    return false;
+  } catch { return false; } // bez databáze raději bez zálohy (nic se nezaplatí)
 }
 const LEHKE_UCELY = new Set(["patche", "preklady"]);
 const ucelKlic = (u) => (/^[a-z]{1,20}$/.test(u || "") ? u : "jine");
@@ -133,7 +139,7 @@ export async function zeptejSe(env, messages, volby = {}) {
   // Strop zálohy (2026-12-04): na Workers Paid se Workers AI nad 10 000 neuronů/den účtuje a Cloudflare „spend limit“
   // Workers AI nezahrnuje. Proto nejvýš CF_AI_DENNE volání denně (výchozí 40 ≈ v rámci bezplatných neuronů).
   // bezZalohy (2026-12-05): články a jejich kontrola jen přes Groq – slabší záloha dělala chyby a falešné výtky.
-  if (env.AI && !volby.bezZalohy && !(await zalohaVycerpana(env))) {
+  if (env.AI && !volby.bezZalohy && (await rezervujZalohu(env))) {
     try {
       const r = await workersAi(env, messages, volby);
       const data = vytahniJson(r.text);
