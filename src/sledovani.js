@@ -55,7 +55,7 @@ export async function kontrolaSledovanych(env) {
     FROM sledovani s LEFT JOIN sledovani_hry h ON h.slug = s.slug GROUP BY s.slug ORDER BY COALESCE(h.posledni, 0), s.slug LIMIT 90`).all();
   if (!hry.length) return { her: 0, zprav: 0 };
   // Starý společný checkpoint je pouze migrační spodní hranice; dál se už neposouvá.
-  const beh = Number((await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'sledovani_beh'").first().catch(() => null))?.hodnota) || ted - 3600e3;
+  const beh = Number((await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'sledovani_beh'").first())?.hodnota) || ted - 3600e3;
   for (const h of hry) h.posledni = Math.max(h.posledni || 0, beh);
   const od = Math.min(...hry.map((h) => h.posledni));
   const steamIds = [...new Set(hry.map((h) => h.steam_id).filter(Boolean))];

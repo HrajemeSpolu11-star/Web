@@ -414,7 +414,7 @@
       if (!sub) return;
       const otisk = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sub.endpoint)))).map(b => b.toString(16).padStart(2, "0")).join("");
       const st = JSON.parse(localStorage.getItem("hp_sled_sync_v2") || "null");
-      const hotove = new Set(st?.otisk === otisk && Date.now() - st.cas < 864e5 && Array.isArray(st.hotove) ? st.hotove : []);
+      const hotove = new Set(st?.otisk === otisk && Date.now() - st.cas < 864e5 && Array.isArray(st.hotove) ? st.hotove.filter(slug => l.some(h => h.slug === slug)) : []);
       let retry = false, pocet = 0;
       const uloz = () => localStorage.setItem("hp_sled_sync_v2", JSON.stringify({ otisk, cas: st?.otisk === otisk && Date.now() - st.cas < 864e5 ? st.cas : Date.now(), hotove: [...hotove] }));
       for (const h of l.slice(0, 100)) {

@@ -44,15 +44,14 @@ async function smimNacist(db) {
   return Number(r?.hodnota || 0) <= 10;
 }
 
-// /api/wishlist?steam=<odkaz na profil | SteamID64 | vlastní adresa>[&druh=knihovna]
+// POST /api/wishlist { steam: <odkaz na profil | SteamID64 | vlastní adresa>, druh: "knihovna" nebo "" }
 // druh=knihovna: hry, které návštěvník vlastní (IPlayerService/GetOwnedGames – potřebuje Secret STEAM_API_KEY).
 // Bere se nejvýš 100 her: nejdřív ty hrané za poslední 2 týdny, pak podle celkového času.
 export async function apiWishlist(env, vstup, druh = "") {
   if (druh === "knihovna") return apiKnihovna(env, vstup);
   const db = env.DB;
   // Import může založit až 500 her a záznamů sledování. Rozpočet rezervujeme před DDL i zápisy.
-  // Pořadí (2026-12-06): nejdřív levné kontroly (limit za minutu, platný profil), teprve pak rezervace –
-  // odmítnuté požadavky si tak neberou rozpočet ostatním.
+  // Nejdřív levné kontroly a úspěšné načtení veřejného seznamu, teprve pak rezervace.
   if (!await smimNacist(db)) return { chyba: "Teď to zkouší moc lidí najednou. Zkus to za minutu.", status: 429 };
   const sid = await steamIdZVstupu(env, vstup).catch(() => null);
   if (!sid) return { chyba: "Tenhle Steam profil jsme nenašli. Vlož odkaz ve tvaru steamcommunity.com/id/jmeno nebo steamcommunity.com/profiles/číslo.", status: 404 };

@@ -75,7 +75,7 @@ async function vapidHlavicka(env, endpoint) {
 }
 
 // Odešle prázdný push. Vrací false, pokud odběr už neplatí (má se smazat).
-// Výsledek: "ok" = doručeno push službě, "neplatny" = odběr zanikl (404/410/403) → smazat,
+// Výsledek: "ok" = doručeno push službě, "neplatny" = odběr zanikl (404/410) → smazat,
 // "znovu" = dočasná chyba (síť, 429, 5xx…) → zpráva zůstane ve frontě a zkusí se v dalším běhu (max. 2 dny).
 async function posliPush(env, endpoint) {
   let r;
@@ -87,7 +87,7 @@ async function posliPush(env, endpoint) {
     });
   } catch (e) { console.warn("push síť:", e); return "znovu"; }
   if (r.ok) return "ok";
-  if (r.status === 404 || r.status === 410 || r.status === 403) return "neplatny";
+  if (r.status === 404 || r.status === 410) return "neplatny";
   console.warn("push HTTP", r.status);
   return "znovu";
 }
@@ -122,21 +122,21 @@ export async function odesliFrontu(env, max = 10) {
   await zajistiSchemaPush(db);
   // Nejstarší čekající zprávy první, ať odběr s opakovanou chybou neblokuje ostatní.
   // Odběr, kterému doručení selhalo, čeká s rostoucí prodlevou (15 min, 30 min, 1 h … max. 12 h) a neblokuje ostatní.
-  const ted = Date.now();
+  const ted = Date.now(), prosle = ted - 15 * 60e3;
   const { results } = await db.prepare(`SELECT o.id, o.endpoint, COALESCE(o.pokusy, 0) AS pokusy, MIN(z.id) AS prvni FROM push_zpravy z JOIN push_odbery o ON o.id = z.odber_id
-    WHERE z.odeslano = 0 AND COALESCE(o.dalsi_pokus, 0) <= ? GROUP BY o.id ORDER BY COALESCE(o.pokusy, 0), prvni LIMIT ?`).bind(ted, max).all();
+    WHERE z.odeslano <= ? AND COALESCE(o.dalsi_pokus, 0) <= ? GROUP BY o.id ORDER BY COALESCE(o.pokusy, 0), prvni LIMIT ?`).bind(prosle, ted, max).all();
   for (const o of results) {
-    const { results: zpravy } = await db.prepare("SELECT id FROM push_zpravy WHERE odber_id = ? AND odeslano = 0 ORDER BY id LIMIT ?").bind(o.id, ZPRAV_NA_PUSH).all();
+    const { results: zpravy } = await db.prepare("SELECT id FROM push_zpravy WHERE odber_id = ? AND odeslano <= ? ORDER BY id LIMIT ?").bind(o.id, prosle, ZPRAV_NA_PUSH).all();
     const ids = zpravy.map(z => z.id);
     if (!ids.length) continue;
     const ph = ids.map(() => "?").join(",");
     // Zprávy jsou připravené dřív, než dorazí signál do prohlížeče.
-    const claim = await db.prepare(`UPDATE push_zpravy SET odeslano = 1 WHERE odber_id = ? AND id IN (${ph}) AND odeslano = 0`).bind(o.id, ...ids).run();
+    const claim = await db.prepare(`UPDATE push_zpravy SET odeslano = ? WHERE odber_id = ? AND id IN (${ph}) AND odeslano <= ?`).bind(ted, o.id, ...ids, prosle).run();
     if (!claim.meta?.changes) continue;
     let vysledek;
     try { vysledek = await posliPush(env, o.endpoint); } catch (e) { console.warn("push:", e); vysledek = "znovu"; }
     if (vysledek === "znovu") {
-      await db.prepare(`UPDATE push_zpravy SET odeslano = 0 WHERE odber_id = ? AND id IN (${ph})`).bind(o.id, ...ids).run();
+      await db.prepare(`UPDATE push_zpravy SET odeslano = 0 WHERE odber_id = ? AND id IN (${ph}) AND odeslano = ?`).bind(o.id, ...ids, ted).run();
       await db.prepare("UPDATE push_odbery SET pokusy = ?, dalsi_pokus = ? WHERE id = ?")
         .bind(o.pokusy + 1, ted + Math.min(12 * 3600e3, 15 * 60e3 * 2 ** o.pokusy), o.id).run();
       continue;
@@ -228,10 +228,15 @@ export async function pushApi(request, env) {
     return json(v.chyba ? { chyba: v.chyba } : v, v.status || 200);
   }
   if (cesta === "/zpravy") {
-    // Vydáme jen zprávy, ke kterým už odešel push, nejstarší první, a smažeme přesně ty vydané.
-    const { results } = await db.prepare(`SELECT id, titulek, text, url FROM push_zpravy WHERE odber_id = ? AND odeslano = 1 ORDER BY id LIMIT ${ZPRAV_NA_PUSH}`).bind(id).all();
-    if (results.length) await db.prepare(`DELETE FROM push_zpravy WHERE odber_id = ? AND id IN (${results.map(() => "?").join(",")})`).bind(id, ...results.map((r) => r.id)).run();
+    // Nový SW potvrdí až zobrazené zprávy; starší klient zachová původní chování.
+    const { results } = await db.prepare(`SELECT id, titulek, text, url FROM push_zpravy WHERE odber_id = ? AND odeslano > 0 ORDER BY id LIMIT ${ZPRAV_NA_PUSH}`).bind(id).all();
+    if (b.potvrzeni !== true && results.length) await db.prepare(`DELETE FROM push_zpravy WHERE odber_id = ? AND id IN (${results.map(() => "?").join(",")})`).bind(id, ...results.map(r => r.id)).run();
     return json(results);
+  }
+  if (cesta === "/potvrdit") {
+    const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).filter(n => Number.isSafeInteger(n) && n > 0))].slice(0, ZPRAV_NA_PUSH);
+    if (ids.length) await db.prepare(`DELETE FROM push_zpravy WHERE odber_id = ? AND odeslano > 0 AND id IN (${ids.map(() => "?").join(",")})`).bind(id, ...ids).run();
+    return json({ ok: true });
   }
   return json({ chyba: "Nenalezeno" }, 404);
 }

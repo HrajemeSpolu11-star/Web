@@ -1,6 +1,6 @@
 // Service worker Herního pulsu: upozornění (živě, slevy) a stránka „Jsi offline“.
 // Data ani stránky se necachují – web vždy ukazuje aktuální čísla. Uložená je jen offline stránka a styly k ní.
-const OFFLINE = "hp-offline-v11"; // v11 (2026-12-04): bez předstažení překladů (200 kB) – stahují se jen při volbě SK/EN
+const OFFLINE = "hp-offline-v12"; // v11 (2026-12-04): bez předstažení překladů (200 kB) – stahují se jen při volbě SK/EN
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(OFFLINE).then((c) => c.addAll(["/offline.html", "/css/style.css", "/js/jazyk.js"])).catch(() => {}));
   self.skipWaiting();
@@ -18,11 +18,13 @@ self.addEventListener("fetch", (e) => {
 
 self.addEventListener("push", (e) => {
   e.waitUntil((async () => {
-    let zpravy = [];
+    let zpravy = [], endpoint = null;
+    const potvrzene = [];
     try {
       const sub = await self.registration.pushManager.getSubscription();
       if (sub) {
-        const r = await fetch("/api/push/zpravy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+        endpoint = sub.endpoint;
+        const r = await fetch("/api/push/zpravy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint, potvrzeni: true }) });
         if (r.ok) zpravy = await r.json();
       }
     } catch {}
@@ -34,6 +36,12 @@ self.addEventListener("push", (e) => {
       await self.registration.showNotification(String(z.titulek || "Herní puls").slice(0, 80), {
         body: String(z.text || "").slice(0, 140), tag: `hp-${z.id || Math.random()}`, data: { url }, icon: "/ikona-192.png", badge: "/ikona-192.png",
       });
+      if (Number.isSafeInteger(z.id)) potvrzene.push(z.id);
+    }
+    if (endpoint && potvrzene.length) {
+      // Neúspěšné potvrzení znamená nový pokus serveru, ne ztrátu zprávy.
+      await fetch("/api/push/potvrdit", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint, ids: potvrzene }) }).catch(() => {});
     }
   })());
 });

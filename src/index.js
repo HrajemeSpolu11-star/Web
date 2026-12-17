@@ -714,7 +714,7 @@ const aplikace = {
       }
       const cesta = url.pathname.slice("/api/push/".length);
       const odhad = zapisAnkety ? 2 : cesta === "odber" ? 3 :
-        cesta === "zrusit" ? 1024 : ["hlidat", "sledovat", "zpravy"].includes(cesta) ? 16 : 8;
+        cesta === "zrusit" ? 1024 : ["hlidat", "sledovat", "zpravy", "potvrdit"].includes(cesta) ? 16 : 8;
       if (!await rezervujVerejneZapisy(env.DB, odhad)) {
         return json({ chyba: "Denní rozpočet databáze je vyčerpaný. Zkus to zítra." }, 503, 0, { "Retry-After": "3600" });
       }
