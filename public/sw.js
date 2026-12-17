@@ -1,19 +1,25 @@
 // Service worker Herního pulsu: upozornění (živě, slevy) a stránka „Jsi offline“.
 // Data ani stránky se necachují – web vždy ukazuje aktuální čísla. Uložená je jen offline stránka a styly k ní.
-const OFFLINE = "hp-offline-v12"; // v11 (2026-12-04): bez předstažení překladů (200 kB) – stahují se jen při volbě SK/EN
-self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(OFFLINE).then((c) => c.addAll(["/offline.html", "/css/style.css", "/js/jazyk.js"])).catch(() => {}));
-  self.skipWaiting();
+const OFFLINE = "hp-offline-v13";
+const OFFLINE_ASSETY = ["/offline.html", "/css/style.css", "/css/zaklad.css", "/css/sekce.css", "/css/rozsireni.css", "/js/jazyk.js"];
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(OFFLINE).then(c => c.addAll(OFFLINE_ASSETY)).then(() => self.skipWaiting()));
 });
-self.addEventListener("activate", (e) => e.waitUntil((async () => {
-  // Mažou se jen naše starší mezipaměti (hp-offline-…), ne cizí.
-  for (const k of await caches.keys()) if (k !== OFFLINE && k.startsWith("hp-")) await caches.delete(k);
+self.addEventListener("activate", e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== OFFLINE && k.startsWith("hp-offline-")) await caches.delete(k);
   await self.clients.claim();
 })()));
-// Jen načtení stránky: když není síť, ukáže se offline stránka. Vše ostatní jde normálně na síť.
-self.addEventListener("fetch", (e) => {
-  if (e.request.mode !== "navigate") return;
-  e.respondWith(fetch(e.request).catch(async () => (await caches.match("/offline.html")) || Response.error()));
+// Živá data se necachují. Pouze nezbytné soubory offline stránky mají síťovou zálohu.
+self.addEventListener("fetch", e => {
+  if (e.request.method !== "GET") return;
+  if (e.request.mode === "navigate") {
+    e.respondWith(fetch(e.request).catch(async () => (await caches.match("/offline.html")) || Response.error()));
+    return;
+  }
+  const u = new URL(e.request.url);
+  if (u.origin === self.location.origin && OFFLINE_ASSETY.includes(u.pathname)) {
+    e.respondWith(fetch(e.request).catch(async () => (await caches.match(u.pathname)) || Response.error()));
+  }
 });
 
 self.addEventListener("push", (e) => {

@@ -1,0 +1,534 @@
+/* ===== 27. 11.: Databáze her (IGDB) ===== */
+.db-hledat{margin:0 0 6px}
+.db-hledat input{font-size:17px}
+@media(min-width:761px){.police-mriz.db-mriz{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+@media(max-width:760px){.police-mriz.db-mriz{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin-right:0;padding-right:0}}
+.db-hlava{display:flex;gap:22px;align-items:flex-end;margin:10px 0 6px}
+.db-obal{width:170px;aspect-ratio:3/4;object-fit:cover;border-radius:16px;flex:none;box-shadow:0 20px 50px -18px rgba(0,0,0,.8);border:1px solid var(--line);background:var(--card2);display:grid;place-items:center;font:800 48px var(--display)}
+.db-hlava h1{font:800 clamp(30px,5vw,52px)/1.02 var(--display);letter-spacing:-.03em;margin:0 0 8px;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.db-hlava .dim{margin:0 0 10px;font-size:16px}
+.db-plat{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:520px){.db-hlava{gap:14px}.db-obal{width:110px;border-radius:12px}}
+.db-popis{font-size:17px;line-height:1.65;margin:0;max-width:70ch;white-space:pre-line}
+.db-orig{margin-top:8px}.db-orig summary,.db-pribeh summary{cursor:pointer;color:var(--accent);font-weight:700}
+.db-orig p,.db-pribeh p{color:var(--muted);line-height:1.6;white-space:pre-line;max-width:70ch}
+.db-pribeh{margin:14px 0 0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px}
+.db-videa{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.db-videa a{position:relative;display:flex;flex-direction:column;gap:6px}
+.db-videa img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r-s);background:var(--card2)}
+.db-videa .gal-play{top:0;bottom:auto;height:52px;margin-top:calc((min(100%,1000px) * 0.5625 - 52px) / 2)}
+.db-videa b{font-size:14px}
+.db-hodn{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+.db-vydani dd{font-variant-numeric:tabular-nums}
+.hra-bok .fakta{grid-template-columns:1fr}
+.hra-bok .fakta dd{text-align:right}
+.db-o-hre{max-width:760px}
+
+/* Bohatá karta hry v databázi: statistiky ze všech zdrojů a odkaz na živé streamy. */
+.db-staty{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.db-stat{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.db-stat b{font:800 26px/1.1 var(--display)}
+.db-stat span{font-size:13px;color:var(--muted);line-height:1.35;flex:1}
+.db-stat .puvod{align-self:flex-start;margin-top:4px;font-size:11px}
+@media(max-width:520px){.db-staty{grid-template-columns:repeat(2,minmax(0,1fr))}.db-stat b{font-size:21px}}
+.db-zive{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:6px 12px;border-radius:999px;background:rgba(255,61,127,.15);border:1px solid rgba(255,61,127,.45);font-weight:700;font-size:14px}
+.db-zive .zivy-bod{width:9px;height:9px;border-radius:50%;background:var(--live);box-shadow:0 0 0 4px rgba(255,61,127,.2);animation:pulse 1.6s infinite}
+.db-stat .puvod{white-space:normal}
+.db-steam-odkaz{margin:8px 0 0;font-size:14px}.db-steam-odkaz a{color:var(--accent);font-weight:700}
+.serie li small{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:0 7px}
+.serie-cela{margin-top:8px}.serie-cela summary{cursor:pointer;color:var(--accent);font-weight:700;padding:6px 0}
+.clanek-hry{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0}
+.btn-db{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.sledovat{background:var(--card2);border:1px solid var(--line);color:var(--text);font:inherit;font-size:13px;font-weight:700;border-radius:999px;padding:6px 12px;cursor:pointer;margin-right:6px}
+.sledovat.on{background:rgba(255,192,77,.16);border-color:var(--accent);color:var(--accent)}
+.sledovat:disabled{opacity:.6}
+.moje-hry{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.mh-hra{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;color:inherit;text-decoration:none}
+.mh-hra:hover{border-color:var(--accent)}
+.mh-hra img,.mh-hra .obal-bez{width:48px;height:64px;object-fit:cover;border-radius:6px;flex:none}
+.mh-hra b{display:block;font-size:14px;margin-bottom:4px}
+.mh-cipy{display:flex;flex-wrap:wrap;gap:4px}
+.mh-cip{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
+.mh-zive{border-color:#ff4d6d;color:#ff7a90}
+.mh-sleva{border-color:var(--accent);color:var(--accent)}
+.db-chytre{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.db-chytre label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.db-chytre label>span{color:var(--muted);font-weight:700}
+.db-chytre input,.db-chytre select{font:inherit;font-size:14px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.db-veta input{width:100%}
+.db-filtry{margin-top:10px}
+.db-filtry summary{cursor:pointer;font-weight:700}
+.db-filtry-mriz{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:10px}
+.db-chytre-akce{display:flex;gap:8px;align-items:center;margin-top:12px}
+.db-chytre-akce button{font:inherit;font-weight:700;background:var(--accent);color:#1a1300;border:0;border-radius:999px;padding:8px 16px;cursor:pointer}
+.db-rozumim{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.db-vysl{display:flex;flex-direction:column;gap:4px;min-width:0}
+.db-proc{display:flex;flex-wrap:wrap;gap:3px}
+.db-proc span{font-size:11px;color:var(--muted);background:var(--card2);border-radius:6px;padding:1px 6px}
+.poradce{border:1px solid var(--line);border-left:4px solid var(--muted);background:var(--card);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13px}
+.poradce-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+.poradce-h span{color:var(--muted);font-weight:700}
+.poradce-h b{font-size:16px}
+.poradce ul{margin:4px 0 6px;padding-left:18px}
+.poradce li{margin:2px 0}
+.poradce-c{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:6px 0}
+.poradce-c div{background:var(--card2);border-radius:8px;padding:4px 8px}
+.poradce-c dt{font-size:11px;color:var(--muted)}
+.poradce-c dd{margin:0;font-weight:700}
+.pc-koupit{border-left-color:#3ddc84}.pc-koupit .poradce-h b{color:#3ddc84}
+.pc-dobra{border-left-color:var(--accent)}.pc-dobra .poradce-h b{color:var(--accent)}
+.pc-pockat{border-left-color:#ff8a5c}.pc-pockat .poradce-h b{color:#ff8a5c}
+.an-zanry{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.an-z{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.an-z-t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.an-z-t em{font-style:normal;font-weight:700;margin-left:6px}
+.an-z-t em.plus{color:#3ddc84}.an-z-t em.minus{color:#ff6b6b}
+/* Rozbalovací nabídka „Hry“ v hlavní liště */
+.tabs a.ma-menu span:not(.dot)::after{content:"";display:inline-block;width:6px;height:6px;margin-left:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-3px) rotate(45deg);opacity:.8}
+.tabs a.ma-menu[aria-expanded="true"] span:not(.dot)::after{transform:translateY(1px) rotate(-135deg)}
+.menu-hry{position:fixed;z-index:60;width:min(720px,calc(100vw - 16px));max-height:calc(100vh - 120px);overflow:auto;background:rgba(22,19,46,.98);
+  border:1px solid var(--line);border-radius:var(--r-l,20px);padding:12px;box-shadow:0 24px 60px rgba(0,0,0,.55);animation:mh-in .14s ease-out}
+@keyframes mh-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.mh-vse{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--card2);color:var(--text);margin-bottom:10px}
+.mh-vse .mh-ik{grid-row:span 2}
+.mh-vse span:last-child{font-size:12.5px;color:var(--muted)}
+.mh-vse:hover{outline:1px solid var(--accent)}
+.mh-skupiny{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+.mh-sk{--sk:#ffc04d;display:flex;flex-direction:column;gap:2px}
+.mh-sk-n{font-size:12px;font-weight:800;color:var(--sk);padding:4px 8px;border-left:3px solid var(--sk);margin-bottom:2px}
+.mh-sk a{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:10px;color:var(--text);font-weight:600;font-size:14px}
+.mh-sk a:hover,.mh-sk a:focus-visible,.mh-sk a.on{background:color-mix(in srgb,var(--sk) 16%,transparent)}
+.mh-ik{display:inline-flex;width:30px;height:30px;border-radius:9px;align-items:center;justify-content:center;background:color-mix(in srgb,var(--sk,#ffc04d) 85%,#000);color:#1a1300;flex:none}
+.mh-ik svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:760px){
+  .menu-hry{left:8px;right:8px;width:auto;top:auto;bottom:calc(84px + env(safe-area-inset-bottom));max-height:calc(100vh - 160px)}
+  .mh-skupiny{grid-template-columns:1fr 1fr}
+  .tabs a.ma-menu span:not(.dot)::after{display:none}
+}
+@media(prefers-reduced-motion:reduce){.menu-hry{animation:none}}
+.plat-rozpad{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:13.5px;font-weight:600}
+.plat-rozpad span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.plat-rozpad .pr-tw::before{background:var(--live)}
+.plat-rozpad .pr-ki::before{background:var(--kick)}
+/* Hitparáda */
+.hp-sloupce{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:900px){.hp-sloupce{grid-template-columns:1fr}}
+.hp-r{align-items:center}
+.hp-rank{font-weight:800}
+.hp-top1{color:#ffd36b}.hp-top2{color:#d9dcf5}.hp-top3{color:#e3a66b}
+.hp-posun{display:inline-flex;align-items:center;justify-content:center;min-width:38px;font-size:11px;font-weight:800;padding:2px 6px;border-radius:999px;background:var(--card2);color:var(--muted);flex:none}
+.hp-nahoru{color:#3ddc84;background:rgba(61,220,132,.12)}
+.hp-dolu{color:#ff6b6b;background:rgba(255,107,107,.12)}
+.hp-nova{color:#1a1300;background:var(--accent)}
+.hp-navrat{color:#5cc8ff;background:rgba(92,200,255,.14)}
+.hp-archiv{margin-top:8px}.hp-archiv summary{cursor:pointer;font-weight:700;color:var(--muted)}
+.hp-odznak{display:flex;gap:14px;align-items:center;margin:14px 0;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,transparent),var(--card))}
+.hp-odznak-c{flex:none;width:64px;height:64px;border-radius:16px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-size:26px;font-weight:800}
+.hp-odznak b{display:block}
+.hp-odznak span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.hp-odznak-a{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;font-weight:700}
+/* Měsíční zpráva */
+.zp-platformy{margin:10px 0 4px}
+.zp-pruh{display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--card2)}
+.zp-pruh i{display:block;height:100%}
+.zp-tw{background:var(--live)}.zp-ki{background:var(--kick)}
+.zp-platformy p{font-size:13.5px;margin-top:6px}
+/* Historie v Česku */
+.hcz-cipy{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.hcz-cipy span{font-size:12.5px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted)}
+.hcz-cipy b{color:var(--accent)}
+.hcz{display:flex;align-items:flex-end;gap:4px;height:170px;padding:6px 0;overflow-x:auto}
+.hcz-t{flex:1 0 16px;max-width:40px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+.hcz-t i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent2) 70%,transparent));min-height:2px}
+.hcz-poz{font-size:10px;font-weight:800;color:var(--accent);min-height:12px}
+.hcz-zn{display:flex;gap:2px;min-height:15px}
+.hcz-zn em,.source-note em.hcz-p,.source-note em.hcz-s{font-style:normal;font-size:10px;font-weight:800;border-radius:4px;padding:0 3px}
+.hcz-p{background:rgba(92,200,255,.2);color:#5cc8ff}
+.hcz-s{background:rgba(61,220,132,.2);color:#3ddc84}
+.hp-velikost{margin:4px 0 6px}
+.hp-vel-popis{font-size:12.5px;margin:4px 0 8px}
+/* Slevy: mřížka karet (bez vodorovného posuvníku) a kolečka streamerů, kteří hru právě hrají */
+.sk-mriz{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.sk-mriz.omezit>.sk-karta:nth-child(n+13){display:none}
+#m-slevy-zive.omezit>.sk-karta:nth-child(n+9),#m-cz.omezit>.sk-karta:nth-child(n+9){display:none}
+@media(max-width:520px){.sk-mriz{grid-template-columns:1fr 1fr;gap:10px}.sk-mriz-zdarma{grid-template-columns:1fr 1fr}}
+.sk-karta{display:flex;flex-direction:column;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.sk-karta:hover{border-color:var(--accent)}
+.sk-karta .hk{flex:1 1 auto;width:100%;border:0;border-radius:0;background:none}
+.sk-karta .hk:hover{transform:none}
+.sk-zive{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--live) 7%,transparent)}
+.sk-kolecka{display:flex;align-items:center}
+.sk-k{width:28px;height:28px;border-radius:50%;overflow:hidden;border:2px solid var(--card);margin-left:-8px;display:grid;place-items:center;background:var(--card2);font-size:12px;font-weight:800;color:var(--text);box-shadow:0 0 0 2px var(--live)}
+.sk-k.sk-kick{box-shadow:0 0 0 2px var(--kick)}
+.sk-k:first-child{margin-left:0}
+.sk-k img{width:100%;height:100%;object-fit:cover}
+.sk-k:hover,.sk-k:focus-visible{transform:translateY(-2px);z-index:1}
+.sk-vic{margin-left:4px;font-size:11px;font-weight:800;color:var(--muted)}
+.sk-txt{font-size:11.5px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:5px;min-width:0}
+.sk-tecka{width:7px;height:7px;border-radius:50%;background:var(--live);display:inline-block;flex:none}
+.sk-vse{margin-top:10px}
+#m-zdarma.omezit>.sk-karta:nth-child(n+9){display:none}
+.dr-karta{color:inherit;text-decoration:none}
+.dr-karta .hk-obr{aspect-ratio:16/9;position:relative;background:var(--card2)}
+.dr-karta .hk-obr img{width:100%;height:100%;object-fit:cover}
+.dr-karta .hk-t{padding:10px;display:flex;flex-direction:column;gap:3px}
+.dr-plat{font-size:12px;color:var(--muted)}
+
+/* Ceny v dalších obchodech (CheapShark) */
+.cs-list{display:flex;flex-direction:column;gap:6px}
+.cs-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:14px}
+.cs-r em{font-style:normal;color:#4fd88f;font-weight:700}
+.cs-over{margin:8px 0 0;font-size:13px;font-weight:600;color:#4fd88f}
+.cs-jinak{margin:8px 0 0;font-size:13px}
+.cs-row{min-height:0;padding:8px 12px}
+.cs-row .info p{margin:2px 0 0;font-size:12.5px}
+.cs-row .num b{color:#4fd88f}
+.cs-obr{width:64px;height:30px;object-fit:cover;border-radius:6px;flex:none}
+.cs-ok{color:#4fd88f;font-weight:600}
+
+/* Obal hry v hitparádě */
+.hp-obal{width:36px;height:48px;border-radius:6px;object-fit:cover;flex:none;background:var(--line)}
+.hp-obal-bez{display:inline-flex;align-items:center;justify-content:center;font:800 18px var(--display);color:var(--muted)}
+.domu-hp .srow{min-height:0;padding:8px 14px}
+
+/* Oficiální kanály živě */
+.ofi-mriz{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.ofi-k{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:6px}
+.ofi-k p{margin:0;font-size:14px}
+.ofi-k b{display:flex;align-items:center;gap:8px}
+.ofi-prehravac{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
+.ofi-prehravac img,.ofi-prehravac iframe{width:100%;height:100%;object-fit:cover;border:0;display:block}
+.ofi-play{position:absolute;left:10px;bottom:10px;border:0;border-radius:999px;padding:8px 14px;font:700 14px var(--font);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.ofi-pruh .akce-typ{display:inline-flex;align-items:center;gap:6px}
+
+/* Hitparáda na Domů – malé dlaždice s obalem */
+.hp-plakaty{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:6px}
+.hp-plakat{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--card2);border:1px solid var(--line);color:var(--text);min-width:0}
+.hp-plakat:hover{border-color:var(--accent)}
+.hp-pl-obr{flex:none;width:54px;height:72px;border-radius:8px;overflow:hidden;background:var(--card)}
+.hp-pl-img{width:100%;height:100%;object-fit:cover;display:flex;align-items:center;justify-content:center}
+.hp-pl-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hp-pl-hlava{display:flex;align-items:center;gap:6px}
+.hp-pl-rank{font:900 22px/1 var(--display);color:var(--muted)}
+.hp-pl-rank.hp-top1{color:#ffc04d}.hp-pl-rank.hp-top2{color:#e6e9f5}.hp-pl-rank.hp-top3{color:#ff9a5c}
+.hp-pl-hlava .hp-posun{min-width:0;font-size:10px;padding:1px 6px}
+.hp-plakat b{font-size:14px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hp-plakat .dim{font-size:12px}
+.hp-obal-bez{font:800 18px var(--display);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.hp-g0{background:linear-gradient(150deg,#6d3bd6,#2b1a63)}.hp-g1{background:linear-gradient(150deg,#d63b7a,#5a1a3d)}
+.hp-g2{background:linear-gradient(150deg,#2f8ad6,#18305f)}.hp-g3{background:linear-gradient(150deg,#1fae7a,#134a3a)}
+.hp-g4{background:linear-gradient(150deg,#e0862a,#5c2f12)}.hp-g5{background:linear-gradient(150deg,#8a8fa8,#2c2f45)}
+.hp-prazdny{visibility:hidden}
+.hp-mimo{margin:10px 0 0;font-size:13px}
+@media (max-width:1000px){ .hp-plakaty{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:720px){
+  .hp-plakaty{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+  .hp-plakat{flex:0 0 72%;scroll-snap-align:start}
+}
+
+/* Zvýrazněné zprávy (z dnešního ranního přehledu) */
+.card-dulezite{border-color:rgba(255,192,77,.55);box-shadow:0 0 0 1px rgba(255,192,77,.25),0 10px 30px rgba(255,192,77,.08)}
+.dul-stitek{display:inline-block;margin-bottom:6px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;color:#1a1033;background:#ffc04d}
+.ranni-nov{margin-top:14px}
+.ranni-nov .btn-maly{margin-top:4px}
+
+/* Serverový radar */
+.srv-souhrn{margin:4px 0 16px;padding:12px 16px;border-radius:12px;background:rgba(79,216,143,.1);border:1px solid rgba(79,216,143,.35);font-weight:600}
+.srv-souhrn-pozor{background:rgba(255,122,92,.1);border-color:rgba(255,122,92,.45)}
+.srv-mriz{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-bottom:22px}
+.srv-karta{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px}
+.srv-karta header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.srv-karta h3{margin:0;font-size:16px}
+.srv-stav{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--card2)}
+.srv-stav i{width:8px;height:8px;border-radius:50%}
+.srv-ok i{background:#4fd88f}.srv-potize i{background:#ffc04d}.srv-vypadek i{background:#ff5c6c}.srv-udrzba i{background:#5cc8ff}.srv-nezname i{background:#8a86a6}
+.srv-vypadek{color:#ff8a95}.srv-potize{color:#ffd27a}
+.srv-inc,.srv-komp{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.srv-komp li{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.srv-komp .srv-stav{font-size:11.5px;padding:2px 8px}
+.srv-odkaz{font-size:13px;margin-top:auto}
+.srv-odkazy{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.srv-pruh .akce-typ{color:#ff8a95}
+
+/* Lokalizační radar */
+.cz-zmena{display:block;margin-top:4px;font-size:12.5px;color:#4fd88f}
+
+/* Anketa týdne */
+.anketa-q{margin:2px 0 12px;font-size:18px}
+.anketa-moz{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.anketa-b{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:600 15px var(--font);text-align:left;cursor:pointer}
+.anketa-b:hover:not(:disabled){border-color:var(--accent)}
+.anketa-v{position:relative;display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);overflow:hidden}
+.anketa-v b,.anketa-v span:last-child{position:relative;z-index:1}
+.anketa-pruh{position:absolute;inset:0 auto 0 0;width:0;background:rgba(180,124,255,.25);transition:width .5s}
+.anketa-v.moje{border-color:var(--accent)}.anketa-v.moje .anketa-pruh{background:rgba(255,192,77,.28)}
+@media (prefers-reduced-motion:reduce){.anketa-pruh{transition:none}}
+
+/* 29. 11.: Karta pulsometru v bočním sloupci stránky hry – pevný sloupec pro číslo, žádné vnitřní posuvníky.
+   (Dřív se šířka sloupců počítala z dlouhých řádků a karta přetékala – text po jednom slově a dva posuvníky.) */
+.puls-blok>*{min-width:0}
+.puls-blok .puls-hlava,.puls-blok .ps-h,.puls-blok .source-note{overflow-wrap:anywhere}
+.puls-blok>.source-note{grid-column:1/-1}
+@media(max-width:520px){.puls-blok{grid-template-columns:76px minmax(0,1fr)}}
+
+/* ===== 29. 11.: Stránka článku – boky nejsou prázdné, článek je karta ===== */
+/* Pozadí: rozostřený obrázek zprávy (stejná třída jako u stránky hry), bez obrázku barevná záře v barvách zdroje.
+   Přes to jemný vzor herních symbolů (△ ○ ✕ □ a ovladač), který ke středu mizí, aby nerušil čtení. */
+.clanek-zare{position:fixed;inset:-20%;z-index:0;pointer-events:none;opacity:.35;filter:blur(90px)}
+.clanek-mriz{position:relative;z-index:1}
+.clanek-mriz::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.07;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 52 L48 20 L66 52 Z'/%3E%3Ccircle cx='160' cy='38' r='17'/%3E%3Cpath d='M38 150 l28 28 M66 150 l-28 28'/%3E%3Crect x='146' y='146' width='30' height='30' rx='4'/%3E%3Cpath d='M88 100 h44 a20 20 0 0 1 20 22 l-4 18 a10 10 0 0 1 -17 4 l-9 -10 h-24 l-9 10 a10 10 0 0 1 -17 -4 l-4 -18 a20 20 0 0 1 20 -22 z M100 112 v12 M94 118 h12'/%3E%3Ccircle cx='124' cy='114' r='2'/%3E%3Ccircle cx='130' cy='122' r='2'/%3E%3C/svg%3E");
+  background-size:220px 220px;
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 18%,transparent 34%,transparent 66%,#000 82%,#000 100%);
+  mask-image:linear-gradient(90deg,#000 0,#000 18%,transparent 34%,transparent 66%,#000 82%,#000 100%)}
+.clanek-karta{background:rgba(24,19,59,.82);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 22px 24px;
+  box-shadow:0 24px 60px rgba(0,0,0,.35);backdrop-filter:blur(6px)}
+.clanek-karta .back{display:inline-block;margin-bottom:4px}
+.clanek-karta .article-cover{position:relative;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.cl-zdroj-stitek{position:absolute;right:12px;bottom:12px;z-index:2;background:rgba(14,11,36,.8);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700}
+.clanek-karta h1{font-family:var(--display)}
+.clanek-karta .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--muted);font-size:14px}
+.cl-ai{background:var(--accent2);color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800}
+.clanek-karta .perex{border-left:4px solid var(--accent);padding-left:14px;margin:16px 0}
+.cl-panel{background:rgba(24,19,59,.82);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;backdrop-filter:blur(6px)}
+.cl-nadpis{font:700 18px/1.2 var(--display);margin:0 0 10px}
+.cl-info{margin:0;display:flex;flex-direction:column;gap:10px}
+.cl-info div{display:flex;flex-direction:column;gap:2px}
+.cl-info dt{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.cl-info dd{margin:0;font-weight:600;font-size:14px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.cl-sdilet{margin-top:14px;width:100%}
+.cl-dalsi{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.cl-dalsi a{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;border-radius:var(--r-s);padding:4px;transition:background .15s}
+.cl-dalsi a:hover,.cl-dalsi a:focus-visible{background:var(--card2)}
+.cl-dalsi b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.3}
+.cl-dalsi small{display:block;font-size:12px;margin-top:2px}
+.cl-obal{width:64px;height:48px;border-radius:10px;object-fit:cover;display:grid;place-items:center;font:800 22px var(--display);background:var(--card2)}
+.cl-vse{display:inline-block;margin-top:12px;color:var(--accent);font-weight:600}
+.clanek-bok{margin-top:18px}
+@media(min-width:1240px){
+  .clanek-mriz{display:grid;grid-template-columns:240px minmax(0,760px) 280px;gap:28px;justify-content:center;align-items:start;
+    grid-template-areas:"levy clanek pravy"}
+  .clanek-karta{grid-area:clanek;max-width:none;margin:0}
+  .clanek-levy{grid-area:levy}.clanek-pravy{grid-area:pravy}
+  .clanek-bok{margin-top:64px}
+}
+@media(max-width:520px){.clanek-karta{padding:12px 14px 18px;border-radius:var(--r)}}
+@media(prefers-reduced-transparency:reduce){.clanek-karta,.cl-panel{backdrop-filter:none;background:var(--card)}}
+.cl-sdilet{background:transparent;justify-content:center;cursor:pointer;font:inherit;font-weight:700}
+
+/* ===== 29. 11.: Jednotné vodorovné pásy – nikde viditelný posuvník; na počítači šipky ‹ › (vylepsiPasy() v app.js) ===== */
+.regal,.police,.galerie,.hp-plakaty,.radar-brzy-l,.rep-tydny,.srov-wrap,.hcz,.stories,.udalosti,.chips,.hub-tabs{scrollbar-width:none;-ms-overflow-style:none}
+.regal::-webkit-scrollbar,.police::-webkit-scrollbar,.galerie::-webkit-scrollbar,.hp-plakaty::-webkit-scrollbar,.radar-brzy-l::-webkit-scrollbar,
+.rep-tydny::-webkit-scrollbar,.srov-wrap::-webkit-scrollbar,.hcz::-webkit-scrollbar,.stories::-webkit-scrollbar,.udalosti::-webkit-scrollbar,
+.chips::-webkit-scrollbar,.hub-tabs::-webkit-scrollbar{display:none}
+.pas-obal{position:relative;min-width:0}
+.pas-sip{display:none;position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:40px;height:40px;border-radius:50%;
+  border:1px solid var(--line);background:rgba(14,11,36,.9);color:var(--text);font:700 24px/1 var(--font);place-items:center;cursor:pointer;
+  box-shadow:0 6px 18px rgba(0,0,0,.45);transition:background .15s,color .15s}
+.pas-sip:hover,.pas-sip:focus-visible{background:var(--accent);color:var(--accent-ink)}
+.pas-zpet{left:-8px}.pas-dal{right:-8px}
+@media(hover:hover) and (pointer:fine){.pas-obal.muze-zpet>.pas-zpet,.pas-obal.muze-dal>.pas-dal{display:grid}}
+/* Odkaz v kartách pulsometru a v podobných „tlumených“ textech má být vidět jako odkaz. */
+.puls-blok a,.source-note a{color:var(--accent)}
+
+/* ===== 29. 11.: Jednotné nadpisy sekcí na celém webu =====
+   Barevná svislá čárka je u všech nadpisů sekcí (dřív jen v některých částech webu) a drží se první řádky –
+   u dlouhého nadpisu už nezůstává osamocená nad textem. V úzkém bočním sloupci jsou nadpisy menší. */
+.section-title{position:relative;padding-left:14px}
+.section-title::before,.sekce .section-title::before,.report .section-title::before,.profile .section-title::before{
+  content:"";position:absolute;left:0;top:.16em;width:4px;height:.9em;border-radius:3px;background:linear-gradient(var(--accent),var(--accent2))}
+.hra-bok .section-title,.clanek-bok .section-title,.rep-sloupce .section-title{font-size:21px;margin-top:24px}
+/* Stránka hry bez údajů z obchodů: prázdný boční sloupec nezabírá místo, hlavní obsah jde přes celou šířku. */
+@media(min-width:1100px){.hra-mriz:not(:has(.hra-bok > *)){grid-template-columns:minmax(0,1fr)}.hra-mriz:not(:has(.hra-bok > *)) .hra-bok{display:none}.hra-mriz:not(:has(.hra-bok > *)) .hra-hlavni{grid-column:1}}
+/* Název webu v hlavičce se na mobilu nezalamuje na dva řádky. */
+.logo{white-space:nowrap;flex:none}
+@media(max-width:420px){.logo{font-size:17px;gap:6px}.logo .logo-ovladac{width:38px}.top > .ai-badge{font-size:11px;padding:3px 8px}.jazyky .jz{padding:4px 7px}}
+
+/* ===== 29. 11.: 3D naklonění za kurzorem u všech karet napříč webem (JS: KARTY v app.js) =====
+   :where() = nulová priorita – vlastní pozice a přechody jednotlivých karet mají přednost. */
+:where(.sk-karta,.pr-dl,.radar-r,.hp-plakat,.patch,.rec,.nastroj,.ranni-karta,.milnik,.cz-studio,.ch-hra,.srv-karta,.akce-k,.termin,.obal,.db-vysl,.gal-p,.db-stat,.cl-dalsi a,.ms-b){
+  position:relative;transition:transform .18s ease,box-shadow .18s ease}
+.tilt{will-change:transform}
+/* .stat a .hra-velka už ::after používají (proužek / ztmavení) – mají jen naklonění a stín, bez světelné skvrny (pravidlo .tilt výše). */
+
+/* ===== 29. 11.: Akce a odpočty – kompaktní karty (dřív obří obrázek 1200×630 a u akcí bez fotky pořád stejná grafika) ===== */
+.akce{grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.akce-k{display:grid;grid-template-columns:96px minmax(0,1fr);gap:0 16px;align-items:start;padding:14px 16px}
+.akce-k .akce-obr{margin:0;width:96px;height:96px;aspect-ratio:auto;border-radius:var(--r-s)}
+.akce-znak{width:96px;height:96px;border-radius:var(--r-s);display:grid;place-items:center;font:900 26px/1 var(--display);letter-spacing:-.02em;
+  background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.14),transparent 60%),linear-gradient(135deg,#3a2a8a,#1b1440);color:#cdb4ff;text-decoration:none}
+.akce-vyprodej .akce-znak{background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.14),transparent 60%),linear-gradient(135deg,#6b4a12,#2a1c0a);color:var(--accent)}
+.akce-festival .akce-znak,.akce-epic .akce-znak{background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.14),transparent 60%),linear-gradient(135deg,#1d5a3c,#0e2a1c);color:#7fe0a0}
+.akce-vystava .akce-znak{background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.14),transparent 60%),linear-gradient(135deg,#1d4a6a,#0c1f30);color:#8fd0ff}
+.akce-t{min-width:0}
+.akce-k h3{font-size:19px;margin:6px 0 2px}
+.akce-k .akce-cas{margin:4px 0}
+.akce-cas b{font-size:20px}
+@media(max-width:480px){.akce-k{grid-template-columns:64px minmax(0,1fr);gap:0 12px}.akce-k .akce-obr,.akce-znak{width:64px;height:64px;font-size:18px}}
+
+/* ===== 29. 11.: Kolečka „kdo to právě streamuje“ u karet napříč webem (doplnStreamery v app.js) ===== */
+.kdo-str{display:block}
+.kdo-str:empty{display:none}
+.kdo-str .sk-zive{border:1px solid color-mix(in srgb,var(--live) 30%,transparent);border-radius:999px;padding:4px 10px 4px 5px;margin-top:8px;display:inline-flex;max-width:100%}
+.kdo-str .sk-k{width:26px;height:26px;cursor:pointer}
+.kdo-str .sk-k:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.kdo-str .sk-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .kdo-str{margin-top:auto}
+.link-btn{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+
+/* ===== 29. 11. (audit + stres test): odolnost vůči extrémně dlouhým názvům =====
+   Dlouhé slovo bez mezer (název hry, streamera, studia) se zalomí, místo aby vytlačilo obsah z karty. */
+body{overflow-wrap:break-word}
+.chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+h1,h2,h3,.section-title{overflow-wrap:anywhere}
+/* Zabalené dlouhé poznámky k aktualizacím (sbalPatche v app.js) */
+.patch-detail{position:relative;overflow:hidden}
+.patch-detail.sbaleno::after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;pointer-events:none;background:linear-gradient(transparent,var(--card))}
+.patch-vic{margin:6px 0 4px;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:7px 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.patch-vic:hover,.patch-vic:focus-visible{border-color:var(--accent);color:var(--accent)}
+/* Jednotný okraj karet: všechny karty mají stejný tenký rámeček jako slevy, servery, akce a panely
+   (dřív ho některé měly a jiné ne). :where = barvy zvýraznění (např. důležitá zpráva) mají přednost. */
+:where(.card,.live-card,.milnik,.radar-r,.stat,.termin){border:1px solid var(--line)}
+
+/* ---------- Pruh „Právě teď“ (2026-12-03) ---------- */
+.pruh{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px 0 14px;background:linear-gradient(90deg,rgba(255,61,127,.14),rgba(155,92,255,.10) 40%,rgba(14,11,36,.6));border-bottom:1px solid var(--line);font-size:13.5px;overflow:hidden;position:relative;z-index:5}
+.pruh[hidden]{display:none}
+.pruh-stitek{flex:none;display:inline-flex;align-items:center;gap:7px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:11.5px;color:#fff}
+.pruh-stitek .zivy-bod{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--live);animation:pruh-blik 1.6s ease-in-out infinite}
+.pruh-okno{flex:1;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.pruh-pas{display:flex;width:max-content;animation:pruh-jede 60s linear infinite;will-change:transform}
+.pruh-kopie{display:contents}
+.pruh:hover .pruh-pas,.pruh:focus-within .pruh-pas,.pruh.stoji .pruh-pas{animation-play-state:paused}
+@keyframes pruh-jede{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes pruh-blik{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(255,61,127,.5)}50%{opacity:.75;box-shadow:0 0 0 5px rgba(255,61,127,0)}}
+.pruh-p{display:inline-flex;align-items:center;gap:6px;padding:0 20px 0 0;white-space:nowrap;color:var(--muted);text-decoration:none;line-height:38px}
+.pruh-p b{color:var(--text);font-weight:600}
+.pruh-p:hover>span:last-child,.pruh-p:focus-visible>span:last-child{color:var(--text);text-decoration:underline}
+.pruh-p::after{content:"";width:4px;height:4px;border-radius:50%;background:var(--line);margin-left:14px}
+.pruh-ik{font-size:14px}
+.pruh-st{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#fff;background:var(--live);border-radius:6px;padding:1px 6px;line-height:16px}
+.pruh-novy .pruh-st{animation:pruh-blik 1.6s ease-in-out infinite}
+.pruh-stop{flex:none;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font-size:11px;cursor:pointer;display:grid;place-items:center;padding:0}
+.pruh-stop:hover,.pruh-stop:focus-visible{color:var(--text);border-color:var(--accent2)}
+@media(max-width:640px){.pruh{height:34px;padding:0 6px 0 10px;font-size:12.5px;gap:8px}.pruh-p{line-height:34px}.pruh-stitek .pruh-stitek-t{display:none}}
+@media(prefers-reduced-motion:reduce){.pruh-pas{animation:none}.pruh-okno{overflow-x:auto;scrollbar-width:none}.pruh-okno::-webkit-scrollbar{display:none}.pruh-kopie{display:none}.pruh-stop{display:none}.pruh-stitek .zivy-bod,.pruh-novy .pruh-st{animation:none}}
+
+/* ---------- Barvy podle hry (2026-12-03) ---------- */
+.hra-pozadi-obal img{filter:blur(28px) saturate(1.3) brightness(.4);transform:scale(1.2)}
+.hra-pozadi-pohyb img{animation:hra-dych 38s ease-in-out infinite alternate}
+.hra-pozadi-obal.hra-pozadi-pohyb img{animation-name:hra-dych-obal}
+@keyframes hra-dych{from{transform:scale(1.04) translate(0,0)}to{transform:scale(1.12) translate(-1.5%,-1%)}}
+@keyframes hra-dych-obal{from{transform:scale(1.2) translate(0,0)}to{transform:scale(1.3) translate(-2%,-1.5%)}}
+.hra-barvy .section-title{color:color-mix(in srgb,var(--accent) 55%,var(--text))}
+.hra-barvy .hra-hero.s-obr{box-shadow:0 18px 60px -22px var(--accent2),0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
+.hra-barvy :where(.card,.stat,.obchod,.puls-blok){border-color:color-mix(in srgb,var(--accent) 24%,var(--line))}
+@media(prefers-reduced-motion:reduce){.hra-pozadi-pohyb img{animation:none}}
+.hra-barvy .hra-hero.s-obr{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 45%,#120d2c),color-mix(in srgb,var(--accent2) 14%,#0e0b24))!important} /* !important přebije barvu z názvu nastavenou přes JS */
+
+/* Pruh „Právě teď“ – profilovky streamerů (2026-12-04) */
+.pruh-av{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;background:var(--card2);box-shadow:0 0 0 1.5px var(--line)}
+.pruh-av-live{box-shadow:0 0 0 2px var(--live)}
+@media(max-width:640px){.pruh-av{width:20px;height:20px}}
+
+/* Akce: zrušené a neověřené termíny (2026-12-04) */
+.akce-zrusena{opacity:.72}
+.akce-zrusena h3{text-decoration:line-through;text-decoration-thickness:2px}
+.akce-zrus-stitek{color:#ff6b7a}
+.akce-varovani{margin:4px 0 8px;font-size:13px;color:#ffc04d;line-height:1.45}
+
+/* Achievementy a historie hráčů (2026-12-04) */
+.ach-dohrani{display:flex;gap:14px;align-items:center;margin:10px 0 4px;padding:14px 16px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.ach-dohrani>b{flex:none;font:800 34px/1 var(--display);color:var(--accent)}
+.ach-dohrani p{margin:0;font-size:15px}
+.ach-pasma{list-style:none;margin:6px 0 12px;padding:0;display:grid;gap:6px}
+.ach-pasma li{display:grid;grid-template-columns:minmax(120px,190px) 1fr 44px;gap:10px;align-items:center;font-size:14px}
+.ach-pasma li span{color:var(--muted)}
+.ach-pasma i{display:block;height:10px;border-radius:999px;background:var(--accent);width:2%}
+.ach-pasma b{text-align:right}
+.ach-sloupce{display:grid;gap:14px}
+@media(min-width:760px){.ach-sloupce{grid-template-columns:1fr 1fr}}
+.ach-sloupce h4{margin:4px 0 6px;font-size:15px}
+.ach-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ach-list li{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.ach-list img{width:36px;height:36px;border-radius:6px;flex:none}
+.ach-list div{flex:1;min-width:0;display:flex;flex-direction:column}
+.ach-list span{font-size:13px;color:var(--muted)}
+.ach-list em{font-style:normal;font-weight:700;white-space:nowrap}
+
+/* Čeští speedrunneři (2026-12-04) */
+.sr-list{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.sr-list.omezit>li:nth-child(n+31){display:none}
+.sr-r{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.sr-wr{border-color:#d9b44a}
+.sr-misto{flex:none;width:36px;text-align:center;font-weight:800;font-size:18px}
+.sr-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sr-t span{font-size:13.5px;color:var(--muted)}
+.sr-cas{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:13px}
+.sr-cas b{font-size:16px;font-variant-numeric:tabular-nums}
+
+/* Esport – české týmy (2026-12-04) */
+.es-mriz{display:grid;gap:10px}
+@media(min-width:760px){.es-mriz{grid-template-columns:1fr 1fr}}
+.es-k{padding:14px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.es-k p{margin:0}
+.es-zive{border-color:#ff4d6d}
+.es-hlava{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px}
+.es-zapas{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.es-tym{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:14px}
+.es-tym img,.es-bez{width:44px;height:44px;object-fit:contain;border-radius:8px}
+.es-bez{display:flex;align-items:center;justify-content:center;background:var(--card2);font-weight:800;font-size:13px}
+.es-nas b{color:var(--accent)}
+.es-vitez b::after{content:" ✓"}
+.es-skore{font:800 22px/1 var(--display);font-variant-numeric:tabular-nums}
+.es-vs{color:var(--muted);font-weight:700}
+
+/* Hlavní karty – varianta A (2026-12-04): 6 karet, každá s vlastním malým menu */
+.menu-karty{width:min(360px,calc(100vw - 16px))}
+.menu-karty .mh-sk{gap:2px}
+.menu-karty .mh-sk a{align-items:center}
+.mh-t{display:flex;flex-direction:column;min-width:0}
+.mh-t b{font-weight:700}
+.mh-t small{font-size:12px;color:var(--muted);font-weight:500}
+@media(max-width:760px){
+  .tabs:has(.ikona){grid-template-columns:repeat(6,1fr)}
+  .tabs:has(.ikona) a{font-size:10.5px;padding:7px 0}
+  .menu-karty{width:auto}
+}
+
+/* Dlaždice na Domů – varianta C (2026-12-04) */
+.dlazdice{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 4px}
+@media(max-width:760px){.dlazdice{grid-template-columns:repeat(2,1fr)}}
+.dlazdice a{--sk:#ffc04d;display:flex;gap:10px;align-items:center;padding:12px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);color:var(--text);min-height:64px}
+.dlazdice a:hover,.dlazdice a:focus-visible{border-color:var(--sk)}
+.dlazdice .mh-ik{background:color-mix(in srgb,var(--sk) 85%,#000)}
+.dl-t{display:flex;flex-direction:column;min-width:0}
+.dl-t b{font-size:14.5px}
+.dl-t span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu-karty[data-karta="hry"]{width:min(540px,calc(100vw - 16px))}
+.menu-karty[data-karta="hry"] .mh-sk{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+.dlazdice a.dl-pozor{border-color:#ff6b6b;background:color-mix(in srgb,#ff6b6b 12%,var(--card))}
+.dlazdice a.dl-pozor .dl-t span{color:#ffb3b3}
+/* Co dnes hrát: svislý obal jako všude jinde (2026-12-04) */
+.ch-hra img,.ch-bez{width:72px;height:auto;aspect-ratio:3/4;align-self:flex-start;border-radius:8px}
+
+/* Začínající streameři (2026-12-05) */
+.zac-hlava{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:14px 0 6px}
+.zac-hlava b{font:800 18px/1.2 var(--display)}
+.zac-hlava a{margin-left:auto;font-weight:700;color:var(--accent)}
+.stories-male .ring{transform:scale(.82)}
+.stories-male b{font-size:12.5px}
+.zac-uvod{max-width:760px;font-size:15.5px}
+.zac-popis{margin:-4px 0 8px;font-size:13.5px}
+.zac-tab{display:grid;gap:6px;margin-bottom:12px}
+.zac-r{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);color:var(--text);flex-wrap:wrap}
+.zac-r:hover,.zac-r:focus-visible{border-color:var(--accent)}
+.zac-p{width:28px;font-weight:800;color:var(--muted);text-align:right}
+.zac-r .avatar,.zac-r img{width:40px;height:40px}
+.zac-j{flex:1;min-width:140px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.zac-novy{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(79,216,143,.16);color:#8ff0bd}
+.zac-c{display:flex;flex-direction:column;min-width:96px;text-align:right}
+.zac-c b{font-variant-numeric:tabular-nums}
+.zac-c small{font-size:11.5px;color:var(--muted)}
+.zac-up b{color:#4fd88f}
+@media(max-width:760px){.zac-c{min-width:0;text-align:left}.zac-r{gap:8px 12px}}

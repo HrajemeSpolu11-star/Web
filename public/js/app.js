@@ -414,19 +414,8 @@
       const sub = reg && await reg.pushManager.getSubscription();
       if (!sub) return;
       const otisk = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sub.endpoint)))).map(b => b.toString(16).padStart(2, "0")).join("");
-      const st = JSON.parse(localStorage.getItem("hp_sled_sync_v2") || "null");
-      const hotove = new Set(st?.otisk === otisk && Date.now() - st.cas < 864e5 && Array.isArray(st.hotove) ? st.hotove.filter(slug => l.some(h => h.slug === slug)) : []);
-      let retry = false, pocet = 0;
-      const uloz = () => localStorage.setItem("hp_sled_sync_v2", JSON.stringify({ otisk, cas: st?.otisk === otisk && Date.now() - st.cas < 864e5 ? st.cas : Date.now(), hotove: [...hotove] }));
-      for (const h of l.slice(0, 100)) {
-        if (hotove.has(h.slug) || !sledovane().some(x => x.slug === h.slug)) continue;
-        if (!pushZapnuto()) return;
-        if (pocet++ >= 10) { retry = true; break; }
-        const r = await fetch("/api/push/sledovat", { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ endpoint: sub.endpoint, slug: h.slug, nazev: h.nazev, steam_id: h.steam_id }) });
-        if (!r.ok) { retry = r.status === 429 || r.status >= 500; break; }
-        hotove.add(h.slug); uloz();
-      }
+      const { synchronizujDavku } = await import("/js/sled-sync.js");
+      const retry = await synchronizujDavku({ l, sub, otisk, storage: localStorage, aktualni: sledovane, zapnuto: pushZapnuto, fetcher: fetch });
       if (retry) setTimeout(synchronizujSledovane, 65000);
     } catch { setTimeout(synchronizujSledovane, 65000); }
     finally { sledSyncBezi = false; }
