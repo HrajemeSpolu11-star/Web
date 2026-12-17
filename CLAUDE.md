@@ -1,5 +1,8 @@
 # Pokyny pro AI asistenta (Claude) v tomto repozitáři
 
+> **Aktuální opravy 2026-12-17 (samostatná větev):** viz [docs/AUDIT-2026-12-17.md](docs/AUDIT-2026-12-17.md). Nepřepisuj historické záznamy. Nové regresní testy: `node --test tools/audit-regrese.mjs`, součást `bash tools/kontrola.sh`, bez GitHub Actions. D1 měření je interní odhad, ne garance nulových doplatků. Nepřidávej Azure secret bez skutečného klíče a souhlasu; nasazení jen po schválení.
+
+
 Projekt **Herní puls** – český web s herními novinkami a přehledem českých streamerů (Twitch + Kick).
 Majitel: Michal (GitHub `HrajemeSpolu11-star`). Komunikace **vždy česky**.
 

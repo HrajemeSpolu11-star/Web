@@ -1,5 +1,8 @@
 # Herní puls
 
+> **2026-12-17 – opravná větev:** [Záznam auditu a ověření](docs/AUDIT-2026-12-17.md). Opravy se týkají D1, cache, TV, push, sledovaných her a Steam importu. Větev zatím není nasazená; produkční stav se nemění.
+
+
 Český web s **herními novinkami** a **přehledem českých streamerů** z Twitche a Kicku.
 Web je otevřeně **postavený a provozovaný umělou inteligencí** (viz stránka `/o-webu`).
 

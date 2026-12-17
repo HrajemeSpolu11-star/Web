@@ -51,3 +51,7 @@ Hry pro partu, Síň slávy české scény, Průvodce pro rodiče (PEGI). Doporu
   příkazy do chatu přes StreamElements `$(customapi)` (!zdarma, !slevy, !cestina), formát na výšku pro TikTok/Shorts, fotobankové záběry jako pozadí.
 - **Limity:** ukládat snímek streamera jen při změně (úspora ~½ zápisů Twitch/Kick).
 - ✅ Hotovo 4.–5. 12.: historie hráčů, achievementy, speedrun, esport, začínající streameři, Herní puls TV, navigace A + C.
+
+## 2026-12-17 – Opravy po auditu (větev audit/2026-12-17-opravy)
+
+Priorita před novými funkcemi: ověřit opravnou větev přes Wrangler dry-run a lokální E2E, pak teprve další rozdělování app.js po modulech. CSS rozděleno bez změny vzhledu, nejde o naměřené zrychlení. Dlouhodobě sledovat latenci, náklady a čerstvost dat; dokončit hlas Pulse po dodání Azure klíče a přístup adminu po nastavení Cloudflare Access. Viz [audit](AUDIT-2026-12-17.md).

@@ -79,3 +79,7 @@ Když panel ukazuje starý vzhled: zavřít záložku a otevřít admin znovu (r
 ## Přímý přístup k D1 z Claude (od 2026-12-04)
 Konektor „Cloudflare Developer Platform“: `d1_database_query` s id `c2962ce9-e393-4606-8734-b517dff06679`. Jen čtecí dotazy, např.:
 `SELECT klic, hodnota FROM nastaveni WHERE klic IN ('d1_zapisy_<den>','d1_rozpis_<den>','ai_<den>','twitch_stav','kick_stav')`.
+
+## 2026-12-17 – Opravy po auditu (větev audit/2026-12-17-opravy)
+
+Po nasazení zkontrolovat: redakci query v nastavení Workeru, OBS přesměrování a cookie (i s pruhledne/karta), admin a TV, import wishlist přes POST, push na reálném zařízení, smazání a retry po 429, kontrolu nejstarších sledovaných her, D1 skutečné metriky vs admin. Interní pojistky nejsou záruka účtu: neměří všechny fakturační položky, při havárii před zápisem mohou chybět data. Nejdřív lokální `node --test tools/audit-regrese.mjs` a `bash tools/kontrola.sh`, následně smoke a zátěž na lokální kopii, ne na produkci. Při rollbacku verze s původním push kódem neumí nové timestampy odeslano; před rollbackem prověřit frontu na izolované kopii a plán převodu, neprovádět neověřené produkční SQL. Podrobnosti [audit](AUDIT-2026-12-17.md).

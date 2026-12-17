@@ -1,5 +1,8 @@
 # Podklady pro nový chat (předání projektu)
 
+> **Nejnovější opravná větev 2026-12-17:** [AUDIT-2026-12-17.md](AUDIT-2026-12-17.md). Opravy 1–13 a 15–20 dle původního auditu jsou implementované nebo ošetřené v rozsahu popsaném v záznamu; Azure klíč chybí. Main a Cloudflare produkce se neměnily. Osm izolovaných mock scénářů prošlo, plný Node/Worker build a E2E nejsou potvrzené. Nenavazuj na staré GET wishlist, společný checkpoint ani staré počítadlo rezervací v nové větvi.
+
+
 Tento dokument vlož (nebo odkaž) na začátek nového chatu s AI. Obsahuje vše podstatné, aby se dalo
 navázat bez čtení celé historie. **Aktualizuj ho, když se změní stav nebo rozhodnutí.**
 

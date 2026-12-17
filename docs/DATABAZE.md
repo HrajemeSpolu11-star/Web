@@ -86,3 +86,7 @@ Twitch ID hry (z /streams), páruje klipy ke hře.
 - **`ranni`** (`src/ranni.js`) – ranní přehled po dnech: `den`, `data` (JSON).
 - **`sledovani`** (`src/sledovani.js`) – „Sledovat hru“: `odber_id` (push odběr), `slug`, `nazev`, `steam_id`. **`sledovani_hry`** – stav sledovaných her: `posledni`, `sleva`, `vydani_ozn`.
 - **`studia_zpravy`** ⚠️ (`src/studia.js`) – zprávy českých studií: `id`, `studio`, `druh`, `nazev`, …
+
+## 2026-12-17 – Opravy po auditu (větev audit/2026-12-17-opravy)
+
+Bez přidávání tabulek nebo indexů: nastaveni.d1_rezervace_v2_<UTC den> obsahuje aktivní rezervace, po ukončení požadavku se odečtou ve stejné dávce jako součet d1_zapisy_<den> a rozpis d1_rozpis_<den>. Starý klíč d1_rezervace_<den> se nepoužívá v nové implementaci; neodstraňovat ručně, doběhne běžná expirace. Push_zpravy.odeslano: 0 = čeká, >0 = čas připravení v ms (historická 1 je expirovaný lease); potvrzené zprávy se smažou, nepotvrzené lze znovu poslat po 15 min, retence 2 dny. sledovani_hry.posledni nyní skutečný checkpoint každé hry; historické nastaveni.sledovani_beh je pouze spodní hranice, již se neposouvá. D1 produkce se přímo neměnila.

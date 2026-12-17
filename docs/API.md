@@ -1,6 +1,6 @@
 # API (`/api/…`)
 
-Veřejné API používá převážně GET a vrací krátce cachované JSON. Výjimka: `GET /api/wishlist` načítá veřejná data ze Steamu a přidává herní ID/názvy do společného katalogu a sledovaných aktualizací. Další zápisy jsou v `/api/push/*` (POST) a `/api/admin/*`.
+Veřejné API používá převážně GET a vrací krátce cachované JSON. Od opravy 2026-12-17 ve větvi audit/2026-12-17-opravy je import Steamu `POST /api/wishlist` s JSON a bez veřejné cache. Původní GET bude po nasazení vracet 405. Další zápisy jsou v `/api/push/*` (POST) a `/api/admin/*`.
 
 ## Novinky
 | Metoda a cesta | Popis |
@@ -26,7 +26,8 @@ Veřejné API používá převážně GET a vrací krátce cachované JSON. Výj
 | `GET /api/push/klic` | – | Veřejný VAPID klíč |
 | `POST /api/push/odber` | `{ endpoint, oblibeni: ["twitch:login", …] }` | Uloží/aktualizuje odběr |
 | `POST /api/push/zrusit` | `{ endpoint }` | Smaže odběr |
-| `POST /api/push/zpravy` | `{ endpoint }` | Service worker si vyzvedne zprávy (po přečtení se smažou) |
+| `POST /api/push/zpravy` | `{ endpoint, potvrzeni: true }` | Service worker vyzvedne připravené zprávy bez smazání; starší klient bez příznaku zachová původní smazání při vyzvednutí. |
+| `POST /api/push/potvrdit` | `{ endpoint, ids: [1,2] }` | Po zobrazení smaže maximálně 4 potvrzené zprávy daného odběru. |
 
 ## Admin (Cloudflare Access, nebo – dokud Access není nastaven – heslo `ADMIN_HESLO` přes Basic Auth se jménem `admin`; POST navíc `Origin` = web a hlavička `X-Admin: 1`)
 - `GET /api/admin/limity` (od 4. 12. 2026) – spotřeba limitů: zápisy D1 a rozpis po úlohách, Groq (oba modely), Workers AI, 7 dní.
@@ -78,7 +79,7 @@ Tělo `{endpoint, steam_id, nazev, cil}` (cil = cílová cena v Kč, null = jak�
 | `GET /api/studia`, `GET /api/studio/:slug` | Česká studia a detail studia. |
 | `GET /api/akce`, `GET /api/oficialni`, `GET /api/youtube-zive` | Herní akce, oficiální Twitch kanály a živá YouTube videa. |
 | `GET /api/vydani`, `GET /api/ranni`, `GET /api/aktualizace`, `GET /api/vyroci` | Vydání, ranní přehled, aktualizace her a výročí. |
-| `GET /api/wishlist?steam=…` | Načte veřejný seznam přání ze Steamu; `druh=knihovna` načte knihovnu (vyžaduje Secret `STEAM_API_KEY`). SteamID se neukládá, herní ID a názvy se přidávají do společného katalogu. |
+| `POST /api/wishlist` | JSON `{ steam: "…", druh: "knihovna" nebo "" }`. Same-origin Origin, nejvýš 1024 B tělo, 200 znaků profilu; bez cache. Načte veřejný seznam přání nebo knihovnu (knihovna vyžaduje `STEAM_API_KEY`). Do D1 se ukládají jen herní ID/názvy. |
 | `GET /api/databaze`, `GET /api/databaze-filtry`, `GET /api/databaze/:slug` | Hledání, filtry a detail databáze her. |
 | `GET /api/radar`, `GET /api/trendy`, `GET /api/cenovy-radar`, `GET /api/analytika` | Herní radar, trendy, cenový radar a analytika. |
 | `GET /api/ceska-scena`, `GET /api/stav-systemu`, `GET /api/moje-hry` | Česká scéna, deník/stav systému a přehled lokálně sledovaných her. |
@@ -115,3 +116,7 @@ Tělo `{endpoint, steam_id, nazev, cil}` (cil = cílová cena v Kč, null = jak�
 | `POST /api/chyba-prohlizece` | Provozní log: hlášení chyby z prohlížeče (`{zprava, soubor, radek, stranka}`, max 2 KB). Jen s `Origin` webu, limit `LIMIT_ZAPIS` na IP, strop 50/den, vždy `204` |
 | `GET /api/admin/provoz` | Admin, záložka Provoz: `{dnes, dny}` – dnešek počítaný živě + uložené souhrny posledních 30 dní |
 | `GET /rss.xml` | RSS kanál webu – jen naše zveřejněné články (AI označené „[Napsala AI]“), mezipaměť 30 min |
+
+## 2026-12-17 – Opravy po auditu (větev audit/2026-12-17-opravy)
+
+Kanonické parametry definuje src/api-parametry.js; stejný výběr používá handler i cache. q a dotaz se normalizují, ids/s mají nejvýš 4100 znaků, ostatní parametry 200; nadlimitní vstup 400. Neznámé parametry ignorovány. Push /zrusit může při vyčerpání rozpočtu vrátit 503; klient smazání nepotvrdí falešně. TV po autorizovaném GET s klíčem přesměruje na čistou /tv/ s cookie a zachová ostatní parametry. Stav jen ve větvi, viz [audit](AUDIT-2026-12-17.md).

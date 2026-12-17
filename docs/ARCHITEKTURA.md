@@ -348,3 +348,7 @@ Když se tam objeví, rozložit úlohy Cronu `7` podle sudé/liché hodiny.
   obrázek z článku (`clanky[].obrazek` podle `ranni.body[].clanek`).
 - **Jedna stránka hry**: `/hra/:slug` a `/hra/steam/:id` → klient přepíše adresu na `/databaze/<igdb_slug>` (`history.replaceState`), server
   dává canonical (`m.kanon` v `seo.js`), mapa webu má každou adresu jen jednou.
+
+## 2026-12-17 – Opravy po auditu (větev audit/2026-12-17-opravy)
+
+Aktuální návrh nahrazuje starší popisy měření a fronty: per-request proxy DB, účetní dávka po všech waitUntil úlohách, členění podle UTC, atomické vypořádání d1_rezervace_v2. Stav je odhad (ne skutečná faktura), při havárii může chybět poslední flush. Rezervace počítá uložené zápisy i aktivní rezervace; nezahrne všechny souběžné nerezervované Crony. Push zpráva je připravená časovým lease před signálem a po 15 min bez potvrzení znovu způsobilá; staré hodnoty 1 kompatibilní. Sledované hry kontrolujeme podle nejstaršího checkpointu po 90, nejvýš 100 událostí na běh, checkpoint a zprávy společně. CSS rozděleno do zaklad.css, sekce.css, rozsireni.css bez změny kaskády; style.css zůstává kompatibilní vstup. Synchronizace je v public/js/sled-sync.js a API normalizace v src/api-parametry.js. Větev, ne produkce. Viz [audit](AUDIT-2026-12-17.md).

@@ -1,5 +1,18 @@
 # Seznam úprav (CHANGELOG)
 
+## 2026-12-17 – Opravy po auditu (větev audit/2026-12-17-opravy)
+
+- D1: měření po jednotlivých požadavcích/Cronu a UTC dnech, součet a rozpis v atomické dávce s uvolněním rezervace; aktivní rezervace mají nový klíč d1_rezervace_v2_<den>. Rozpočet není fakturační garance.
+- API: společný kanonický klíč i vstup, odmítnutí přehnaných parametrů; Steam import POST s JSON bez veřejné cache a rezervací až po načtení.
+- TV: redakce query parametrů ve Wrangler konfiguraci, přesměrování z adresy s klíčem na čistou URL a přístupovou cookie, no-referrer. Historický klíč po nasazení doporučeno obnovit v adminu.
+- Sledování: nejstarší checkpointy, 90 her/dávka, max 100 událostí; neprošlé hry počkají, zprávy a checkpointy v atomické dávce. Synchronizace klienta max 10 her, navazuje po 429/5xx.
+- Push: časový lease před odesláním, 15minutový retry nepotvrzených zpráv, potvrzení po zobrazení, kompatibilita se starším SW. 404/410 odstraní odběr včetně všech sledovaných a hlídaných her; 403 je dočasná chyba. Zrušení odběru odhaduje skutečný rozsah mazání a UI kontroluje HTTP výsledek.
+- AI: faktické nejistoty brání automatickému publikování; redakční poznámky samy o sobě neblokují.
+- Frontend: vyčlenění sled-sync.js, mechanické rozdělení CSS se zachováním pořadí a kompatibilního style.css, oprava offline assetů, shoda CSP a textů soukromí.
+- Testy: tools/audit-regrese.mjs, lokální testovací server pro POST wishlist, kontrola v tools/kontrola.sh. Osm regresních scénářů prošlo v izolovaném JS prostředí s mocky; Wrangler build, E2E, zátěž a Cloudflare produkce zatím neověřeny. Azure secret stále chybí, žádné tajné hodnoty ani produkční data se neměnily.
+- Podrobně: [Záznam auditu a ověření](docs/AUDIT-2026-12-17.md).
+
+
 > **Pravidlo projektu: z toho, co je hotové, se nic nemaže** (funkce, stránky, texty, data, vzhled) bez výslovného souhlasu
 > uživatele. Velké změny vzhledu se nejdřív ukazují jako návrh.
 > **Pravidlo: z tohoto souboru se nic nemaže ani nepřepisuje.** Nové záznamy se přidávají vždy **nahoru**

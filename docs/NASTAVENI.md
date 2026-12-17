@@ -86,3 +86,7 @@ Michal připojil „Cloudflare Developer Platform“ – AI vidí Workery a mů�
   **Keys and Endpoint** → zkopírovat **KEY 1** → Cloudflare Secret `AZURE_SPEECH_KEY`. Jiná oblast než West Europe = změnit `AZURE_SPEECH_REGION`.
 - Hlas `cs-CZ-AntoninNeural`. Mluví jen když kanál `TV_KANAL` na Twitchi vysílá, 1 věta za 1/2/5 min (Režie TV), stejná věta z mezipaměti,
   strop `HLAS_MESICNE` znaků za měsíc (počítadlo `nastaveni.hlas_<YYYY-MM>`). Náhled v adminu nemluví.
+
+## 2026-12-17 – Opravy po auditu (větev audit/2026-12-17-opravy)
+
+Wrangler observability.redact_query_string=true (ověřeno v aktuální dokumentaci Cloudflare); projeví se až po nasazení. Stávající OBS URL s klíčem zůstane vstupem, následně se přesměruje na čistou adresu s HttpOnly/Secure cookie. Historický klíč doporučeno po nasazení obnovit v administraci a novou adresu vložit do OBS. Audit nastavení Cloudflare 17.12.: AZURE_SPEECH_KEY mezi bindingy nebyl; hlas zůstává připravený, bez klíče bezpečně mlčí. Klíč musí dodat provozovatel existujícího Azure Speech účtu (nezakládat placený prostředek bez schválení). Cloudflare Access vyžaduje správné nastavení a doménu. Žádné produkční změny v rámci opravné větve.

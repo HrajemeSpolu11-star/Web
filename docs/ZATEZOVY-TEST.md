@@ -63,3 +63,7 @@ Další poznámky:
   a zastavilo sběr streamerů. Index se už nezakládá; kód ho použije jen, pokud existuje. Bez indexu se čte víc (viz čísla výše
   bez indexu: Týden na scéně ~181 tis., Přehled ~85 tis., Měsíční zpráva ~264 tis. při objemu po roce).
 - Ochrana proti náporu u úplně prvního výpočtu (prázdná mezipaměť) funguje jen v rámci jedné instance Workeru.
+
+## 2026-12-17 – Opravy po auditu (větev audit/2026-12-17-opravy)
+
+Historické výsledky výše zůstávají platné pro tehdejší verzi, ne pro dnešní větev. Nové regresní testy: `node --test tools/audit-regrese.mjs` (8 scénářů; izolované spuštění nad načteným JS s mocky 8/8). Před nasazením zopakovat lokální zátěž: více instancí/požadavků D1, současná rezervace a flush, přechod UTC dne, 429/5xx, fronta push před/po potvrzení, nejméně 400 sledovaných her a rotace, měření řádků a vizuální/E2E kontrola CSS. Neprovádět nápor na produkci. Žádný nový zátěžový test nebyl spuštěn.
