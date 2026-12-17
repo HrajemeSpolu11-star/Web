@@ -169,7 +169,7 @@ async function smimNovyOdber(db) {
   const minuta = Math.floor(Date.now() / 60e3);
   const r = await db.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES ('push_nove', '1', ?)
     ON CONFLICT(klic) DO UPDATE SET hodnota = CASE WHEN nastaveni.plati_do = excluded.plati_do THEN CAST(nastaveni.hodnota AS INTEGER) + 1 ELSE 1 END,
-      plati_do = excluded.plati_do RETURNING hodnota`).bind(minuta).first().catch(() => null);
+      plati_do = excluded.plati_do WHERE nastaveni.plati_do <> excluded.plati_do OR CAST(nastaveni.hodnota AS INTEGER) < ? RETURNING hodnota`).bind(minuta, NOVYCH_ZA_MINUTU).first().catch(() => null);
   return !!r && Number(r.hodnota) <= NOVYCH_ZA_MINUTU;
 }
 

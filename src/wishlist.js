@@ -40,8 +40,8 @@ async function smimNacist(db) {
   const minuta = Math.floor(Date.now() / 60e3);
   const r = await db.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES ('wishlist_limit', '1', ?)
     ON CONFLICT(klic) DO UPDATE SET hodnota = CASE WHEN nastaveni.plati_do = excluded.plati_do THEN CAST(nastaveni.hodnota AS INTEGER) + 1 ELSE 1 END,
-      plati_do = excluded.plati_do RETURNING hodnota`).bind(minuta).first();
-  return Number(r?.hodnota || 0) <= 10;
+      plati_do = excluded.plati_do WHERE nastaveni.plati_do <> excluded.plati_do OR CAST(nastaveni.hodnota AS INTEGER) < 10 RETURNING hodnota`).bind(minuta).first();
+  return !!r && Number(r.hodnota) <= 10;
 }
 
 // POST /api/wishlist { steam: <odkaz na profil | SteamID64 | vlastní adresa>, druh: "knihovna" nebo "" }

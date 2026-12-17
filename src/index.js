@@ -914,6 +914,16 @@ function obalKontext(ctx) {
   const sliby = [];
   return { sliby, ctx: { waitUntil: (p) => { sliby.push(p); ctx.waitUntil(p); }, passThroughOnException: () => ctx.passThroughOnException?.(), props: ctx.props } };
 }
+async function dokonceniKontextu(k, db) {
+  // Některé waitUntil úlohy mohou přidat další práci; změřit ji dřív než flush.
+  let od = 0;
+  while (od < k.sliby.length) {
+    const davka = k.sliby.slice(od);
+    od = k.sliby.length;
+    await Promise.allSettled(davka);
+  }
+  await ulozMereni(db);
+}
 export default {
   async fetch(request, env, ctx) {
     nastavLimity(env);
@@ -937,7 +947,7 @@ export default {
       }
       return odp;
     }
-    finally { ctx.waitUntil(Promise.allSettled(k.sliby).then(() => ulozMereni(e.DB))); }
+    finally { ctx.waitUntil(dokonceniKontextu(k, e.DB)); }
   },
   async scheduled(event, env, ctx) {
     nastavLimity(env);
@@ -951,6 +961,6 @@ export default {
     }
     const jmeno = { [CRON_PSANI]: "cron_psani", [CRON_TWITCH]: "cron_twitch", [CRON_KATALOG]: "cron_katalog", [CRON_OBSAH]: "cron_obsah" }[event.cron] || "cron_rss";
     try { await sStitkem(jmeno, () => aplikace.scheduled(event, e, k.ctx)); }
-    finally { ctx.waitUntil(Promise.allSettled(k.sliby).then(() => ulozMereni(e.DB, true))); }
+    finally { ctx.waitUntil(dokonceniKontextu(k, e.DB)); }
   },
 };

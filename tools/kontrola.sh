@@ -9,6 +9,8 @@ chyby=0
 for f in src/*.js public/js/*.js public/sw.js public/admin/*.js public/tv/*.js; do
   node --check "$f" 2>/tmp/kontrola-chyba.txt || { echo "✘ syntaxe: $f"; cat /tmp/kontrola-chyba.txt; chyby=1; }
 done
+echo "→ regresní testy (lokální Node, bez GitHub Actions)…"
+if ! node --test tools/audit-regrese.mjs; then chyby=1; fi
 echo "→ sestavení Workeru nanečisto…"
 if npx -y wrangler@4.169.1 deploy --dry-run --outdir /tmp/herni-puls-build >/tmp/kontrola-build.txt 2>&1; then
   echo "✔ Worker jde sestavit"

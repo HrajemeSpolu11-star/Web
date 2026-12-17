@@ -114,6 +114,8 @@ export async function kontrolaSledovanych(env) {
   };
   for (const h of hry) {
     const u = udalosti.get(h.slug) || [];
+    // Omezená fronta: nepřeskočené checkpointy počkají na další běh.
+    if (pocetUdalosti + u.length > 100) break;
     if (prikazy.length + u.length + 1 > 90) await ulozDavku();
     for (const zpr of u) {
       indexyZprav.push(prikazy.length);
