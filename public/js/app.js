@@ -403,18 +403,32 @@
       : `Najdeš ji na Domů v bloku Moje hry.${chyba ? ` Upozornění nejdou: ${chyba}` : ""}`);
   }, true);
   // Když si někdo zapne upozornění později, pošleme serveru i dříve sledované hry (jednou za den).
+  let sledSyncBezi = false;
   async function synchronizujSledovane() {
     const l = sledovane();
-    if (!l.length || !pushZapnuto() || !pushPodpora()) return;
-    try { if (Date.now() - Number(localStorage.getItem("hp_sled_sync") || 0) < 864e5) return; } catch { return; }
+    if (sledSyncBezi || !l.length || !pushZapnuto() || !pushPodpora()) return;
+    sledSyncBezi = true;
     try {
-      const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+      const reg = await navigator.serviceWorker.getRegistration("/");
       const sub = reg && await reg.pushManager.getSubscription();
       if (!sub) return;
-      for (const h of l.slice(0, 100)) await fetch("/api/push/sledovat", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ endpoint: sub.endpoint, slug: h.slug, nazev: h.nazev, steam_id: h.steam_id }) });
-      localStorage.setItem("hp_sled_sync", String(Date.now()));
-    } catch {}
+      const otisk = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sub.endpoint)))).map(b => b.toString(16).padStart(2, "0")).join("");
+      const st = JSON.parse(localStorage.getItem("hp_sled_sync_v2") || "null");
+      const hotove = new Set(st?.otisk === otisk && Date.now() - st.cas < 864e5 && Array.isArray(st.hotove) ? st.hotove : []);
+      let retry = false, pocet = 0;
+      const uloz = () => localStorage.setItem("hp_sled_sync_v2", JSON.stringify({ otisk, cas: st?.otisk === otisk && Date.now() - st.cas < 864e5 ? st.cas : Date.now(), hotove: [...hotove] }));
+      for (const h of l.slice(0, 100)) {
+        if (hotove.has(h.slug) || !sledovane().some(x => x.slug === h.slug)) continue;
+        if (!pushZapnuto()) return;
+        if (pocet++ >= 10) { retry = true; break; }
+        const r = await fetch("/api/push/sledovat", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ endpoint: sub.endpoint, slug: h.slug, nazev: h.nazev, steam_id: h.steam_id }) });
+        if (!r.ok) { retry = true; break; }
+        hotove.add(h.slug); uloz();
+      }
+      if (retry) setTimeout(synchronizujSledovane, 65000);
+    } catch { setTimeout(synchronizujSledovane, 65000); }
+    finally { sledSyncBezi = false; }
   }
   setTimeout(synchronizujSledovane, 4000);
   async function blokMojeHry(el) {

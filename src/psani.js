@@ -225,7 +225,8 @@ async function zkontroluj(env, cl, podklady, aiVolby) {
     // Pojistka (rozbor 34 konceptů): položky „článek neuvádí…“ a „podklady to potvrzují“ nejsou chyby.
     problemy.push(...chyby0.filter((p) => !nechyba(p)).slice(0, 8).map((p) => "fakta: " + String(p).slice(0, 200)));
     if (!Array.isArray(k.chyby) && !Array.isArray(k.problemy)) problemy.push("kontrola faktů neprošla (nečitelná odpověď)");
-    nejiste.push(...(Array.isArray(k.nejiste) ? k.nejiste : []).slice(0, 5).map((p) => "ověřit: " + String(p).slice(0, 200)));
+    const faktickeNejistoty = (Array.isArray(k.nejiste) ? k.nejiste : []).slice(0, 5).map((p) => "ověřit: " + String(p).slice(0, 200));
+    problemy.push(...faktickeNejistoty);
   } catch (e) {
     problemy.push("kontrolu faktů se nepodařilo provést");
   }

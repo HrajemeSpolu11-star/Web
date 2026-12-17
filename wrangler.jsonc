@@ -67,5 +67,5 @@
     "ACCESS_AUD": ""                 // doplní se po nastavení Cloudflare Access (Application Audience tag)
   },
 
-  "observability": { "enabled": true }
+  "observability": { "enabled": true, "redact_query_string": true }
 }

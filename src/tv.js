@@ -99,6 +99,14 @@ export async function tvStranka(request, env) {
     const h = pridejHlavicky(new Headers(nf.headers)); h.set("Cache-Control", "no-store");
     return new Response(nf.body, { status: 404, headers: h });
   }
+  if ((url.pathname === "/tv" || url.pathname === "/tv/") && zUrl && stejne(zUrl, klic)) {
+    url.pathname = "/tv/";
+    url.searchParams.delete("klic");
+    return new Response(null, { status: 303, headers: {
+      "Location": url.toString(), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+      "Set-Cookie": `hp_tv=${klic}; Path=/tv; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`,
+    } });
+  }
   if (url.pathname === "/tv/hlas") return hlasTv(request, env);
   // Stav režie pro overlay – jen s klíčem TV (2026-12-10, audit: dřív veřejně na /api/tv).
   if (url.pathname === "/tv/rezie") {
@@ -115,6 +123,7 @@ export async function tvStranka(request, env) {
   h.set("Content-Security-Policy", (h.get("Content-Security-Policy") || "").replace("frame-ancestors 'none'", "frame-ancestors 'self'").replace("media-src ", "media-src 'self' "));
   h.set("Cache-Control", "no-store");
   h.set("X-Robots-Tag", "noindex, nofollow");
+  h.set("Referrer-Policy", "no-referrer");
   if (zUrl) h.append("Set-Cookie", `hp_tv=${klic}; Path=/tv; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`);
   return new Response(r.body, { status: r.status, headers: h });
 }

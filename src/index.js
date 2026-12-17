@@ -495,8 +495,12 @@ async function verejneApi(request, env, ctx, url) {
     if (v == null) continue;
     // Hledaný text: velikost písmen a mezery nemění výsledek → stejný klíč mezipaměti („Zaklínač“ = „ zaklínač “).
     if (k === "q" || k === "dotaz") { v = v.trim().toLowerCase().replace(/\s+/g, " "); url.searchParams.set(k, v); }
-    ciste.searchParams.set(k, v.slice(0, k === "ids" ? 4000 : 200));
+    const max = k === "ids" || k === "s" ? 4100 : 200;
+    if (v.length > max) return json({ chyba: "Příliš dlouhý parametr požadavku." }, 400);
+    ciste.searchParams.set(k, v);
   }
+  // Handler dostane přesně tytéž parametry jako cache, včetně odstranění duplicit.
+  url = ciste;
   const klic = new Request(ciste.toString(), { method: "GET" });
   const ulozeno = await cache.match(klic);
   if (ulozeno) return ulozeno;
@@ -711,7 +715,7 @@ const aplikace = {
       }
       const cesta = url.pathname.slice("/api/push/".length);
       const odhad = zapisAnkety ? 2 : cesta === "odber" ? 3 :
-        ["hlidat", "sledovat", "zrusit", "zpravy"].includes(cesta) ? 5 : 2;
+        cesta === "zrusit" ? 1024 : ["hlidat", "sledovat", "zpravy"].includes(cesta) ? 16 : 8;
       if (!await rezervujVerejneZapisy(env.DB, odhad)) {
         return json({ chyba: "Denní rozpočet databáze je vyčerpaný. Zkus to zítra." }, 503, 0, { "Retry-After": "3600" });
       }

@@ -26,7 +26,7 @@ self.addEventListener("push", (e) => {
         if (r.ok) zpravy = await r.json();
       }
     } catch {}
-    if (!zpravy.length) zpravy = [{ titulek: "Herní puls", text: "Někdo z tvých oblíbených je živě", url: "/zive" }];
+    if (!zpravy.length) zpravy = [{ titulek: "Herní puls", text: "Nové upozornění – podrobnosti se nepodařilo načíst.", url: "/" }];
     for (const z of zpravy) {
       let url = "/zive";
       try { const u = new URL(z.url, self.location.origin); if (u.origin === self.location.origin) url = u.pathname + u.search; } catch {}

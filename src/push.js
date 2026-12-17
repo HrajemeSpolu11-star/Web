@@ -83,7 +83,7 @@ async function posliPush(env, endpoint) {
     r = await fetch(endpoint, {
       method: "POST",
       headers: { Authorization: await vapidHlavicka(env, endpoint), TTL: "3600", Urgency: "normal", "Content-Length": "0" },
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(8000), redirect: "error",
     });
   } catch (e) { console.warn("push síť:", e); return "znovu"; }
   if (r.ok) return "ok";
@@ -126,22 +126,26 @@ export async function odesliFrontu(env, max = 10) {
   const { results } = await db.prepare(`SELECT o.id, o.endpoint, COALESCE(o.pokusy, 0) AS pokusy, MIN(z.id) AS prvni FROM push_zpravy z JOIN push_odbery o ON o.id = z.odber_id
     WHERE z.odeslano = 0 AND COALESCE(o.dalsi_pokus, 0) <= ? GROUP BY o.id ORDER BY COALESCE(o.pokusy, 0), prvni LIMIT ?`).bind(ted, max).all();
   for (const o of results) {
+    const { results: zpravy } = await db.prepare("SELECT id FROM push_zpravy WHERE odber_id = ? AND odeslano = 0 ORDER BY id LIMIT ?").bind(o.id, ZPRAV_NA_PUSH).all();
+    const ids = zpravy.map(z => z.id);
+    if (!ids.length) continue;
+    const ph = ids.map(() => "?").join(",");
+    // Zprávy jsou připravené dřív, než dorazí signál do prohlížeče.
+    const claim = await db.prepare(`UPDATE push_zpravy SET odeslano = 1 WHERE odber_id = ? AND id IN (${ph}) AND odeslano = 0`).bind(o.id, ...ids).run();
+    if (!claim.meta?.changes) continue;
     let vysledek;
     try { vysledek = await posliPush(env, o.endpoint); } catch (e) { console.warn("push:", e); vysledek = "znovu"; }
     if (vysledek === "znovu") {
+      await db.prepare(`UPDATE push_zpravy SET odeslano = 0 WHERE odber_id = ? AND id IN (${ph})`).bind(o.id, ...ids).run();
       await db.prepare("UPDATE push_odbery SET pokusy = ?, dalsi_pokus = ? WHERE id = ?")
         .bind(o.pokusy + 1, ted + Math.min(12 * 3600e3, 15 * 60e3 * 2 ** o.pokusy), o.id).run();
       continue;
     }
     if (vysledek === "ok" && o.pokusy) await db.prepare("UPDATE push_odbery SET pokusy = 0, dalsi_pokus = 0 WHERE id = ?").bind(o.id).run();
-    // Označíme jen zprávy, které existovaly před odesláním – nové počkají na další oznámení.
-    // Jedno oznámení = nejvýš ZPRAV_NA_PUSH zpráv (tolik si jich service worker vyzvedne). Zbytek čeká na další push.
-    if (vysledek === "ok") await db.prepare(`UPDATE push_zpravy SET odeslano = 1 WHERE id IN
-      (SELECT id FROM push_zpravy WHERE odber_id = ? AND odeslano = 0 ORDER BY id LIMIT ${ZPRAV_NA_PUSH})`).bind(o.id).run();
-    else if (vysledek === "neplatny") {
-      await zajistiSchemaHlidac(db);
+    if (vysledek === "neplatny") {
+      await zajistiSchemaHlidac(db); await zajistiSchemaSledovani(db);
       await db.batch([db.prepare("DELETE FROM push_odbery WHERE id = ?").bind(o.id), db.prepare("DELETE FROM push_zpravy WHERE odber_id = ?").bind(o.id),
-        db.prepare("DELETE FROM hlidani WHERE odber_id = ?").bind(o.id)]);
+        db.prepare("DELETE FROM hlidani WHERE odber_id = ?").bind(o.id), db.prepare("DELETE FROM sledovani WHERE odber_id = ?").bind(o.id)]);
     }
   }
   // Úklid: staré zprávy (přes 2 dny) smazat.
@@ -165,7 +169,7 @@ async function smimNovyOdber(db) {
   const r = await db.prepare(`INSERT INTO nastaveni (klic, hodnota, plati_do) VALUES ('push_nove', '1', ?)
     ON CONFLICT(klic) DO UPDATE SET hodnota = CASE WHEN nastaveni.plati_do = excluded.plati_do THEN CAST(nastaveni.hodnota AS INTEGER) + 1 ELSE 1 END,
       plati_do = excluded.plati_do RETURNING hodnota`).bind(minuta).first().catch(() => null);
-  return Number(r?.hodnota || 0) <= NOVYCH_ZA_MINUTU;
+  return !!r && Number(r.hodnota) <= NOVYCH_ZA_MINUTU;
 }
 
 export async function pushApi(request, env) {
