@@ -40,11 +40,11 @@ export async function smiIp(env, binding, request, druh, pokudChybi = false) {
 // Nad VEREJNE_STOP veřejné adresy nezapisují: formuláře (anketa, upozornění, seznam přání) odpoví „zkus to zítra“
 // a stránky her se jen zobrazí bez ukládání. Nad CRONY_STOP se pozastaví i vedlejší Crony (obchody, RSS, patche…),
 // aby zbylo na sběr streamerů. (Audit 2026-12-03: předchozí verze počítala jen zápisy sběru streamerů.)
-import { zapisyCelkem, zapisyCelkemOdhad, denUtc } from "./mereni.js";
+import { zapisyCelkem, zapisyCelkemOdhad, denUtc, KLIC_REZERVACE, evidujRezervaci, cekajiciZapisy } from "./mereni.js";
 import { nastavUsporu } from "./prehled.js";
 // Hranice se odvozují od denního rozpočtu D1_DENNI_LIMIT (wrangler.jsonc). Free plán: 100 000/den (tvrdý limit).
 // Workers Paid (Michal 2026-12-04): v ceně 50 mil. zápisů/měsíc, pak 1 $ za milion – rozpočet 1 500 000/den
-// (31 × 1,5 mil. = 46,5 mil.) zaručí, že se nikdy nic nedoplácí. Nastavuje nastavLimity() na začátku požadavku/Cronu.
+// (31 × 1,5 mil. = 46,5 mil.) je interní rozpočet, ne garance faktury. Nastavuje nastavLimity() na začátku požadavku/Cronu.
 export let D1_LIMIT = 100000;
 export let VEREJNE_STOP = 80000;
 export let CRONY_STOP = 90000;
@@ -60,20 +60,19 @@ export async function verejneZapisyPovoleny(db, odhad = 1) {
   return n !== null && n + Math.max(1, Number(odhad) || 1) <= VEREJNE_STOP;
 }
 
-// Atomická rezervace pro formuláře a hromadné importy (anketa, upozornění, seznam přání 1 000, knihovna 250).
-// Rezervace se sčítají v nastaveni.d1_rezervace_<UTC den> jediným podmíněným UPDATE: dva souběžné požadavky si
-// nemůžou vzít stejný zbytek rozpočtu. Hranice = změřené zápisy + rezervace ≤ VEREJNE_STOP. Rezervace je jen horní
-// odhad (skutečné zápisy se pak změří zvlášť), proto se do změřeného součtu nepřičítá. Chyba D1 → odmítnout.
+// Rezervace se kontroluje proti uloženému součtu i ostatním rezervacím v jediném
+// podmíněném UPDATE. Měření ji vypořádá atomicky na konci požadavku.
 export async function rezervujVerejneZapisy(db, odhad = 1) {
-  const kolik = Math.max(1, Math.round(Number(odhad) || 1));
-  const zmereno = await zapisyCelkem(db).catch(() => null);
-  if (zmereno === null || zmereno + kolik > VEREJNE_STOP) return false;
-  const cista = db?.__puvodni || db, klic = `d1_rezervace_${denUtc()}`, strop = VEREJNE_STOP - zmereno;
+  if (!db?.__mereni) return false;
+  const kolik = Math.max(1, Math.round(Number(odhad) || 1)) + 12;
+  const den = denUtc(), klic = KLIC_REZERVACE(den);
   try {
-    await cista.prepare("INSERT OR IGNORE INTO nastaveni (klic, hodnota, plati_do) VALUES (?, '0', ?)").bind(klic, Date.now() + 3 * 86400e3).run();
-    const r = await cista.prepare(`UPDATE nastaveni SET hodnota = CAST(CAST(hodnota AS INTEGER) + CAST(? AS INTEGER) AS TEXT)
-      WHERE klic = ? AND CAST(hodnota AS INTEGER) + CAST(? AS INTEGER) <= CAST(? AS INTEGER)`).bind(kolik, klic, kolik, strop).run();
-    return !!r?.meta?.changes;
+    await db.prepare("INSERT OR IGNORE INTO nastaveni (klic, hodnota, plati_do) VALUES (?, '0', ?)").bind(klic, Date.now() + 3 * 86400e3).run();
+    const r = await db.prepare(`UPDATE nastaveni SET hodnota = CAST(CAST(hodnota AS INTEGER) + ? AS TEXT)
+      WHERE klic = ? AND CAST(hodnota AS INTEGER) + ? + COALESCE((SELECT CAST(hodnota AS INTEGER) FROM nastaveni WHERE klic = ?), 0) + ? <= ?`)
+      .bind(kolik, klic, kolik, `d1_zapisy_${den}`, cekajiciZapisy(db, den), VEREJNE_STOP).run();
+    if (!r?.meta?.changes) return false;
+    return evidujRezervaci(db, den, kolik);
   } catch { return false; }
 }
 // Synchronní dotaz pro nepovinné zápisy (stav z posledního čtení, nejvýš 30 s starý).
