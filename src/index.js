@@ -1,3 +1,4 @@
+import { kanonickeParametry } from "./api-parametry.js";
 // Herní puls – Worker: statický web + API + sběrač novinek + AI psaní + admin.
 import { apiCenyObchodu } from "./cheapshark.js";
 import { apiOficialni } from "./oficialni.js";
@@ -488,18 +489,11 @@ async function verejneApi(request, env, ctx, url) {
   // Odpovědi se krátce drží v mezipaměti Cloudflare, aby návštěvy nezatěžovaly databázi.
   const cache = caches.default;
   // Klíč mezipaměti jen ze známých parametrů – náhodné ?x=… by jinak mezipaměť obcházely a zatěžovaly databázi.
-  const POVOLENE = ["limit", "platforma", "q", "jazyk", "razeni", "hra", "tyden", "filtr", "ids", "den", "s", "cz", "cena", "zanr", "pred", "steam", "n", "mesic", "rezim", "tema", "od", "do", "hodnoceni", "dotaz", "druh"];
+  const pary = kanonickeParametry(url.searchParams);
+  if (!pary) return json({ chyba: "Příliš dlouhý parametr požadavku." }, 400);
   const ciste = new URL(url.origin + url.pathname);
-  for (const k of POVOLENE) {
-    let v = url.searchParams.get(k);
-    if (v == null) continue;
-    // Hledaný text: velikost písmen a mezery nemění výsledek → stejný klíč mezipaměti („Zaklínač“ = „ zaklínač “).
-    if (k === "q" || k === "dotaz") { v = v.trim().toLowerCase().replace(/\s+/g, " "); url.searchParams.set(k, v); }
-    const max = k === "ids" || k === "s" ? 4100 : 200;
-    if (v.length > max) return json({ chyba: "Příliš dlouhý parametr požadavku." }, 400);
-    ciste.searchParams.set(k, v);
-  }
-  // Handler dostane přesně tytéž parametry jako cache, včetně odstranění duplicit.
+  for (const [k, v] of pary) ciste.searchParams.set(k, v);
+  // Handler dostane přesně tytéž parametry jako cache.
   url = ciste;
   const klic = new Request(ciste.toString(), { method: "GET" });
   const ulozeno = await cache.match(klic);
@@ -714,8 +708,9 @@ const aplikace = {
       }
       const cesta = url.pathname.slice("/api/push/".length);
       const odhad = zapisAnkety ? 2 : cesta === "odber" ? 3 :
-        cesta === "zrusit" ? 1024 : ["hlidat", "sledovat", "zpravy", "potvrdit"].includes(cesta) ? 16 : 8;
-      if (!await rezervujVerejneZapisy(env.DB, odhad)) {
+        ["hlidat", "sledovat", "zpravy", "potvrdit"].includes(cesta) ? 16 : 8;
+      // Úplné smazání odběru odhaduje rozsah až po ověření konkrétního odběru.
+      if (cesta !== "zrusit" && !await rezervujVerejneZapisy(env.DB, odhad)) {
         return json({ chyba: "Denní rozpočet databáze je vyčerpaný. Zkus to zítra." }, 503, 0, { "Retry-After": "3600" });
       }
     }

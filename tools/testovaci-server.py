@@ -8,6 +8,19 @@ def st(i,n,p,s,d,g,z): return dict(platforma=p,login=n.lower(),jmeno=n,profilovk
 S=[st(0,"Alfa","twitch",152000,4200,"Counter-Strike 2",True),st(1,"Beta","kick",None,900,"Minecraft",True),st(2,"Gama","twitch",41000,880,"Minecraft",False),st(3,"Delta","kick",None,350,"Hra A",True),st(4,"Epsilon","twitch",9000,120,"Hra A",True),st(5,"Zeta","twitch",9000,640,"Rust",True),st(6,"Eta","kick",None,300,"Rust",True),st(7,"Theta","twitch",None,200,"Rust",True),st(8,"Iota","twitch",None,90,"Phasmophobia",True)]
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
+    def do_POST(self):
+        p=self.path.split('?')[0]
+        if p=='/api/wishlist':
+            try:
+                n=int(self.headers.get('Content-Length','0'))
+                if n>1024: self.send_error(413); return
+                b=json.loads(self.rfile.read(n))
+                if not isinstance(b,dict) or not isinstance(b.get('steam'),str) or not b['steam'].strip(): self.send_error(400); return
+            except (ValueError,TypeError):
+                self.send_error(400); return
+            self.do_GET()
+        else:
+            self.send_error(405)
     def do_GET(self):
         p=self.path.split('?')[0]
         if p.startswith('/api/'):

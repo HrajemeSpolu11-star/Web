@@ -1,3 +1,4 @@
+import { rezervujVerejneZapisy } from "./ochrana.js";
 import { pridejSloupec } from "./migrace.js";
 // Upozornění „je živě“ přes Web Push – bez účtů a bez osobních údajů.
 // Push se posílá BEZ obsahu (nic se nešifruje); service worker si zprávu vyzvedne z /api/push/zpravy.
@@ -43,7 +44,7 @@ async function otisk(s) {
 function platnyEndpoint(u) {
   try {
     const x = new URL(u);
-    return x.protocol === "https:" && POVOLENE_SLUZBY.some((re) => re.test(x.hostname)) && u.length < 1000;
+    return x.protocol === "https:" && !x.username && !x.password && !x.port && !x.hash && POVOLENE_SLUZBY.some((re) => re.test(x.hostname)) && u.length < 1000;
   } catch { return false; }
 }
 
@@ -208,6 +209,10 @@ export async function pushApi(request, env) {
   }
   if (cesta === "/zrusit") {
     await zajistiSchemaHlidac(db); await zajistiSchemaSledovani(db);
+    const pocty = await db.batch(["push_odbery", "push_zpravy", "hlidani", "sledovani"].map(tabulka =>
+      db.prepare(`SELECT COUNT(*) AS n FROM ${tabulka} WHERE ${tabulka === "push_odbery" ? "id" : "odber_id"} = ?`).bind(id)));
+    const n = pocty.reduce((sum, r) => sum + Number(r.results?.[0]?.n || 0), 0);
+    if (n && !await rezervujVerejneZapisy(db, 8 * n + 32)) return json({ chyba: "Rozpočet databáze je vyčerpaný. Zkus smazání znovu později." }, 503);
     await db.batch([db.prepare("DELETE FROM push_odbery WHERE id = ?").bind(id), db.prepare("DELETE FROM push_zpravy WHERE odber_id = ?").bind(id),
       db.prepare("DELETE FROM hlidani WHERE odber_id = ?").bind(id), db.prepare("DELETE FROM sledovani WHERE odber_id = ?").bind(id)]);
     return json({ ok: true });

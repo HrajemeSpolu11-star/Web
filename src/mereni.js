@@ -89,7 +89,7 @@ export async function ulozMereni(db) {
     // Rozpis po menších skupinách nepřekročí limit D1 parametrů.
     for (let i = 0; i < kusy.length; i += 80) {
       const cast = kusy.slice(i, i + 80);
-      prikazy.push(cista.prepare(`UPDATE nastaveni SET hodnota = json_set(CASE WHEN json_valid(hodnota) THEN hodnota ELSE '{}' END, ${cast.map(([k]) => "'$." + k + "', COALESCE(json_extract(hodnota, '$." + k + "'), 0) + ?").join(", ")}) WHERE klic = ?`)
+      prikazy.push(cista.prepare(`UPDATE nastaveni SET hodnota = json_set(CASE WHEN json_valid(hodnota) THEN hodnota ELSE '{}' END, ${cast.map(([k]) => "'$." + k + "', COALESCE(json_extract(CASE WHEN json_valid(hodnota) THEN hodnota ELSE '{}' END, '$." + k + "'), 0) + ?").join(", ")}) WHERE klic = ?`)
         .bind(...cast.map(([, v]) => v), KLIC_ROZPIS(den)));
     }
     if (p.rezervace) prikazy.push(cista.prepare("UPDATE nastaveni SET hodnota = CAST(MAX(0, CAST(hodnota AS INTEGER) - ?) AS TEXT) WHERE klic = ?").bind(p.rezervace, KLIC_REZERVACE(den)));

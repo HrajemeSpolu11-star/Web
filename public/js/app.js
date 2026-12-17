@@ -370,7 +370,8 @@
     const b = e.target.closest("[data-vypnout-push]");
     if (!b) return;
     if (!confirm("Vypnout všechna upozornění na tomto zařízení?")) return;
-    await vypniUpozorneni();
+    try { await vypniUpozorneni(); }
+    catch (err) { achievement("Upozornění se nepodařilo vypnout", err.message || "Zkus to znovu."); return; }
     b.replaceWith(Object.assign(document.createElement("span"), { className: "dim", textContent: "Upozornění vypnutá." }));
     b.closest(".oblibeni-pruh")?.querySelector(".dim")?.remove?.();
   });
@@ -423,7 +424,7 @@
         if (pocet++ >= 10) { retry = true; break; }
         const r = await fetch("/api/push/sledovat", { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ endpoint: sub.endpoint, slug: h.slug, nazev: h.nazev, steam_id: h.steam_id }) });
-        if (!r.ok) { retry = true; break; }
+        if (!r.ok) { retry = r.status === 429 || r.status >= 500; break; }
         hotove.add(h.slug); uloz();
       }
       if (retry) setTimeout(synchronizujSledovane, 65000);
@@ -2356,8 +2357,9 @@
     return Uint8Array.from(raw, (c) => c.charCodeAt(0));
   }
   async function posliOdber(sub) {
-    await fetch("/api/push/odber", { method: "POST", headers: { "Content-Type": "application/json" },
+    const r = await fetch("/api/push/odber", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ endpoint: sub.endpoint, oblibeni: oblibeni() }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).chyba || "Odběr se nepodařilo uložit.");
   }
   async function zapniUpozorneni() {
     if (!pushPodpora()) throw new Error("Tvůj prohlížeč upozornění nepodporuje. Na iPhonu si nejdřív přidej web na plochu (Sdílet → Přidat na plochu) a otevři ho odtamtud.");
@@ -2372,15 +2374,14 @@
     try { localStorage.setItem("hp_push", "1"); } catch {}
   }
   async function vypniUpozorneni() {
-    try {
-      const reg = await navigator.serviceWorker.getRegistration("/sw.js");
-      const sub = reg && await reg.pushManager.getSubscription();
-      if (sub) {
-        await fetch("/api/push/zrusit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) });
-        await sub.unsubscribe();
-      }
-    } catch {}
-    try { localStorage.removeItem("hp_push"); } catch {}
+    const reg = await navigator.serviceWorker.getRegistration("/");
+    const sub = reg && await reg.pushManager.getSubscription();
+    if (sub) {
+      const r = await fetch("/api/push/zrusit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).chyba || "Server odběr nesmazal. Zkus to znovu.");
+      await sub.unsubscribe();
+    }
+    try { localStorage.removeItem("hp_push"); localStorage.removeItem("hp_sled_sync_v2"); } catch {}
   }
   async function synchronizujPush() {
     if (!pushZapnuto() || !pushPodpora()) return;
