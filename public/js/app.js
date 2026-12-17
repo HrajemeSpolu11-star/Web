@@ -570,7 +570,7 @@
       if (v.length < 2) return;
       el.innerHTML = kostra(3);
       try {
-        const r = await fetch(`/api/wishlist?steam=${enc(v)}${knihovna ? "&druh=knihovna" : ""}`, { signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });
+        const r = await fetch("/api/wishlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ steam: v, druh: knihovna ? "knihovna" : "" }), signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(d.chyba || "Seznam se nepodařilo načíst.");
         // Knihovna se k „mým hrám“ přidá (seznam přání zůstane), seznam přání ho nahradí jako dřív.

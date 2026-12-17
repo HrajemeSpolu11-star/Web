@@ -4,7 +4,7 @@
 //   • začala sleva na Steamu,
 //   • hra dnes vychází (datum z IGDB),
 //   • nová zpráva o hře (název hry v nadpisu zprávy z RSS nebo článku webu).
-// Zprávy odešle stávající fronta (odesliFrontu v běhu Twitche). Nejvýš 3 zprávy na odběr a 100 událostí za běh.
+// Zprávy odešle stávající fronta (odesliFrontu v běhu Twitche). Nejvýš 3 zprávy na odběr za běh; 90 her podle nejstarší kontroly.
 import { zajistiSchemaPush } from "./push.js";
 import { zajistiSchemaPatchu } from "./patche.js";
 import { zajistiSchemaHlidac } from "./hlidac.js";
@@ -52,9 +52,9 @@ export async function kontrolaSledovanych(env) {
   const db = env.DB, ted = Date.now();
   await zajistiSchemaSledovani(db); await zajistiSchemaPush(db); await zajistiSchemaPatchu(db); await zajistiSchemaHlidac(db);
   const { results: hry } = await db.prepare(`SELECT s.slug, MAX(s.nazev) AS nazev, MAX(s.steam_id) AS steam_id, h.posledni, h.sleva, h.vydani_ozn
-    FROM sledovani s LEFT JOIN sledovani_hry h ON h.slug = s.slug GROUP BY s.slug LIMIT 400`).all();
+    FROM sledovani s LEFT JOIN sledovani_hry h ON h.slug = s.slug GROUP BY s.slug ORDER BY COALESCE(h.posledni, 0), s.slug LIMIT 90`).all();
   if (!hry.length) return { her: 0, zprav: 0 };
-  // Čas minulé kontroly je jeden společný řádek (šetří zápisy); řádek hry se zapisuje jen při změně slevy nebo dni vydání.
+  // Starý společný checkpoint je pouze migrační spodní hranice; dál se už neposouvá.
   const beh = Number((await db.prepare("SELECT hodnota FROM nastaveni WHERE klic = 'sledovani_beh'").first().catch(() => null))?.hodnota) || ted - 3600e3;
   for (const h of hry) h.posledni = Math.max(h.posledni || 0, beh);
   const od = Math.min(...hry.map((h) => h.posledni));
@@ -69,14 +69,15 @@ export async function kontrolaSledovanych(env) {
     dotazy.push(db.prepare(`SELECT appid, nadpis, url, datum FROM patche WHERE appid IN (${ph(ids.length)}) AND datum > ? ORDER BY datum DESC`).bind(...ids, od));
     dotazy.push(db.prepare(`SELECT id, cena, sleva, mena FROM steam_hry WHERE id IN (${ph(ids.length)})`).bind(...ids));
   }
-  const [cl, det, pa, sh] = await db.batch(dotazy).catch(() => [{ results: [] }, { results: [] }, { results: [] }, { results: [] }]);
+  // Při výpadku čtení nesmí postoupit žádný checkpoint.
+  const [cl, det, pa, sh] = await db.batch(dotazy);
   const vydano = new Map();
   for (const r of det?.results || []) { try { const d = JSON.parse(r.data); if (d?.vydano) vydano.set(r.slug, d.vydano); } catch { /* nic */ } }
   const ceny = new Map((sh?.results || []).map((r) => [String(r.id), r]));
   const dnes = denPraha(ted);
   const udalosti = new Map(); // slug → [{titulek, text, url}]
   const pridej = (slug, u) => { if (!udalosti.has(slug)) udalosti.set(slug, []); udalosti.get(slug).push(u); };
-  const zmeny = [];
+  const zmeny = new Map();
   // Předpřipravené vyhledávání (jinak hry × oznámení × zprávy = statisíce porovnání při velké dávce).
   const patchePodleHry = new Map();
   for (const p of pa?.results || []) if (!patchePodleHry.has(String(p.appid))) patchePodleHry.set(String(p.appid), p); // nejnovější první
@@ -98,27 +99,34 @@ export async function kontrolaSledovanych(env) {
       if (z) pridej(h.slug, { titulek: `Novinka: ${nazev}`, text: String(z.nadpis).slice(0, 140), url: `/clanek/${z.id}` });
     }
     const novaSleva = c ? sleva : (h.sleva || 0), vydaniDnes = v && new Date(v).toISOString().slice(0, 10) === dnes && h.vydani_ozn !== dnes;
-    if (novaSleva !== (h.sleva || 0) || vydaniDnes)
-      zmeny.push(db.prepare(`INSERT INTO sledovani_hry (slug, posledni, sleva, vydani_ozn) VALUES (?, ?, ?, ?)
-        ON CONFLICT(slug) DO UPDATE SET sleva = excluded.sleva, vydani_ozn = COALESCE(excluded.vydani_ozn, sledovani_hry.vydani_ozn)`)
+    zmeny.set(h.slug, db.prepare(`INSERT INTO sledovani_hry (slug, posledni, sleva, vydani_ozn) VALUES (?, ?, ?, ?)
+        ON CONFLICT(slug) DO UPDATE SET posledni = excluded.posledni, sleva = excluded.sleva, vydani_ozn = COALESCE(excluded.vydani_ozn, sledovani_hry.vydani_ozn)`)
         .bind(h.slug, ted, novaSleva, vydaniDnes ? dnes : null));
   }
-  zmeny.push(db.prepare("INSERT OR REPLACE INTO nastaveni (klic, hodnota, plati_do) VALUES ('sledovani_beh', ?, NULL)").bind(String(ted)));
-  // Zprávy pro odběratele: jeden příkaz INSERT … SELECT na událost (rozeslání dělá databáze, ne JavaScript – i při velké
-  // slevové akci s tisíci odběry zůstane CPU pod limitem). Nejvýš 3 zprávy na odběr za běh, nejvýš 100 událostí za běh.
-  let zprav = 0;
-  const vsechny = [...udalosti.entries()].flatMap(([slug, l]) => l.map((u) => ({ slug, ...u }))).slice(0, 100);
-  const rozeslat = vsechny.map((u) => db.prepare(`INSERT INTO push_zpravy (odber_id, titulek, text, url, cas)
-      SELECT s.odber_id, ?, ?, ?, ? FROM sledovani s WHERE s.slug = ?
-        AND (SELECT COUNT(*) FROM push_zpravy z WHERE z.odber_id = s.odber_id AND z.cas = ?) < 3`)
-    .bind(u.titulek.slice(0, 120), u.text.slice(0, 200), u.url, ted, u.slug, ted));
-  // Nejdřív zprávy, pak stav (čas kontroly) – kdyby rozeslání selhalo, události se zkusí znovu za hodinu.
-  for (let i = 0; i < rozeslat.length; i += 25) {
-    const v = await db.batch(rozeslat.slice(i, i + 25));
-    zprav += v.reduce((a, r) => a + (r.meta?.changes || 0), 0);
+  // Události a checkpoint jedné hry musí být ve stejné atomické dávce.
+  // Limit tří zpráv na odběr za běh zůstává; neodřízneme celý konec seznamu her.
+  let zprav = 0, pocetUdalosti = 0, prikazy = [], indexyZprav = [];
+  const ulozDavku = async () => {
+    if (!prikazy.length) return;
+    const v = await db.batch(prikazy);
+    for (const i of indexyZprav) zprav += v[i]?.meta?.changes || 0;
+    prikazy = []; indexyZprav = [];
+  };
+  for (const h of hry) {
+    const u = udalosti.get(h.slug) || [];
+    if (prikazy.length + u.length + 1 > 90) await ulozDavku();
+    for (const zpr of u) {
+      indexyZprav.push(prikazy.length);
+      prikazy.push(db.prepare(`INSERT INTO push_zpravy (odber_id, titulek, text, url, cas)
+        SELECT s.odber_id, ?, ?, ?, ? FROM sledovani s WHERE s.slug = ?
+          AND (SELECT COUNT(*) FROM push_zpravy z WHERE z.odber_id = s.odber_id AND z.cas = ?) < 3`)
+        .bind(zpr.titulek.slice(0, 120), zpr.text.slice(0, 200), zpr.url, ted, h.slug, ted));
+      pocetUdalosti++;
+    }
+    prikazy.push(zmeny.get(h.slug));
   }
-  for (let i = 0; i < zmeny.length; i += 100) await db.batch(zmeny.slice(i, i + 100));
-  return { her: hry.length, udalosti: vsechny.length, zprav };
+  await ulozDavku();
+  return { her: hry.length, udalosti: pocetUdalosti, zprav };
 }
 
 // „Moje hry“ na Domů: stav sledovaných her (jen z uložených dat, žádné externí požadavky).

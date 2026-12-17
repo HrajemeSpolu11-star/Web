@@ -56,14 +56,14 @@ export async function apiWishlist(env, vstup, druh = "") {
   if (!await smimNacist(db)) return { chyba: "Teď to zkouší moc lidí najednou. Zkus to za minutu.", status: 429 };
   const sid = await steamIdZVstupu(env, vstup).catch(() => null);
   if (!sid) return { chyba: "Tenhle Steam profil jsme nenašli. Vlož odkaz ve tvaru steamcommunity.com/id/jmeno nebo steamcommunity.com/profiles/číslo.", status: 404 };
-  if (!await rezervujVerejneZapisy(db, 1000)) return { chyba: "Denní rozpočet databáze je vyčerpaný. Seznam přání zkus znovu zítra.", status: 503 };
-  await zajistiSchemaHlidac(db);
-  await zajistiSchemaPatchu(db);
   let d;
   try { d = await json(`https://api.steampowered.com/IWishlistService/GetWishlist/v1/?steamid=${sid}`); }
   catch { return { chyba: "Steam teď seznam přání nevydal. Zkus to za chvíli.", status: 502 }; }
   const polozky = (d?.response?.items || []).filter((x) => Number.isInteger(x.appid)).sort((a, b) => (a.priority || 999) - (b.priority || 999)).slice(0, MAX_HER);
   if (!polozky.length) return { chyba: "Seznam přání je prázdný, nebo je skrytý. Na Steamu: Profil → Upravit profil → Nastavení soukromí → Detaily o hrách: Veřejné.", status: 404 };
+  if (!await rezervujVerejneZapisy(db, 1000)) return { chyba: "Denní rozpočet databáze je vyčerpaný. Seznam přání zkus znovu zítra.", status: 503 };
+  await zajistiSchemaHlidac(db);
+  await zajistiSchemaPatchu(db);
   const ids = polozky.map((x) => String(x.appid));
   // Názvy: co už v databázi máme, nehledáme znovu.
   const znam = new Map((await hryPodleId(db, ids)).map((r) => [r.id, r]));
@@ -92,15 +92,15 @@ async function apiKnihovna(env, vstup) {
   if (!await smimNacist(db)) return { chyba: "Teď to zkouší moc lidí najednou. Zkus to za minutu.", status: 429 };
   const sid = await steamIdZVstupu(env, vstup).catch(() => null);
   if (!sid) return { chyba: "Tenhle Steam profil jsme nenašli. Vlož odkaz ve tvaru steamcommunity.com/id/jmeno nebo steamcommunity.com/profiles/číslo.", status: 404 };
-  if (!await rezervujVerejneZapisy(db, 250)) return { chyba: "Denní rozpočet databáze je vyčerpaný. Knihovnu zkus znovu zítra.", status: 503 };
-  await zajistiSchemaHlidac(db);
-  await zajistiSchemaPatchu(db);
   let d;
   try { d = await json(`https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${encodeURIComponent(env.STEAM_API_KEY)}&steamid=${sid}&include_appinfo=1&include_played_free_games=1`); }
   catch { return { chyba: "Steam teď knihovnu nevydal. Zkus to za chvíli.", status: 502 }; }
   const hry = (d?.response?.games || []).filter((g) => Number.isInteger(g.appid) && g.name)
     .sort((a, b) => (b.playtime_2weeks || 0) - (a.playtime_2weeks || 0) || (b.playtime_forever || 0) - (a.playtime_forever || 0)).slice(0, MAX_KNIHOVNA);
   if (!hry.length) return { chyba: "Knihovna je prázdná, nebo je skrytá. Na Steamu: Profil → Upravit profil → Nastavení soukromí → Detaily o hrách: Veřejné.", status: 404 };
+  if (!await rezervujVerejneZapisy(db, 250)) return { chyba: "Denní rozpočet databáze je vyčerpaný. Knihovnu zkus znovu zítra.", status: 503 };
+  await zajistiSchemaHlidac(db);
+  await zajistiSchemaPatchu(db);
   const nove = hry.map((g) => ({ id: String(g.appid), nazev: String(g.name).slice(0, 160) }));
   const ted = Date.now();
   const prikazy = [...prikazyPridejHry(db, nove, ted), ...prikazyPridejSledovane(db, nove)];

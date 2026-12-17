@@ -585,7 +585,6 @@ async function verejneApi(request, env, ctx, url) {
     else if (url.pathname === "/api/vyroci") odpoved = json(await apiVyroci(env), 200, 1800);
     else if (url.pathname === "/api/co-hrat") odpoved = json(await apiCoHrat(env, url.searchParams), 200, 1800);
     else if (url.pathname === "/api/vyssi-nizsi") { await zajistiSchemaTwitch(env.DB); odpoved = json(await apiVyssiNizsi(env), 200, 1800); }
-    else if (url.pathname === "/api/wishlist") { const w = await apiWishlist(env, url.searchParams.get("steam") || "", url.searchParams.get("druh") === "knihovna" ? "knihovna" : ""); odpoved = w.chyba ? json({ chyba: w.chyba }, w.status || 400) : json(w, 200, 600); }
     else if (url.pathname === "/api/databaze") {
       await zajistiSchemaTwitch(env.DB);
       const q = url.searchParams.get("q");
@@ -735,6 +734,16 @@ const aplikace = {
         if (telo) await hlaseniProhlizece(request, env, telo);
       }
       return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+    }
+    if (url.pathname === "/api/wishlist") {
+      if (request.method !== "POST") return json({ chyba: "Import vyžaduje POST." }, 405, 0, { Allow: "POST" });
+      if (request.headers.get("Origin") !== url.origin) return json({ chyba: "Zakázáno" }, 403);
+      if (!await smiIp(env, "LIMIT_DRAHE", request, "wishlist")) return json({ chyba: "Moc požadavků, zkus to za minutu." }, 429, 0, { "Retry-After": "60" });
+      let b;
+      try { b = JSON.parse(await teloPozadavku(request, 1024)); } catch { return json({ chyba: "Neplatná data" }, 400); }
+      if (!b || typeof b.steam !== "string" || b.steam.length > 200) return json({ chyba: "Neplatný Steam profil" }, 400);
+      const w = await apiWishlist(env, b.steam, b.druh === "knihovna" ? "knihovna" : "");
+      return w.chyba ? json({ chyba: w.chyba }, w.status || 400) : json(w);
     }
     if (url.pathname.startsWith("/api/")) return verejneApi(request, env, ctx, url);
     // Ověření vlastnictví v Google Search Console (2026-12-04, Michal). Soubor musí zůstat, jinak ověření zanikne.
