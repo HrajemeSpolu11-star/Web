@@ -44,3 +44,6 @@ Majitel: Michal (GitHub `HrajemeSpolu11-star`). Komunikace **vždy česky**.
 - `public/js/jazyk-preklad.js` – překlad rozhraní do SK/EN (malý `jazyk.js` ho načte jen pro SK/EN). **Každý nový text v rozhraní doplň i sem** (SLOVNIK nebo FRAZE).
   Kontrola: `python3 tools/testovaci-server.py &` a `python3 tools/kontrola-prekladu.py en` (a `sk`) – vypíše, co zůstalo česky.
   Data formátuj přes `LOC` (ne napevno "cs-CZ").
+
+## Povinná společná pravidla AI (20. 12. 2026)
+Před prací načti [.ai-pravidla/README.md](.ai-pravidla/README.md) a všech pět navazujících dokumentů. Platí pro audit, vývoj, právní/bezpečnostní kontrolu a změny. Dodržuj STOP pro závazné online smlouvy a přísnější místní pravidla; stávající pokyny zůstávají zachovány. Nezveřejňuj interní či citlivé informace. Aktualizuj záznamy podle skutečnosti.
